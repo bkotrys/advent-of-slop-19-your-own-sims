@@ -1,6 +1,7 @@
 import { pt, say, type Point, type Phrase } from './town.ts';
 import type { Act } from './life.ts';
 
+export type Keepsake = Point & { kind: 'letter' | 'hamper' | 'seeds' | 'number' };
 type Chapter = {
   title: Phrase;
   line: Phrase;
@@ -9,6 +10,7 @@ type Chapter = {
   resident: number;
   act: Act;
   spot?: Point;
+  find?: Keepsake;
   prize?: number;
 };
 export const gifts = [
@@ -24,6 +26,7 @@ export const trail: Chapter[] = [
     resident: 2,
     act: 'hunt',
     spot: pt(5.1, -24.4),
+    find: { x: 6.074, z: -24.183, kind: 'letter' },
     line: say(
       'Dziś święto Przystani! Wiatr porwał moje zaproszenie. Ostatni raz widziałam je koło tunelu w parku. Pachnie cynamonem.',
       'It’s festival day! The wind took my invitation. I last saw it by the tunnel in the park. It smells like cinnamon.',
@@ -81,6 +84,7 @@ export const trail: Chapter[] = [
     resident: 5,
     act: 'hunt',
     spot: pt(-32, -28.3),
+    find: { x: -31.93, z: -29.657, kind: 'hamper' },
     line: say(
       'Pola podnosi łapę. Z namiotu wystaje rączka koszyka, a naokoło leżą mokre liście. Podejdź do namiotu od strony polany.',
       'Pola lifts a paw. A basket handle pokes out of the tent, surrounded by wet leaves. Approach the tent from the clearing.',
@@ -104,6 +108,7 @@ export const trail: Chapter[] = [
     resident: 7,
     act: 'hunt',
     spot: pt(20.3, 29),
+    find: { x: 20.93, z: 29.805, kind: 'seeds' },
     line: say(
       'Rudy wynurza się z białym płatkiem na nosie. Niesie go w stronę ławki na brzegu. Co tak ładnie tam pachnie?',
       'Rudy surfaces with a white petal on his nose. He trots toward the lakeside bench. What smells so sweet over there?',
@@ -139,6 +144,7 @@ export const trail: Chapter[] = [
     resident: 1,
     act: 'hunt',
     spot: pt(33.3, -23.15),
+    find: { x: 32.383, z: -23.52, kind: 'number' },
     line: say(
       'Jeszcze numer startowy! Miałem go w kieszeni, kiedy ustawiałem przeszkody na końcu toru treningowego.',
       'You need a race number! It was in my pocket when I set up the hurdles at the end of the practice lane.',

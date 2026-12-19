@@ -257,13 +257,14 @@ for (const [i, place] of places.entries()) {
 export const obstacles = fixtures.filter((f) => f.w > 0);
 export const inside = (p: Point, f: Point, w: number, d: number) =>
   Math.abs(p.x - f.x) < w * 0.5 && Math.abs(p.z - f.z) < d * 0.5;
+export const edge = 40;
 export const walkable = (p: Point, pad = 0.35) =>
-  Math.abs(p.x) < 38.6 &&
-  Math.abs(p.z) < 38.6 &&
+  Math.abs(p.x) < edge + 0.17 &&
+  Math.abs(p.z) < edge + 0.17 &&
   !obstacles.some((f) => inside(p, f, f.w + pad * 2, f.d + pad * 2));
 // Static grid shared by homes. Each edited layout changes just the relevant cells.
-const N = 155,
-  center = 77,
+const center = edge * 2,
+  N = center * 2 + 1,
   from = (k: number) => pt(((k % N) - center) / 2, (Math.floor(k / N) - center) / 2);
 const passable = Uint8Array.from({ length: N * N }, (_, i) => Number(walkable(from(i))));
 const queue = new Int32Array(N * N),
@@ -319,7 +320,7 @@ export class Navigation {
     return !obstacles.some(hits) && !this.extras.some(hits);
   }
   nearest(p: Point) {
-    const origin = pt(clamp(p.x, -38, 38), clamp(p.z, -38, 38));
+    const origin = pt(clamp(p.x, -edge, edge), clamp(p.z, -edge, edge));
     if (this.walkable(origin)) return origin;
     for (let r = 0.5; r < 14; r += 0.5)
       for (let k = 0; k < 24; k++) {

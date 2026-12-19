@@ -566,11 +566,18 @@ function command(key: string) {
         dirty = true;
       }
       break;
-    case 'scent':
+    case 'scent': {
+      const clue = g.scent;
       if (!dog(g.active)) select(s.buddy);
-      else if (g.scent && distance(g.scent, g.active) <= g.range) action('hunt');
-      else show('journal', 3);
+      if (g.scent && distance(g.scent, g.active) <= g.range) action('hunt');
+      else if (clue) {
+        view?.follow();
+        g.walk(clue);
+        audio.play('woof', g.active.portrait);
+        notify(tr(g.story!.goal), 'search');
+      } else show('journal', 3);
       break;
+    }
     case 'assistSwim':
       if (g.dip) guideSwim(g.dip);
       break;
@@ -700,6 +707,10 @@ function clickWorld(x: number, y: number) {
       b = v.screen(q, height);
     return Math.abs(a.x - x) < r && y >= b.y - r * 0.5 && y <= a.y + r * 0.5;
   };
+  if (g.scent && g.story?.find && under(g.story.find, g.story.find.kind === 'hamper' ? 0.812 : 0.382, 25)) {
+    command('scent');
+    return;
+  }
   const actor = g.s.family.findIndex((a) =>
     under(v.actorPosition(a), (dog(a) ? 1.45 : 2.4) + (a.rest?.item.top ?? 0), 22),
   );
@@ -727,7 +738,7 @@ function clickWorld(x: number, y: number) {
       if (type === 'kitchen') select(0);
       else if (!g.s.active) select(g.s.buddy);
       action('meal');
-    } else if (['sofa', 'chair', 'cushion', 'kennelyard', 'bench'].includes(type)) {
+    } else if (['sofa', 'chair', 'cushion', 'kennelyard', 'bench', 'log'].includes(type)) {
       if ((type === 'cushion' || type === 'kennelyard') && !g.s.active) select(g.s.buddy);
       action('rest', -1, pt(hit.x, hit.z));
     } else show('place');

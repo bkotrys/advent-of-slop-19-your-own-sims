@@ -21,6 +21,10 @@ export function meadow(map: T.CanvasTexture): Meadow {
     return green(x, z) && (!r || (green(x + r, z) && green(x - r, z) && green(x, z + r) && green(x, z - r)));
   };
 }
+const sky = { value: new T.Vector4(0, 0, 1, 0) };
+export function groundWeather(time: number, shower: number, light: number, cloud: number) {
+  sky.value.set(time, shower, light, cloud);
+}
 export function terrain() {
   const map = painted(innerWidth < 680 ? 1536 : 2048, paintGround);
   const width = 152;
@@ -30,12 +34,15 @@ export function terrain() {
   material.customProgramCacheKey = () => 'meadow-strokes-1';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uGrain = { value: grain };
+    shader.uniforms.uSky = sky;
     shader.fragmentShader =
       `uniform sampler2D uGrain;
+      uniform vec4 uSky;
       ` +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
       #include <map_fragment>
       vec2 turfUv=vMapUv*11.;
       vec4 hue=texture2D(uGrain,turfUv);
@@ -46,9 +53,54 @@ export function terrain() {
       float detail=.124*(hue.a-.5)+.065*(hue.b-.5);
       ink*=1.+turf*(.488+.512*grass)+detail;
       ink+=grass*vec3(.039,.032,-.011)*(hue.r+dab.r-.92);
+      vec2 yard=(vMapUv-.5)*vec2(96.,-96.);
+      float weatherTime=uSky.x;
+      float wet=uSky.y;
+      float light=uSky.z;
+      // Long, soft shadows drift across the paths and the lawn in a breeze.
+      vec4 shade=texture2D(uGrain,yard*.011+weatherTime*vec2(-.0038,.0012));
+      float cloudCover=smoothstep(.22,.82,.863*shade.r+.137*shade.g);
+      float shadows=(.49-cloudCover)*(.109+.207*uSky.w)*light;
+      ink*=1.+shadows;
+      float puddle=0.;
+      if(wet>.004){
+        vec4 bed=texture2D(uGrain,yard*vec2(.072,.103)+.014*dab.rg);
+        float depth=.501*hue.r+.105*hue.g+.061*dab.g+.316*bed.r+.017*hue.b;
+        puddle=smoothstep(.619,.671,depth)*wet*(1.-.966*grass);
+        ink*=1.-wet*(.142+.087*grass+.096*smoothstep(.551,.61,depth));
+        float glint=texture2D(uGrain,yard*vec2(.039,.486)+vec2(0.,-.081)*weatherTime).g;
+        vec3 reflection=mix(vec3(.091,.137,.26),vec3(.411,.528,.744),light);
+        ink=mix(ink,reflection*(.716+.426*glint),.39*puddle);
+      }
       diffuseColor.rgb=ink;
       `,
-      );
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `
+      #include <emissivemap_fragment>
+      if(wet>.004) {
+        roughnessFactor=mix(roughnessFactor,.336,puddle);
+        totalEmissiveRadiance+=vec3(.018,.035,.057)*puddle*(.457+light);
+        #if NUM_POINT_LIGHTS > 0
+          // Reflect each nearby lamp along the orthographic view vector.
+          // Small water ripples break the vertical light streak into flecks.
+          vec3 shine=reflect(vec3(0.,0.,-1.),normal);
+          vec3 axis=normalize(cross(shine,normal));
+          vec3 vertical=cross(shine,axis);
+          float drift=texture2D(uGrain,yard*vec2(.106,.518)+vec2(-.018,.081)*weatherTime).g-.5;
+          for(int i=0;i<NUM_POINT_LIGHTS;i++){
+            vec3 ray=pointLights[i].position+vViewPosition;
+            float across=dot(ray,axis)+drift*.41;
+            float along=dot(ray,vertical);
+            float column=exp(-across*across*3.4-along*along*.338);
+            float flicker=.54+drift*.829+.167*dab.g;
+            totalEmissiveRadiance+=pointLights[i].color*column*flicker*(.019+.067*puddle)*wet;
+          }
+        #endif
+      }
+      `,
+        );
   };
   const plane = new T.Mesh(new T.PlaneGeometry(width, width), material);
   plane.rotation.x = -Math.PI / 2;

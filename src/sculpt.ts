@@ -33,7 +33,9 @@ const shadowMap = () => {
   v.addColorStop(1, 'rgba(53,42,38,0)');
   g.fillStyle = v;
   g.fillRect(0, 0, 64, 64);
-  return new T.CanvasTexture(el);
+  const map = new T.CanvasTexture(el);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
 };
 let shade: T.MeshBasicMaterial | undefined;
 function shadowMaterial() {

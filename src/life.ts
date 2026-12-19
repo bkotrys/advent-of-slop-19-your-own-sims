@@ -1,3 +1,4 @@
+import { rainCoat, weather } from './climate.ts';
 import { type RestSpot, restSpot } from './rest.ts';
 import { type Dip, enter, advanceSwim, pool } from './swim.ts';
 import { type Flight, landing, planThrow, pickupAt, release } from './fetch.ts';
@@ -124,6 +125,7 @@ export type Actor = Point &
     watching?: Point;
     rest?: RestSpot;
     wet?: number;
+    drenched?: boolean;
     shake?: number;
     bestShow?: number;
     wait: number;
@@ -189,7 +191,7 @@ export const time = (m: number) =>
   [Math.floor(m / 60) % 24, Math.floor(m % 60)].map((n) => String(n).padStart(2, '0')).join(':');
 export const day = (s: State) => Math.floor(s.minutes / 1440) + 1;
 export const region = (s: State) => district(s.family[s.active]!);
-export const weather = (n: number) => [0, 0, 1, 2, 0, 1][n % 6]!;
+export { weather };
 export const weatherNames = [say('Słońce', 'Sunny'), say('Chmury', 'Cloudy'), say('Deszcz', 'Rain')];
 function actor(p: Point, name: string, portrait: number, tint: number, age = 0): Actor {
   return {
@@ -742,6 +744,15 @@ export class Life {
       this.emit(say('Darmowa karma czeka w schronisku.', 'Volunteer for free food at the shelter.'));
       return false;
     }
+    if (act === 'rest' && where && !restSpot(s, this.nav, a, where)) {
+      const sleeper = s.family.find((p) => p !== a && p.rest && distance(p.rest.item, where) < 1.261);
+      this.emit(
+        sleeper
+          ? say(`Tu już odpoczywa ${sleeper.name}.`, `${sleeper.name} is already resting here.`)
+          : say('Nie ma miejsca, żeby się tu położyć.', 'There is no room to lie down here.'),
+      );
+      return false;
+    }
     if (act === 'show' && a.skill < 1) {
       this.emit(say('Najpierw naucz psa siadu.', 'Teach your dog to sit first.'));
       return false;
@@ -838,6 +849,10 @@ export class Life {
     a.move = 0;
     if (j.partner >= 0) s.family[j.partner]!.move = 0;
     a.pose = j.act;
+    if (j.act === 'hunt' && this.story?.find) {
+      const f = this.story.find;
+      a.yaw = Math.atan2(f.x - a.x, f.z - a.z);
+    }
     if (j.act === 'meal') a.yaw = Math.PI;
     if (j.act === 'garden') a.yaw = 0;
     if (j.act === 'sleep' || j.act === 'rest') {
@@ -1163,6 +1178,7 @@ export class Life {
           f.food = Math.max(40, f.food - 20);
           f.jealous = 0;
           f.wet = f.shake = 0;
+          delete f.drenched;
         }
         this.travel(4, true);
         msg = say('Dzień dobry!', 'Good morning!');
@@ -1659,16 +1675,16 @@ export class Life {
       }
       return;
     }
-    this.addTime(dt * 2.15);
+    if (j?.act !== 'sleep' || !j.started) this.addTime(dt * 2.15);
     this.second += dt;
+    const raining = weather(day(s)) === 2;
     for (const [i, a] of s.family.entries()) {
-      if (a.wet) a.wet = Math.max(0, a.wet - dt);
-      if (a.shake) a.shake = Math.max(0, a.shake - dt);
+      const damp = dog(a) && rainCoat(a, raining, dt);
       if (this.second >= 1) {
         a.food = clamp(a.food - 0.16 - (a.move > 0 ? 0.05 : 0));
         a.energy = clamp(a.energy - (a.move > 0 ? (dog(a) && a.trait === 1 ? 0.147 : 0.21) : 0.082));
         a.joy = clamp(a.joy - 0.08);
-        a.clean = clamp(a.clean - (a.move > 0 ? 0.18 : 0.035) * (weather(day(s)) === 2 ? 1.8 : 1));
+        a.clean = clamp(a.clean - (a.move > 0 ? 0.18 : 0.035) * (damp ? 1.8 : 1));
         a.jealous = Math.max(0, a.jealous - 1);
       }
       if (j && (j.who === i || j.partner === i || j.act === 'sleep')) {
@@ -1683,7 +1699,10 @@ export class Life {
       this.free(a, i, dt);
     }
     if (this.second >= 1) this.second -= 1;
-    for (const [i, a] of s.town.entries()) this.free(a, i, dt, true);
+    for (const [i, a] of s.town.entries()) {
+      if (dog(a)) rainCoat(a, raining, dt);
+      this.free(a, i, dt, true);
+    }
     if (s.travel < 0) this.spacing(dt);
     if (j && s.task === j) {
       const a = s.family[j.who]!;

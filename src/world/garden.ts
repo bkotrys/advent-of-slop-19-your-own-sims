@@ -105,7 +105,7 @@ export function mushrooms(s: Sprigs, x: number, z: number, r: number, random: Ra
   }
 }
 
-export function garden(scene: T.Scene, plant: Meadow) {
+export function garden(scene: T.Scene, plant: Meadow, nectar: T.Vector3[] = []) {
   const areas: T.Mesh[] = [];
   // Use 3 by 3 patches per lot so distant meadows are not submitted for drawing.
   for (const [place, { p }] of places.entries()) {
@@ -144,16 +144,16 @@ export function garden(scene: T.Scene, plant: Meadow) {
         for (let i = 0; i < n; i++) {
           const a = i * 2.399 + random(),
             size = 0.066 + random() * 0.063;
-          patch.flower(
-            x + 0.267 * cos(a),
-            0,
-            z + 0.219 * sin(a),
-            0.161 + random() * 0.27,
-            size,
-            hue[j % 4]!,
-            a,
-            5 + (i % 3),
-          );
+          const bloom = 0.161 + random() * 0.27;
+          if (i === 0)
+            nectar.push(
+              new T.Vector3(
+                x + 0.267 * cos(a) + bloom * 0.25 * cos(a),
+                bloom + 0.027,
+                z + 0.219 * sin(a) + bloom * 0.25 * sin(a),
+              ),
+            );
+          patch.flower(x + 0.267 * cos(a), 0, z + 0.219 * sin(a), bloom, size, hue[j % 4]!, a, 5 + (i % 3));
         }
       }
       if (grove && j % 48 === 0 && within(x, z, 0.42)) mushrooms(patch, x, z, 1.176, random);
@@ -174,7 +174,9 @@ export function garden(scene: T.Scene, plant: Meadow) {
         for (let k = 1; k < 7; k++) {
           const x = sign * (1.131 + k * 0.853),
             z = 4.686;
-          bush(pick(x, z), x, 0.015, z, 0.467 + random() * 0.25, random, true);
+          const r = 0.467 + random() * 0.25;
+          nectar.push(new T.Vector3(x, r * 1.173 + 0.142, z));
+          bush(pick(x, z), x, 0.015, z, r, random, true);
         }
       }
     }

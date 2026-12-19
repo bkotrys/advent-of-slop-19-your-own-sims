@@ -38,5 +38,7 @@ export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
     fingers: [hand, 0.045, -0.156, 0],
     otherHand: [body.arms[1]!.hand, -0.047, -0.093, 0],
   });
-  return { ...result, pose, at };
+  const soles = () =>
+    body.legs.map((leg) => leg.foot.localToWorld(leg.foot.position.clone().set(0, -leg.footY, 0.064)));
+  return { ...result, pose, at, soles };
 }

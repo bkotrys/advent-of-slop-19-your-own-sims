@@ -26,7 +26,7 @@ const heights: Record<Support, number> = {
 function furniture(s: State) {
   const spots: Surface[] = [];
   for (const f of fixtures) {
-    const type = (f.type === 'kennelyard' ? 'kennel' : f.type) as Support;
+    const type = (f.type === 'kennelyard' ? 'kennel' : f.type === 'log' ? 'bench' : f.type) as Support;
     if (f.type === 'kennel' || !heights[type] || f.type === 'rug') continue;
     spots.push({ type, x: f.x, z: f.z, angle: f.angle, top: 0.016 + heights[type] });
   }
