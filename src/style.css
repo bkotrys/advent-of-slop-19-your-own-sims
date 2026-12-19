@@ -2305,3 +2305,65 @@ select {
     font-size: 15px;
   }
 }
+.swimGame {
+  position: absolute;
+  inset: var(--top) 0 var(--safe);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-direction: column;
+}
+.rescue,
+.dockActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rescue {
+  font-size: clamp(16px, 2.1vw, 22px);
+  font-weight: 900;
+  padding: 8px 11px 8px 19px;
+}
+.rescue b {
+  font-weight: 900;
+}
+.rescue span {
+  background: #207660;
+  color: white;
+  padding: 5px 13px;
+  border-radius: 22px;
+  white-space: nowrap;
+  font-size: 0.88em;
+}
+.rescue svg {
+  color: #2c94b0;
+  width: 24px;
+  height: 24px;
+}
+.dockActions button {
+  min-height: 44px;
+  padding: 10px 17px;
+}
+@media (max-width: 480px), (max-height: 450px) {
+  .dockActions {
+    gap: 7px;
+  }
+  .dockActions button {
+    padding: 9px 10px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .dockActions button svg {
+    width: 18px;
+  }
+  .rescue {
+    padding: 6px 9px 6px 13px;
+    gap: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .dockActions button svg,
+  .rescue svg {
+    display: none;
+  }
+}

@@ -1,3 +1,7 @@
+import { WetTrails } from './world/wet.ts';
+import { Lake, jumpHeight, positionInWater } from './world/lake.ts';
+import { boardHeight } from './world/shore.ts';
+import { landing, pool } from './swim.ts';
 import { Photo } from './photos.ts';
 import { Studio } from './studio.ts';
 import { garden } from './world/garden.ts';
@@ -110,7 +114,10 @@ export class View {
   private scenery: { root: Group; high: { f: Fixture; node: Group }[] }[] = [];
   private scentMarks = group();
   private sparkles = group();
-  private ripples = group();
+  private lake = new Lake(this.scene);
+  private wet = new WetTrails(this.scene);
+  private swimming = false;
+  private lakeYaw = 0;
   private race = false;
   constructor(readonly canvas: HTMLCanvasElement) {
     const r = (this.renderer = new T.WebGLRenderer({
@@ -200,8 +207,6 @@ export class View {
     }
     for (let j = 0; j < 12; j++)
       part(this.sparkles, 'bud', j % 3 === 0 ? 0xff9c16 : 0xfff9a9, 0, 0, 0, 0.1, 0.19, 0.1);
-    for (let j = 0; j < 3; j++)
-      part(this.ripples, 'ring', j % 2 ? 0x8bf6f5 : 0xedffff, 0, 0, 0, 1, 1, 1, -Math.PI / 2);
     for (let i = 0; i < 38; i++) part(this.trail, 'ball', 0xfff3bd, 0, 0.163, 0, 0.125, 0.095, 0.125);
     for (let i = 0; i < 480; i++) {
       const rand = this.rainSeed;
@@ -234,6 +239,7 @@ export class View {
   }
   reset() {
     this.showGuide = '';
+    this.wet.reset();
     this.initialized = false;
     this.angle = this.yaw = 0.51;
     this.scale = this.zoom = 1;
@@ -263,10 +269,11 @@ export class View {
     this.centerAt(pt(clamp(old.x + a.x - b.x, -39, 39), clamp(old.z + a.z - b.z, -39, 39)));
   }
   direction(x: number, y: number) {
-    const a = this.angle;
+    const a = this.swimming ? this.lakeYaw : this.angle;
     return pt(Math.cos(a) * x + Math.sin(a) * y, Math.cos(a) * y - Math.sin(a) * x);
   }
-  projectDown(x: number, y: number) {
+  projectDown(x: number, y: number, height = 0.065) {
+    plane.constant = -height;
     this.pointer.setFromCamera(new T.Vector2((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight), this.cam);
     const v = this.pointer.ray.intersectPlane(plane, new T.Vector3())!;
     return pt(v.x, v.z);
@@ -282,13 +289,22 @@ export class View {
     const race = life.round?.kind === 'race';
     const show = life.round?.kind === 'show';
     const focus = life.s.task?.started ? life.s.family[life.s.task.who]! : life.active;
-    const target = this.photo?.origin ?? (this.snapped ? focus : this.pan);
+    const swim = !!life.dip;
+    const portrait = innerWidth / innerHeight < 0.883;
+    this.lakeYaw = portrait ? -Math.PI / 2 : 0;
+    const target = swim ? pool : (this.photo?.origin ?? (this.snapped ? focus : this.pan));
     const m = 1 - Math.exp(-dt * 8.6);
-    if (!this.initialized || this.race !== race || distance(this.focus, target) > 16) {
+    if (
+      !this.initialized ||
+      this.race !== race ||
+      this.swimming !== swim ||
+      distance(this.focus, target) > 16
+    ) {
       this.focus = pt(target.x, target.z);
       this.initialized = true;
     }
     this.race = race;
+    this.swimming = swim;
     this.focus.x += (target.x - this.focus.x) * m;
     this.focus.z += (target.z - this.focus.z) * m;
     this.angle += ((race ? Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2 : this.yaw) - this.angle) * m;
@@ -298,19 +314,26 @@ export class View {
     this.scale +=
       ((race ? 1.13 : closeup && this.snapped ? Math.max(1.58, this.zoom) : this.zoom) - this.scale) * m;
     const frame = this.photo?.compose(innerWidth / innerHeight);
-    const h =
-        frame?.h ??
-        (show
-          ? Math.max(innerHeight < 490 ? 6.73 : 5.7, (4.32 * innerHeight) / innerWidth)
-          : Math.max(13.45, (9.25 * innerHeight) / innerWidth) / this.scale),
+    const lakeHeight = portrait
+      ? Math.max(17.66, (10.81 * innerHeight) / innerWidth)
+      : Math.max(innerHeight < 490 ? 12.026 : 10.566, (16.748 * innerHeight) / innerWidth);
+    const h = swim
+        ? lakeHeight
+        : (frame?.h ??
+          (show
+            ? Math.max(innerHeight < 490 ? 6.73 : 5.7, (4.32 * innerHeight) / innerWidth)
+            : Math.max(13.45, (9.25 * innerHeight) / innerWidth) / this.scale)),
       w = (h * innerWidth) / innerHeight;
     const x = this.focus.x,
       z = this.focus.z;
-    const alpha = frame || show ? 0 : this.angle;
-    const elevation =
-      frame?.elevation ??
-      (show ? 0.235 : race ? 0.456 : this.scale > 1 ? 0.75 - (this.scale - 1) * 0.178 : 0.75);
-    const eye = frame?.eye ?? (show ? -0.155 : 0.65);
+    const alpha = swim ? this.lakeYaw : frame || show ? 0 : this.angle;
+    const elevation = swim
+      ? portrait
+        ? 0.908
+        : 0.789
+      : (frame?.elevation ??
+        (show ? 0.235 : race ? 0.456 : this.scale > 1 ? 0.75 - (this.scale - 1) * 0.178 : 0.75));
+    const eye = swim ? 0.364 : (frame?.eye ?? (show ? -0.155 : 0.65));
     this.cam.position.set(
       x + Math.sin(alpha) * 52 * Math.cos(elevation),
       eye + 52 * Math.sin(elevation),
@@ -445,6 +468,7 @@ export class View {
       return;
     }
     this.light(life, items);
+    this.lake.draw(items, this.sight, t, life);
     const key = s.floor + ':' + !!this.photo + ':' + moving + JSON.stringify(s.furnishings);
     if (this.furnKey !== key) {
       this.room.update([
@@ -516,6 +540,7 @@ export class View {
       }
       items.push(this.scentMarks, this.sparkles);
     }
+    this.wet.start();
     const actors = [...s.family, ...s.town];
     const modelOf = (who: Actor) => this.puppets.get(who)?.model;
     for (const a of actors.sort((a, b) => Number(dog(b)) - Number(dog(a)))) {
@@ -544,7 +569,8 @@ export class View {
         this.puppets.set(a, puppet);
       }
       const jump = life.round?.jump || 0;
-      let height = 0;
+      const dip = a === main && a.pose === 'swim' ? life.dip : undefined;
+      let height = dip ? jumpHeight(dip) : 0;
       if (a === main && life.round?.kind === 'race') height = 1.396 * Math.sin((Math.PI * jump) / 0.65);
       puppet.model.pose(t, height, attention(life, a, modelOf));
       const root = puppet.model.root;
@@ -574,22 +600,16 @@ export class View {
         )
           root.position.y += 0.31;
       }
-      if (a.pose === 'swim' && s.task) {
-        const phase = (Math.PI * s.task.time) / s.task.duration;
-        root.position.x += 2.9 * Math.sin(phase * 2);
-        root.position.z -= 5.01 * Math.sin(phase);
-        root.rotation.y = Math.atan2(5.8 * Math.cos(phase * 2), -5.01 * Math.cos(phase));
-        root.position.y = 0.2 - Math.min(1, Math.sin(phase) * 4) * 0.52 + Math.sin(t * 7) * 0.065;
-        this.ripples.position.set(root.position.x, 0.223, root.position.z);
-        this.ripples.children.forEach((v, i) => {
-          const u = (t * 0.78 + i / 3) % 1;
-          v.scale.set(1 + u * 2, 1 + u * 1.81, 0.08 * (1 - u));
-        });
-        items.push(this.ripples);
-      }
+      if (dip) positionInWater(dip, root, a.portrait);
+      else root.position.y += boardHeight(root.position.x, root.position.z);
       root.visible = true;
+      if (a.wet) this.wet.animal(a, puppet.model, items, t);
       if (a === main && !life.round) {
-        this.ring.position.set(root.position.x, 0, root.position.z);
+        this.ring.position.set(
+          root.position.x,
+          boardHeight(root.position.x, root.position.z),
+          root.position.z,
+        );
         this.ring.scale.setScalar(dog(a) ? 0.845 : 0.931);
         items.push(this.ring);
         if (a.path.length && a.pose !== 'fetch') {
@@ -612,7 +632,15 @@ export class View {
           items.push(this.trail);
         }
       }
-      if (a.pose === 'wash' || a.pose === 'swim') {
+      const wet = dip
+        ? Math.max(
+            0,
+            1 - Math.abs(dip.elapsed - landing) * 1.416,
+            dip.phase === 'ashore' ? 1 - dip.age * 1.814 : 0,
+          )
+        : 0;
+      if (a.pose === 'wash' || wet > 0) {
+        this.splash.scale.setScalar(dip ? wet : 1);
         this.splash.position.set(root.position.x, 0, root.position.z);
         for (const [i, p] of this.splash.children.entries()) {
           const n = (t * 1.3 + i * 0.482) % 1;
@@ -626,6 +654,7 @@ export class View {
         items.push(this.splash);
       }
     }
+    this.wet.finish(t, this.sight);
     this.props.draw(life, items, modelOf, t);
     this.animation.update(items);
     this.renderer.render(this.scene, this.cam);

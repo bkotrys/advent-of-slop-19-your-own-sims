@@ -1,4 +1,5 @@
 import type { Actor } from '../life.ts';
+import { damp } from './surface.ts';
 import { size, stage } from '../life.ts';
 import type { shadow } from '../sculpt.ts';
 import { strideState, stance, type Attention } from './motion.ts';
@@ -26,11 +27,14 @@ export function canine(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   const result = rig.finish();
   if (detail >= 1) groom(result.mesh, d, detail);
   const { root } = result;
+  const coat = damp();
+  result.mesh.material = coat.material;
   root.name = a.name;
   const footprint = shadowPainter?.(root, 0, 0, d.chest * 5, 2.1);
   const noseSize = expression.nose.scale.x;
   const update = strideState(a, d);
   const pose = (t: number, height = 0, target?: Attention) => {
+    coat.wetness.value = a.pose === 'swim' || a.pose === 'wash' ? 1 : Math.min(1, (a.wet ?? 0) / 24);
     const scale = size(a) * d.scale;
     root.position.set(a.x, 0.069 + height, a.z);
     root.scale.setScalar(scale);
@@ -49,5 +53,16 @@ export function canine(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
     mouth: [head, 0, -0.224, d.snout - 0.064],
     paw: [legs[3]!.foot, 0, -d.paw * 0.689, d.foot * 0.469],
   });
-  return { ...result, pose, at };
+  const feet = () =>
+    legs.map((leg) => leg.foot.localToWorld(leg.foot.position.clone().set(0, -leg.sole, 0.023)));
+  return {
+    ...result,
+    pose,
+    at,
+    feet,
+    dispose() {
+      coat.material.dispose();
+      result.dispose();
+    },
+  };
 }

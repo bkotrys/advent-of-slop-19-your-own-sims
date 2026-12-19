@@ -165,7 +165,7 @@ export const places = [
   },
   {
     name: say('Jezioro', 'Lake'),
-    desc: say('Pływanie i pikniki', 'Swimming and picnics'),
+    desc: say('Kaczątka, kąpiel i piknik', 'Ducklings, swimming and picnics'),
     icon: 'water',
     p: pt(26, 26),
     color: '#328eb8',

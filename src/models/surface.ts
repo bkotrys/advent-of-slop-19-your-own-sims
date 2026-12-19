@@ -45,9 +45,10 @@ function grainMap() {
 }
 const grain = grainMap();
 export const skinMaterial = new T.MeshStandardMaterial({ roughness: 0.88, vertexColors: true });
-skinMaterial.customProgramCacheKey = () => 'paw-satin-1';
+skinMaterial.customProgramCacheKey = () => 'paw-satin-2';
 skinMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.uFleece = { value: grain };
+  shader.uniforms.uWetness = { value: 0 };
   shader.vertexShader =
     `attribute float coat;
  varying float vCoat;
@@ -65,6 +66,7 @@ skinMaterial.onBeforeCompile = (shader) => {
     `varying float vCoat;
  varying vec3 vSculpt;
  uniform sampler2D uFleece;
+ uniform float uWetness;
  ` +
     shader.fragmentShader
       .replace(
@@ -79,6 +81,12 @@ skinMaterial.onBeforeCompile = (shader) => {
  float tufts = texture2D(uFleece,hairUV*.93).r-.5;
  float frost = texture2D(uFleece,(vSculpt.zy + vSculpt.xx * vec2(.15,-.12))*.51).r-.5;
  diffuseColor.rgb *= 1. + (.196 * tufts + .132 * frost) * velvet;
+ // Flat wet fur combs into darker strands. Preserve the eyes, nose, tag
+ // and collar. As the dog dries the original roughness returns.
+ float soaked=uWetness*smoothstep(.15,.43,vCoat)*(1.-step(1.5,vCoat));
+ float sheen=texture2D(uFleece,hairUV*.334).r;
+ diffuseColor.rgb*=1.-soaked*(.279+.164*sheen);
+ roughnessFactor=mix(roughnessFactor,.261+.186*sheen,soaked);
  // Weave patterns follow the rest pose so elbows never slide through the cloth.
  vec2 clothUV = vec2(vSculpt.x + .26 * vSculpt.z, vSculpt.y - .17 * vSculpt.z);
  vec2 checkUV = abs(fract(clothUV * 5.32)-.5);
@@ -103,8 +111,20 @@ skinMaterial.onBeforeCompile = (shader) => {
  float halo = grazing*grazing*grazing;
  float sideLight = smoothstep(-.4,.84, normal.y-normal.x*.5);
  outgoingLight += halo*(.008 + velvet*.071)*(.22+.78*sideLight)*vec3(1.,.876,.74);
+ outgoingLight+=soaked*grazing*grazing*vec3(.039,.099,.108)*(.543+sheen);
  outgoingLight = mix(outgoingLight,diffuseColor.rgb * 1.17,pearl);
  #include <opaque_fragment>
  `,
       );
 };
+// Canines share a shader program but keep their own saturation.
+export function damp() {
+  const wetness = { value: 0 };
+  const material = skinMaterial.clone();
+  material.customProgramCacheKey = skinMaterial.customProgramCacheKey;
+  material.onBeforeCompile = (shader, renderer) => {
+    skinMaterial.onBeforeCompile(shader, renderer);
+    shader.uniforms.uWetness = wetness;
+  };
+  return { material, wetness };
+}

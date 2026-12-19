@@ -228,7 +228,7 @@ export function placePanel(g: Life) {
       break;
     case 8:
       options =
-        act('swim', l('Wskocz do wody', 'Make a splash')) +
+        act('swim', l('Popływaj i odprowadź kaczątka do mamy', 'Swim the ducklings back to Mum')) +
         row(
           'picnic',
           'food',

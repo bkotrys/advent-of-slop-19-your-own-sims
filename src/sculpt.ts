@@ -35,7 +35,10 @@ const shadowMap = () => {
   g.fillRect(0, 0, 64, 64);
   return new T.CanvasTexture(el);
 };
-const shade = new T.MeshBasicMaterial({ map: shadowMap(), depthWrite: false, transparent: true });
+let shade: T.MeshBasicMaterial | undefined;
+function shadowMaterial() {
+  return (shade ??= new T.MeshBasicMaterial({ map: shadowMap(), depthWrite: false, transparent: true }));
+}
 const paint = new Map<number, T.Color>();
 export function part(
   parent: T.Object3D,
@@ -51,7 +54,7 @@ export function part(
   ry = 0,
   rz = 0,
 ) {
-  const m = new T.Mesh(shapes[type], type === 'shadow' ? shade : matte);
+  const m = new T.Mesh(shapes[type], type === 'shadow' ? shadowMaterial() : matte);
   m.position.set(x, y, z);
   m.scale.set(w, h, d);
   m.rotation.set(rx, ry, rz, 'YXZ');

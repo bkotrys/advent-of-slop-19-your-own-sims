@@ -108,7 +108,10 @@ export function strideState(a: Actor, d: DogPlan) {
     const beat = tau * phase;
     const pulse = sin(time * (3.74 + 0.36 * m.happy - 1.42 * m.rest) + offset);
     const scratch = sin(time * 17.73 + offset);
-    const shake = sin(time * 25.4 + offset) * smooth(0.14, 0.41, sin(time * 4)) * m.swing;
+    const q = a.shake ?? 0;
+    const afterBath = smooth(0.214, 0.55, q) * smooth(1.34, 0.974, q) * (1 - 0.762 * motion);
+    const shake =
+      sin(time * 25.4 + offset) * (smooth(0.14, 0.41, sin(time * 4)) * m.swing + afterBath * 1.251);
     return {
       g,
       phase,

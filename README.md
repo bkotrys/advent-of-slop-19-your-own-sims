@@ -11,6 +11,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - Click or tap the ground to move. WASD and the arrow keys also work. Choose a portrait or use 1–5 to change characters.
 - Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the map, J opens the journal and Space pauses.
 - Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. While playing fetch, move the pointer to preview the landing spot, tap to throw or let the human aim.
+- At the lake, tap a duckling or steer with the arrow keys. Lead all three to their mother for a reward. Space toggles a guided route and Escape returns to the pier. A swim without collecting the ducklings still counts toward the story.
 - Press P or tap the camera to take a portrait. Choose a pose and the meadow, party, night sky or current location. Drag to turn or reframe, pinch or scroll to zoom, C to reset and Escape to return. Save the finished picture as a high-resolution PNG.
 
 A WebGL 2 browser runs the entire simulation. One household is saved in this browser’s local storage. Starting a new family replaces it after confirmation. Clearing site data removes it. Photos are generated locally.
@@ -24,7 +25,7 @@ A WebGL 2 browser runs the entire simulation. One household is saved in this bro
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 68,561,261 input tokens (67,683,250 cached) and 260,629 output tokens, totaling 68,821,890 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 87,462,641 input tokens (86,366,703 cached) and 320,127 output tokens, totaling 87,782,768 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 
@@ -37,4 +38,4 @@ pnpm build
 pnpm preview
 ```
 
-Tests cover gait and paw placement, framing and coat selection, coordinated interaction between all 32 human and breed pairings, catch and retrieval, routes, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.
+Tests cover gait and paw placement, framing and coat selection, coordinated interaction between all 32 human and breed pairings, catch and retrieval, swimming, rescue routes and water clearance, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.

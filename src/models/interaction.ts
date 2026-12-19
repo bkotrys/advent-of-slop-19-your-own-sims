@@ -24,6 +24,7 @@ export function attention(
   if (!task?.started) return;
   const lead = family[task.who]!;
   const pal = task.partner >= 0 ? family[task.partner] : town[-task.partner - 2];
+  if (g.dip && a !== lead && family.includes(a)) return { x: g.dip.x, z: g.dip.z, y: 0.582 };
   if (!pal) return;
   if (a === pal && a === g.human && dog(lead)) {
     const model = get(lead);

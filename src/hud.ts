@@ -241,6 +241,32 @@ export function gamepad(g: Life) {
     el.dataset.key = '';
     return;
   }
+  if (r.kind === 'swim' && g.dip) {
+    const d = g.dip;
+    const finding = d.following.length < d.ducks.length;
+    const back = d.headingBack || ['return', 'ashore'].includes(d.phase);
+    const key = ['lake', d.following.length, back, d.assisted, d.delivered].join('-');
+    if (el.dataset.key !== key) {
+      const title = d.delivered
+        ? l('Rodzina znów razem!', 'Together again!')
+        : back
+          ? l('Wracamy na pomost', 'Swimming back')
+          : finding
+            ? l('Dotknij kaczątek', 'Tap the ducklings')
+            : l('Podpłyń do mamy', 'Swim to Mum');
+      el.dataset.key = key;
+      el.innerHTML = `<section class="swimGame">
+        <div class="box rescue" role="status">${icon(d.delivered ? 'heart' : 'water')}<b>${title}</b><span>${d.following.length} / ${d.ducks.length}</span></div>
+        ${
+          back || d.delivered
+            ? ''
+            : `<div class="dockActions">${button('assistSwim', icon(d.assisted ? 'paw' : 'spark') + (d.assisted ? l('Przejmij stery', 'Take over') : l('Poprowadź mnie', 'Guide me')), d.assisted ? 'primary' : 'secondary', '', `aria-pressed="${d.assisted}"`)}
+        ${button('toDock', icon('back') + l('Na pomost', 'Back to pier'), 'secondary')}</div>`
+        }
+        </section>`;
+    }
+    return;
+  }
   if (r.kind === 'show') {
     const key = 'show' + r.index + ':' + r.pressed;
     if (el.dataset.key !== key) {

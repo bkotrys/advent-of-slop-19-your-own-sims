@@ -1,4 +1,5 @@
 import './style.css';
+import { chooseTarget, comeBack, guide as guideSwim } from './swim.ts';
 import './creator.css';
 import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
 import { pt, clamp, distance, decor, fixtures, type Point, type Decor } from './town.ts';
@@ -220,7 +221,7 @@ function handleNews(g: Life) {
     return;
   }
   const visible = list.filter(
-    (q) => q.sound !== 'click' && !(g.round && ['jump', 'happy'].includes(q.sound)),
+    (q) => q.sound !== 'click' && !(g.round && ['jump', 'happy', 'water'].includes(q.sound)),
   );
   if (visible.length) {
     const n = visible.at(-1)!;
@@ -278,6 +279,7 @@ async function start(g: Life) {
   $('notice').hidden = true;
   close();
   buildHud(g);
+  setMode();
   hud(g, speed, false);
   audio.play('start');
   save();
@@ -565,6 +567,12 @@ function command(key: string) {
       else if (g.scent && distance(g.scent, g.active) <= g.range) action('hunt');
       else show('journal', 3);
       break;
+    case 'assistSwim':
+      if (g.dip) guideSwim(g.dip);
+      break;
+    case 'toDock':
+      if (g.dip) comeBack(g.dip);
+      break;
     case 'jump':
       g.input();
       break;
@@ -755,10 +763,14 @@ function clickWorld(x: number, y: number) {
 }
 let dragged = false;
 canvas.onpointerdown = (e) => {
-  if (!game || game.round || page || e.button !== 0) return;
+  if (!game || (game.round && !game.dip) || page || e.button !== 0) return;
   if (!pointers.size) dragged = false;
   pointers.set(e.pointerId, pt(e.clientX, e.clientY));
   canvas.setPointerCapture(e.pointerId);
+  if (game.dip && view) {
+    dragged = true;
+    chooseTarget(game.dip, view.projectDown(e.clientX, e.clientY, 0.386));
+  }
 };
 canvas.onpointermove = (e) => {
   if (game?.aiming && view && !photo && !page) {
@@ -767,6 +779,13 @@ canvas.onpointermove = (e) => {
   }
   const q = pointers.get(e.pointerId);
   if (!q || !view) return;
+  if (game?.dip) {
+    if (distance(q, pt(e.clientX, e.clientY)) >= 4) {
+      chooseTarget(game.dip, view.projectDown(e.clientX, e.clientY, 0.386));
+      pointers.set(e.pointerId, pt(e.clientX, e.clientY));
+    }
+    return;
+  }
   const next = pt(e.clientX, e.clientY);
   if (pointers.size >= 2) {
     const other = [...pointers.values()].find((p) => p !== q)!;
@@ -782,7 +801,7 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
-  if (!dragged && !photo) clickWorld(e.clientX, e.clientY);
+  if (!dragged && !photo && !game?.round) clickWorld(e.clientX, e.clientY);
 };
 canvas.onpointercancel = (e) => pointers.delete(e.pointerId);
 canvas.onwheel = (e) => {
@@ -818,6 +837,17 @@ document.onkeydown = (e) => {
         e.preventDefault();
         command(keys[key]!);
       }
+    }
+    return;
+  }
+  if (game.dip) {
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowright', 'arrowleft'].includes(key)) {
+      e.preventDefault();
+      keys.add(key);
+    } else if (key === 'escape') command('toDock');
+    else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      command('assistSwim');
     }
     return;
   }
@@ -905,6 +935,8 @@ function loop(now: number) {
       g.step(n, v);
       remaining -= n;
       if (was !== g.round) {
+        save();
+        pointers.clear();
         $('notice').hidden = true;
         setMode();
         keys.clear();

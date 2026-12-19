@@ -84,7 +84,11 @@ export function facePose(
     Math.acos(clamp((0.36 * head.scale.y + pad - front - 0.043) / Math.hypot(reach, rise), -0.931, 0.98)) -
     Math.atan2(reach, rise);
   neckPitch = lerp(neckPitch, napAngle, m.rest);
-  let desired = sky + 0.049 * m.blue + 0.137 * m.weak + nod - 0.647 * bark - 0.121 * crouch - 0.112 * m.swim;
+  // Brace the neck and hold a level snout while paddling. A land gait
+  // would dip short-legged puppies under the surface at every stroke.
+  neckPitch = lerp(neckPitch, d.short ? 0.055 : 0.189, m.swim);
+  let desired = sky + 0.049 * m.blue + 0.137 * m.weak + nod - 0.647 * bark - 0.121 * crouch;
+  desired = lerp(desired, -0.102 + 0.219 * nod, m.swim);
   desired = lerp(desired, sniffAngle, low);
   desired = lerp(desired, 0.266, m.rest);
   neck.rotation.set(neckPitch - b.pitch, side * 0.37 + 0.153 * m.rest, shake * 0.074, 'YXZ');

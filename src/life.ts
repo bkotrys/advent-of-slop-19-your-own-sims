@@ -1,3 +1,4 @@
+import { type Dip, enter, advanceSwim, pool } from './swim.ts';
 import { type Flight, landing, planThrow, pickupAt, release } from './fetch.ts';
 import {
   Navigation,
@@ -118,6 +119,8 @@ export type Actor = Point &
     pose: Act;
     trick?: number;
     carrying?: boolean;
+    wet?: number;
+    shake?: number;
     bestShow?: number;
     wait: number;
     auto: number;
@@ -139,6 +142,7 @@ type Task = {
   duration: number;
   ball?: Point;
   flight?: Flight;
+  dip?: Dip;
   who: number;
   partner: number;
   started: boolean;
@@ -150,6 +154,7 @@ export type News = { msg: Phrase; sound: SoundName; who: number; symbol: string 
 export type State = {
   version: 1;
   chapter: number;
+  lastReunion?: number;
   family: Actor[];
   town: Actor[];
   active: number;
@@ -394,7 +399,7 @@ const target: Partial<Record<Act, Point>> = {
   work: pt(0, 25),
   garden: pt(6, 5.6),
   show: pt(0, -26),
-  swim: pt(26, 25.1),
+  swim: pool.deck,
   track: pt(-26, -26),
   race: pt(16.5, -30),
 };
@@ -426,7 +431,7 @@ export function partnerDistance(a: Actor, act: Act) {
   return nose + 0.753;
 }
 export type Round = {
-  kind: 'race' | 'track' | 'show';
+  kind: 'race' | 'track' | 'show' | 'swim';
   hits: number;
   index: number;
   elapsed: number;
@@ -435,6 +440,16 @@ export type Round = {
   pattern: number[];
   jump: number;
 };
+const swimRound = (d: Dip): Round => ({
+  kind: 'swim',
+  hits: d.following.length,
+  index: 0,
+  elapsed: d.elapsed,
+  marks: [],
+  pressed: false,
+  pattern: [],
+  jump: 0,
+});
 export class Life {
   s: State;
   news: News[] = [];
@@ -788,6 +803,17 @@ export class Life {
     }
     if (j.act === 'fetch')
       this.emit(say('Wskaż, gdzie rzucić piłkę!', 'Tap where to throw the ball!'), 'bell', j.who, 'ball');
+    if (j.act === 'swim') {
+      j.dip = enter(s.count.swim ?? 0);
+      this.round = swimRound(j.dip);
+      const bank = [pt(24.16, 25.39), pt(29.72, 25.31), pt(22.313, 25.728), pt(31.493, 25.67)];
+      for (const pal of s.family) {
+        if (pal === a || distance(pal, a) >= 9) continue;
+        bank.sort((u, v) => distance(u, pal) - distance(v, pal));
+        this.go(pal, bank.shift()!);
+      }
+      a.yaw = Math.PI;
+    }
     if (j.act === 'race' || j.act === 'track' || j.act === 'show') {
       const race = j.act === 'race';
       this.round = {
@@ -834,6 +860,9 @@ export class Life {
       f.auto = 2;
     }
     if (j.act === 'wash' || j.act === 'swim') this.emit(actions[j.act], 'water', j.who, 'water');
+  }
+  get dip() {
+    return this.s.task?.dip;
   }
   get aiming() {
     const j = this.s.task;
@@ -913,7 +942,7 @@ export class Life {
   }
   input(choice = 0) {
     const r = this.round;
-    if (!r) return;
+    if (!r || r.kind === 'swim') return;
     if (r.kind === 'race') {
       if (r.pressed || r.index >= 3) return;
       r.pressed = true;
@@ -993,7 +1022,7 @@ export class Life {
       !chapter ||
       act !== chapter.act ||
       chapter.place !== district(a) ||
-      (this.round && this.round.hits < 2)
+      (this.round && this.round.kind !== 'swim' && this.round.hits < 2)
     )
       return;
     this.s.chapter++;
@@ -1031,6 +1060,10 @@ export class Life {
         msg = say('Pełny brzuszek!', 'Full tummy!');
         break;
       case 'wash':
+        if (dog(a)) {
+          a.wet = 25;
+          a.shake = 1.42;
+        }
         a.clean = 100;
         a.joy += 8;
         msg = say('Czyściutko!', 'Squeaky clean!');
@@ -1049,6 +1082,7 @@ export class Life {
           f.energy = 100;
           f.food = Math.max(40, f.food - 20);
           f.jealous = 0;
+          f.wet = f.shake = 0;
         }
         this.travel(4, true);
         msg = say('Dzień dobry!', 'Good morning!');
@@ -1179,11 +1213,22 @@ export class Life {
         break;
       }
       case 'swim':
+        a.wet = 31;
+        a.shake = 1.42;
         a.clean += 32;
         a.energy -= 10;
         a.joy += 34;
         a.bond += 6;
-        msg = say('Ale plusk!', 'Big splash!');
+        if (j.dip?.delivered) {
+          coins = j.dip.usedHelp ? 18 : 32;
+          if (likes) coins += 8;
+          this.mark('ducklings');
+          s.lastReunion = (s.count.swim ?? 0) + 1;
+          a.bond += 5;
+          a.speed = Math.min(10, a.speed + 1);
+          symbol = 'water';
+          msg = say('Kaczątka są już z mamą!', 'The ducklings are back with Mum!');
+        } else msg = say('Ale plusk!', 'Big splash!');
         break;
       case 'vet':
         a.sick = false;
@@ -1449,6 +1494,27 @@ export class Life {
       r = this.round,
       j = s.task;
     if (r) {
+      if (r.kind === 'swim' && j?.dip) {
+        const d = j.dip;
+        const pace = 3.27 + this.pup.speed * 0.051 + (this.pup.portrait === 4 ? 0.671 : 0);
+        const done = advanceSwim(d, dt, pace, steering);
+        this.pup.yaw = d.yaw;
+        for (const pal of s.family) {
+          if (pal === this.pup || distance(pal, pool.deck) > 9) continue;
+          this.advance(pal, dt);
+          if (!pal.path.length) pal.yaw = Math.atan2(d.x - pal.x, d.z - pal.z);
+        }
+        r.elapsed = j.time = d.elapsed;
+        if (r.hits !== d.following.length) {
+          r.hits = d.following.length;
+          this.emit(say('Kaczątko dołącza!', 'A duckling joins you!'), 'happy', j.who, 'water');
+        }
+        if (done) {
+          this.addTime(11);
+          this.complete();
+        }
+        return;
+      }
       r.elapsed += dt;
       r.jump = Math.max(0, r.jump - dt);
       if (r.kind === 'show') {
@@ -1487,6 +1553,8 @@ export class Life {
     this.addTime(dt * 2.15);
     this.second += dt;
     for (const [i, a] of s.family.entries()) {
+      if (a.wet) a.wet = Math.max(0, a.wet - dt);
+      if (a.shake) a.shake = Math.max(0, a.shake - dt);
       if (this.second >= 1) {
         a.food = clamp(a.food - 0.16 - (a.move > 0 ? 0.05 : 0));
         a.energy = clamp(a.energy - (a.move > 0 ? (dog(a) && a.trait === 1 ? 0.147 : 0.21) : 0.082));
@@ -1559,6 +1627,10 @@ export function restore(raw: string | null): Life | null {
     // An interrupted competition starts again at the line.
     if (s.task?.started && ['track', 'race', 'show'].includes(s.task.act)) {
       game.cancel();
+    }
+    if (s.task?.started && s.task.act === 'swim') {
+      const d = (s.task.dip ??= enter(s.count.swim ?? 0));
+      game.round = swimRound(d);
     }
     if (s.task?.ball) game.pathBall = s.task.ball;
     return game;

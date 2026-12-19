@@ -1,3 +1,4 @@
+import { shore, pier } from './world/shore.ts';
 import { growTree } from './world/trees.ts';
 import { part, group, bar, shadow, type Group } from './sculpt.ts';
 import { seeded, fixtures, pt, shirt, decor, type Decor } from './town.ts';
@@ -355,20 +356,10 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
       growTree(g, type === 'pine', place);
       break;
     case 'pond':
-      block(0x9cdbd4, 0, 0.062, 0, 16, 0.129, 9.3);
-      block(0x3eb7ca, 0, 0.126, 0, 15.524, 0.13, 8.87);
-      for (let i = 0; i < 43; i++) {
-        const x = 6.9 * Math.sin(52 * i),
-          z = 3.975 * Math.cos(i * 13.481);
-        if (i % 4 === 0) {
-          disc(0x41996e, x, 0.205, z, 0.64, 0.04);
-          ball(i % 2 ? white : 0xf580a3, x, 0.316, z, 0.245);
-        } else box(0x87e6eb, x, 0.198, z, 0.874, 0.012, 0.055);
-      }
+      shore(g);
       break;
     case 'dock':
-      for (let i = 0; i < 11; i++) block(wood, 0, 0.232, 1.372 - 0.367 * i, 2, 0.146, 0.351);
-      for (const s of sides) disc(bark, s * 0.987, 0.458, -2.328, 0.196, 0.916);
+      pier(g);
       break;
     case 'pierSign':
       disc(wood, 0, 0.708, 0, 0.13, 1.42);
