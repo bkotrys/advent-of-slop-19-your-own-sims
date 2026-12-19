@@ -6,6 +6,7 @@ import { treats, nearestSpot, exit } from './hike.ts';
 import { stamps } from './play.ts';
 import { airRadar } from '../radar.ts';
 import './expedition.css';
+import { gameBoard, activityKey, eventLink, locateTargets } from '../activities/hud.ts';
 const collection = (i: number) => tr(treats[i - 9]!);
 const activity = (i: number) =>
   i === 13
@@ -27,13 +28,15 @@ export function mainOuting(g: Life) {
             'Zbierz z psem trzy pamiątki. Co dzień kryją się gdzie indziej.',
             'Collect three souvenirs with your dog. The hiding places change daily.',
           );
-  const best = o ? (i === 13 ? '' : ` · ${l('Rekord', 'Best')} ${o.best.toFixed(1)} s`) : '';
+  const best = o?.best ? (i === 13 ? '' : ` · ${l('Rekord', 'Best')} ${o.best.toFixed(1)} s`) : '';
   return (
+    eventLink(g) +
     button(
       i === 13 ? 'outing:balloon' : 'outing:hike',
       icon(iconFor(i)) + `<span><b>${activity(i)}</b><small>${d}${best}</small></span>` + icon('play'),
       'option journeyOption',
-    ) + passportLink(g)
+    ) +
+    passportLink(g)
   );
 }
 export function passportLink(g: Life) {
@@ -50,7 +53,7 @@ export function passport(g: Life) {
   return (
     header('medal', l('Paszport wypraw', 'Adventure passport'), true) +
     `<div class="body passport">
-    <div><h3>${n} / 16</h3><p class="tip">${l('Ukończ wyprawę z psem albo poleć balonem. Wybierz pieczątkę, aby znaleźć to miejsce.', 'Finish a walk with your dog or fly a balloon. Select a stamp to see the place on the map.')}</p></div>
+    <div><h3>${n} / 16</h3><p class="tip">${l('Zagraj z psem, zbierz pamiątki lub poleć balonem. Wybierz pieczątkę, by znaleźć miejsce.', 'Play a game, hunt for souvenirs or ride a balloon. Pick a stamp to find the place on the map.')}</p></div>
     <div class="stampBook">${places
       .slice(9)
       .map((q, k) => {
@@ -61,7 +64,7 @@ export function passport(g: Life) {
           `<i>${icon(q.icon)}</i><b>${tr(q.name)}</b>${
             stamp
               ? `<span>${Array.from({ length: 3 }, (_, j) => `<span class="${stamp.stars > j ? 'earned' : ''}">${icon('star')}</span>`).join('')}</span>
-       <small>${i === 13 ? stamp.visits + ' ×' : stamp.best.toFixed(1) + ' s'}</small><small>${esc(stamp.dog)}</small>`
+       <small>${stamp.play ? stamp.play.best + ' ' + l('pkt', 'pts') : i === 13 ? stamp.visits + ' ×' : stamp.best.toFixed(1) + ' s'}</small><small>${esc(stamp.play?.dog ?? stamp.dog)}</small>`
               : `<small>${icon('pin')}</small>`
           }`,
           stamp ? 'stamped' : '',
@@ -82,11 +85,15 @@ export function startKey(g: Life) {
       : i === 16
         ? l('Wejdź do labiryntu', 'Enter the maze')
         : l('Szukaj', 'Search') + ' · ' + collection(i);
-  return enterButton(i === 13 ? 'outing:balloon' : 'outing:hike', icon(iconFor(i)) + label, 'pill sniffKey');
+  return activityKey(i, label, iconFor(i));
 }
 const arrival = (dest: number) => tr(places[dest]!.name);
 export function outingPad(g: Life, el: HTMLElement) {
   const o = g.s.outing!;
+  if (o.kind === 'event') {
+    gameBoard(o, el);
+    return;
+  }
   if (o.kind === 'balloon') {
     const touch = o.phase !== 'land';
     const title =
@@ -143,6 +150,10 @@ export function outingPad(g: Life, el: HTMLElement) {
 }
 export function hikeMarkers(g: Life, view: View) {
   const o = g.s.outing;
+  if (o?.kind === 'event') {
+    locateTargets(o, view);
+    return;
+  }
   if (o?.kind !== 'hike') return;
   const target = nearestSpot(o, g.pup);
   const project = (p: Point, i: number) => {

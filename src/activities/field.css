@@ -1,0 +1,410 @@
+.fieldChoice,
+.fieldTitle,
+.fieldKeys,
+.fieldTitle strong,
+.fieldNote,
+.fieldKeys > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+.fieldChoice .briefAction {
+  font-size: 15px;
+  box-shadow:
+    0 3px 0 #305840a6,
+    0 5px 10px #35200d2e;
+  white-space: nowrap;
+}
+.outdoor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.outdoor > section,
+.outdoor > div {
+  position: absolute;
+}
+.fieldTitle,
+.fieldKeys,
+.fieldNote {
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100vw - 20px);
+  width: max-content;
+}
+.fieldTitle {
+  top: var(--top);
+  padding: 7px 17px 7px 7px;
+  border-radius: 33px;
+}
+.fieldTitle .circle {
+  width: 35px;
+  height: 35px;
+  border: 1px solid #e4d5b7;
+  box-shadow: 0 2px #c79d64;
+  background: #fff;
+  font-size: 15px;
+}
+.fieldTitle strong {
+  background: #20614c;
+  color: #fff4d9;
+  border-radius: 19px;
+  padding: 7px 14px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.fieldTitle b {
+  font: 800 21px/1.05 var(--display);
+}
+.fieldTitle small {
+  color: #8e5828;
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  text-align: right;
+}
+.fieldKeys {
+  bottom: var(--safe);
+  flex-direction: column;
+  gap: 8px;
+}
+.fieldKeys p,
+.fieldNote {
+  box-shadow: 0 3px 6px #3a291647;
+  border-radius: 19px;
+  padding: 7px 16px;
+  color: white;
+  background: #193a34eb;
+  max-width: min(93vw, 577px);
+  margin: 0;
+  text-align: center;
+  line-height: 1.2;
+  font-size: 16px;
+}
+.fieldNote {
+  bottom: calc(var(--safe) + 99px);
+  background: #146451ed;
+  font-size: 16px;
+}
+.fieldNote.warn {
+  background: #894322eb;
+}
+.fieldKeys .secondary {
+  box-shadow:
+    0 3px 0 #855e3f,
+    0 4px 10px #79391f44;
+}
+.fieldKeys .secondary:disabled {
+  opacity: 0.79;
+}
+.fieldKeys button {
+  min-height: 48px;
+  white-space: nowrap;
+}
+.outdoor .eventScore strong {
+  display: block;
+  color: #186e51;
+  margin: 10px auto 0;
+}
+.eventScore .primary,
+.eventScore .secondary {
+  font-size: 16px;
+}
+@media (max-width: 600px) {
+  .fieldChoice {
+    gap: 7px;
+  }
+  .fieldChoice .sniffKey,
+  .fieldChoice .briefAction {
+    font-size: 14px;
+    padding: 8px 11px;
+    gap: 6px;
+  }
+  .fieldChoice svg {
+    width: 19px;
+  }
+  .fieldTitle {
+    padding: 5px 11px 6px 6px;
+    gap: 8px;
+  }
+  .fieldTitle b {
+    font-size: 16px;
+  }
+  .fieldTitle strong {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .fieldTitle .circle {
+    width: 32px;
+    height: 32px;
+  }
+  .fieldTitle small {
+    font-size: 13px;
+    min-width: 30px;
+  }
+  .fieldKeys > div {
+    gap: 7px;
+  }
+  .fieldKeys button {
+    font-size: 16px;
+    padding: 8px 13px;
+  }
+  .fieldKeys p {
+    font-size: 15px;
+  }
+  .fieldNote {
+    bottom: calc(var(--safe) + 126px);
+    font-size: 15px;
+  }
+}
+@media (max-height: 550px) {
+  .fieldTitle {
+    padding: 3px 13px 4px 4px;
+    gap: 8px;
+    top: 31px;
+  }
+  .fieldTitle b {
+    font-size: 16px;
+  }
+  .fieldTitle strong,
+  .fieldTitle small {
+    font-size: 13px;
+  }
+  .fieldTitle strong {
+    padding: 4px 11px;
+  }
+  .fieldTitle .circle {
+    width: 28px;
+    height: 28px;
+  }
+  .fieldKeys > div {
+    gap: 7px;
+  }
+  .fieldKeys {
+    gap: 5px;
+    flex-direction: row;
+    bottom: 9px;
+  }
+  .fieldKeys button {
+    font-size: 14px;
+    min-height: 36px;
+    padding: 7px 13px;
+  }
+  .fieldKeys p {
+    font-size: 13px;
+    max-width: 39vw;
+    padding: 6px 13px;
+  }
+  .fieldNote {
+    bottom: 61px;
+    font-size: 14px;
+    padding: 6px 11px;
+  }
+  .fieldChoice .briefAction,
+  .fieldChoice .sniffKey {
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .eventScore h2 {
+    font-size: 24px;
+  }
+}
+.fieldMeter {
+  position: relative;
+  width: clamp(170px, 27vw, 368px);
+  height: 24px;
+  background: #864426;
+  border: 3px solid #fff4cb;
+  border-radius: 20px;
+  overflow: visible;
+  box-shadow: 0 3px 4px #38281955;
+}
+.fieldMeter > i,
+.fieldMeter > b {
+  position: absolute;
+}
+.fieldMeter > i {
+  inset-block: 0;
+  border-inline: 2px solid #16754b;
+  background: #57cc78;
+}
+.fieldMeter > b {
+  top: -8px;
+  bottom: -8px;
+  translate: -50% 0;
+  width: 10px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 1px 5px #201515ba;
+}
+.discControls .aided {
+  background: #226142;
+  color: white;
+}
+.throwWind {
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1;
+  gap: 6px;
+  max-width: 180px;
+}
+@media (max-width: 600px) {
+  .throwWind {
+    max-width: 116px;
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .discControls .primary,
+  .discControls .secondary {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .fieldMeter {
+    width: 37vw;
+    height: 20px;
+  }
+}
+@media (max-height: 550px) {
+  .discControls .fieldMeter {
+    width: 22vw;
+  }
+  .discControls p {
+    max-width: 29vw;
+    font-size: 12px;
+  }
+  .throwWind {
+    max-width: 144px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+}
+.stoneArrow {
+  left: 0;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  border: 3px solid #fffbd9;
+  border-radius: 50%;
+  background: #286778cf;
+  color: white;
+  box-shadow: 0 3px 4px #16363880;
+}
+.stoneArrow svg {
+  rotate: 180deg;
+  stroke-width: 3;
+}
+.stoneArrow.freeStep {
+  color: #724715;
+  background: #ffe279;
+}
+.stoneArrow:after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+@media (max-width: 444px) {
+  .brookKeys button {
+    padding-inline: 9px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 550px) {
+  .stoneArrow {
+    width: 26px;
+    height: 26px;
+    border-width: 2px;
+  }
+  .brookKeys p {
+    display: none;
+  }
+}
+.parkStation {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 5px 12px 5px 6px;
+  min-height: 42px;
+  border-radius: 22px;
+  border: 2px solid #fff9db;
+  background: #1b5446;
+  color: white;
+  font-size: 16px;
+  box-shadow: 0 3px 4px #4638175c;
+  white-space: nowrap;
+  gap: 6px;
+}
+.parkStation b {
+  background: #ffde61;
+  color: #613105;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+}
+.parkStation:after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  border: 8px transparent solid;
+  border-bottom: 0;
+  border-top-color: #fff9db;
+  left: calc(50% - 8px);
+}
+@media (max-width: 500px) {
+  .parkStation {
+    font-size: 13px;
+    padding: 4px 7px 4px 4px;
+    gap: 4px;
+    min-height: 37px;
+  }
+  .parkStation b {
+    min-width: 22px;
+    height: 22px;
+  }
+}
+@media (max-height: 550px) {
+  .parkStation {
+    font-size: 13px;
+    min-height: 32px;
+    padding: 3px 8px 3px 3px;
+  }
+  .parkStation b {
+    min-width: 20px;
+    height: 20px;
+  }
+  .parkKeys p {
+    max-width: 29vw;
+    font-size: 12px;
+  }
+  .parkKeys .fieldMeter {
+    width: 26vw;
+  }
+}
+.waitingPet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  background: #1a705c;
+  color: white;
+  border: 2px solid #ffefbf;
+}
+@media (max-width: 444px), (max-height: 550px) {
+  .orchardKeys button,
+  .waitingPet {
+    font-size: 14px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .orchardKeys button svg {
+    width: 18px;
+  }
+}
+@media (max-width: 348px) {
+  .orchardKeys button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}

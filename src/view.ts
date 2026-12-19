@@ -6,6 +6,7 @@ import { bathMotion, bathtub } from './home.ts';
 import { Clues } from './world/clues.ts';
 import { GroundContact } from './world/contact.ts';
 import { sea } from './world/surf.ts';
+import { FieldStage } from './activities/stage.ts';
 import { Expedition, scriptedCamera } from './outings/scenery.ts';
 import { airfield } from './outings/balloon.ts';
 import { scenic } from './outdoors.ts';
@@ -58,6 +59,7 @@ type Puppet = {
 };
 export class View {
   private scene = new T.Scene();
+  private field = new FieldStage(this.scene);
   private studio?: Studio;
   private photo?: Photo;
   private models: ReturnType<typeof character>[] = [];
@@ -174,6 +176,8 @@ export class View {
             'tree',
             'stand',
             'aerostat',
+            'diskRack',
+            'crossing',
             'tower',
             'archway',
             'snowPine',
@@ -231,6 +235,7 @@ export class View {
     this.renderer.setSize(innerWidth, innerHeight, false);
   }
   reset() {
+    this.field.dispose();
     this.visiting?.dispose();
     this.visiting = undefined;
     this.showGuide = '';
@@ -423,7 +428,9 @@ export class View {
     this.sight.set(x, eye, z, alpha, elevation, w, h, this.canvas.height, shade.x, shade.z);
     this.land.show(this.sight);
     this.meadow(this.sight);
-    const main = life.round ? life.pup : focus;
+    const game = life.s.outing?.kind === 'event' ? life.s.outing : undefined;
+    const field = game?.game.kind;
+    const main = game?.player ?? (life.round ? life.pup : focus);
     const pos = this.puppets.get(main)?.model.root.position;
     const projected = (main.pose === 'swim' || main.pose === 'wash' || resting) && pos ? pos : main;
     const height =
@@ -450,7 +457,10 @@ export class View {
 
     for (const [i, l] of this.lots.entries()) {
       const center = places[i]!.p;
-      l.root.visible = this.sight.covers(center.x, 3, center.z, sectors[i]!.radius + 2.67);
+      // Tall foreground roofs can reach right into a side-on shot of the playground.
+      l.root.visible =
+        !(field === 'playground' && i === 19) &&
+        this.sight.covers(center.x, 3, center.z, sectors[i]!.radius + 2.67);
       if (!l.root.visible) continue;
       const lot = this.scenery[i]!;
       let change = false;
@@ -464,6 +474,12 @@ export class View {
         // clear in photos, including the paws nearest the edge of frame.
         const posing = !!this.photo || show;
         const hide =
+          (field === 'brook' && f.type === 'crossing') ||
+          (field === 'playground' &&
+            f.place === 17 &&
+            (f.type === 'lantern' || (f.type === 'tree' && f.z > 3.619))) ||
+          (field === 'orchard' && f.place === 14 && f.z > -23.77) ||
+          (field === 'disc' && f.place === 15 && (f.type === 'diskRack' || f.type === 'lantern')) ||
           (life.s.outing?.kind === 'balloon' && f.type === 'aerostat' && distance(f, airfield) < 0.118) ||
           (posing &&
             f.z > z &&
@@ -557,6 +573,11 @@ export class View {
     if (this.photo) {
       this.animation.update(items);
       this.drawPortrait(t, this.scene);
+      return;
+    }
+    if (this.field.draw(life, t, this.sight, items)) {
+      this.animation.update(items);
+      this.renderer.render(this.scene, this.cam);
       return;
     }
     const main = life.round ? life.pup : life.active;

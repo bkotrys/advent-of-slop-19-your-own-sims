@@ -44,6 +44,14 @@ export const cityBalloons = [
   [9.6, -11.2, 0.806],
   [-12.7, -8.2, 0.721],
 ] as const;
+export const slideTrack = (u: number): [number, number, number] => [
+  -0.989 + u * 3.448,
+  1.735 - 1.583 * (u * u * (3 - 2 * u)),
+  0,
+];
+export const slideBase = side(17, -3.74, -3.11);
+export const springBase = side(17, 3.735, -0.886);
+export const tunnelBase = side(17, -4.327, 3.952);
 export const orchard = Array.from({ length: 18 }, (_, i) =>
   side(14, ((i % 6) - 2.5) * 5.194, Math.floor(i / 6) * 6.37 - 7.12),
 );

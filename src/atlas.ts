@@ -91,7 +91,7 @@ export const places = [
   },
   {
     name: say('Wodospad', 'Waterfall'),
-    desc: say('Odszukaj krople rosy nad potokiem', 'Find dewdrops by the brook'),
+    desc: say('Przeskakuj po kamieniach przez potok', 'Hop across the brook on stepping stones'),
     icon: 'drop',
     p: pt(-26, -61),
     color: '#317eb5',
@@ -105,7 +105,7 @@ export const places = [
   },
   {
     name: say('Pastwisko', 'Pasture'),
-    desc: say('Odszukaj dzwonki małych owiec', 'Track down the little sheep’s bells'),
+    desc: say('Zagoń owce do zagrody', 'Herd the sheep into their pen'),
     icon: 'farm',
     p: pt(26, -61),
     color: '#539844',
@@ -119,14 +119,14 @@ export const places = [
   },
   {
     name: say('Sad', 'Orchard'),
-    desc: say('Zbierz z psem trzy jabłka', 'Find three apples with your dog'),
+    desc: say('Zbierz jabłka do koszyka', 'Fill a basket with apples'),
     icon: 'food',
     p: pt(-61, -26),
     color: '#d75e40',
   },
   {
     name: say('Frisbee', 'Disc field'),
-    desc: say('Znajdź w trawie kolorowe dyski', 'Sniff out colorful discs in the grass'),
+    desc: say('Rzuć dysk i złap go w locie', 'Throw a flying disc and catch it in mid-air'),
     icon: 'disc',
     p: pt(61, -26),
     color: '#3774bd',
@@ -140,7 +140,7 @@ export const places = [
   },
   {
     name: say('Plac zabaw', 'Playground'),
-    desc: say('Gdzie się potoczyły piłeczki?', 'Where have the balls rolled?'),
+    desc: say('Trampolina, tunel i zabawy z psem', 'Bounce, crawl and play together'),
     icon: 'run',
     p: pt(61, 0),
     color: '#db6238',

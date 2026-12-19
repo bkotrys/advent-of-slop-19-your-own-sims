@@ -24,6 +24,7 @@ import {
 } from './rooms/service.ts';
 
 import { passport, pointSpot } from './outings/hud.ts';
+import { eventKey, eventInput } from './activities/play.ts';
 import { beginOuting, chooseLanding, pointAt, suggest } from './outings/play.ts';
 import { exit as mazeExit } from './outings/hike.ts';
 import { flightHeight } from './outings/balloon.ts';
@@ -274,7 +275,7 @@ function handleNews(g: Life) {
   const list = g.news.splice(0);
   const last = list.at(-1)!;
   audio.play(last.sound, g.s.family[last.who]?.portrait);
-  if (page === 'survey') return;
+  if (page === 'survey' || g.s.outing?.kind === 'event') return;
   if (g.s.room && (g.s.room.working || g.s.room.report || g.s.room.last || g.s.room.welcome > 2.65) && !page)
     return;
   if (page) {
@@ -740,6 +741,19 @@ function command(key: string) {
         save();
       }
       break;
+    case 'again':
+      if (s.outing?.kind === 'event' && s.outing.result) {
+        g.cancel();
+        beginOuting(g, 'event');
+        keys.clear();
+        save();
+      }
+      break;
+    case 'field': {
+      const [action, index] = value!.split('/');
+      eventInput(g, action!, index === undefined ? -1 : Number(index));
+      break;
+    }
     case 'land':
       chooseLanding(g);
       break;
@@ -1047,11 +1061,11 @@ function clickWorld(x: number, y: number) {
   g.walk(p);
   audio.play('click');
 }
-function guideOuting(e: PointerEvent) {
+function guideOuting(e: PointerEvent, drag = false) {
   const g = game!;
   const o = g.s.outing!;
   const q = view!.projectDown(e.clientX, e.clientY, o.kind === 'balloon' ? flightHeight(o) : 0.087);
-  pointAt(g, pointSpot(g, q));
+  pointAt(g, pointSpot(g, q), drag);
 }
 document.addEventListener('pointermove', (e) => {
   if (!page && game?.s.room?.working?.kind === 'foster' && view && e.buttons === 1 && pointers.size < 2)
@@ -1083,7 +1097,7 @@ canvas.onpointermove = (e) => {
   if (game?.s.outing) {
     const p = pt(e.clientX, e.clientY);
     if (distance(q, p) > 5.2) {
-      guideOuting(e);
+      guideOuting(e, true);
       pointers.set(e.pointerId, p);
     }
     return;
@@ -1270,6 +1284,15 @@ document.onkeydown = (e) => {
   if (game.s.outing) {
     const o = game.s.outing,
       balloon = o.kind === 'balloon';
+    if (o.kind === 'event' && eventKey(game, key)) {
+      e.preventDefault();
+      handleNews(game);
+      return;
+    }
+    if (o.kind === 'event' && key === ' ') {
+      e.preventDefault();
+      return;
+    }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowright', 'arrowleft'].includes(key)) {
       e.preventDefault();
       keys.add(key);
@@ -1414,7 +1437,12 @@ function loop(now: number) {
       audio.update(!!(g.s.room?.pack[g.s.active]?.move ?? g.active.move), g.s.minutes % 1440 > 1150);
     handleNews(g);
     saveTime += dt;
-    if (saveTime >= 4 || (g.s.room && (activity !== g.s.room.working || balance !== g.s.cash))) save();
+    if (
+      saveTime >= 4 ||
+      (g.s.outing?.kind === 'event' && balance !== g.s.cash) ||
+      (g.s.room && (activity !== g.s.room.working || balance !== g.s.cash))
+    )
+      save();
   }
   view.draw(g, dt, preview, moving);
   project(g, view, preview);

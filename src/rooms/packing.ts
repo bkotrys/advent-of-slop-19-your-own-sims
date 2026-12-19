@@ -49,7 +49,7 @@ function product(i: number) {
   }
   return g;
 }
-function carry() {
+export function carry() {
   const w = group();
   part(w, 'soft', walnut, 0, 0.029, 0, 1.357, 0.109, 0.74);
   for (const s of sides) {
@@ -69,6 +69,17 @@ function carry() {
   }
   paw(w, 0, 0.166, 0.404, 0.255, ivory);
   return w;
+}
+export function holdBasket(crate: Group, keeper: Character, scale = 0.687) {
+  const left = keeper.at('palm')!,
+    right = keeper.at('otherHand')!;
+  crate.position.set(
+    (left.x + right.x) * 0.5,
+    (left.y + right.y) * 0.5 - 0.302 * scale,
+    (left.z + right.z) * 0.5,
+  );
+  crate.rotation.y = keeper.root.rotation.y;
+  crate.scale.setScalar(scale);
 }
 function parcel() {
   const box = group();
@@ -119,16 +130,7 @@ export class PackingProps {
       sealed = c.step === 'sealed';
     const container = collecting ? this.crate : box;
     if (collecting && keeper) {
-      const left = keeper.at('palm')!,
-        right = keeper.at('otherHand')!;
-      const scale = 0.687;
-      this.crate.position.set(
-        (left.x + right.x) * 0.5,
-        (left.y + right.y) * 0.5 - 0.302 * scale,
-        (left.z + right.z) * 0.5,
-      );
-      this.crate.rotation.y = keeper.root.rotation.y;
-      this.crate.scale.setScalar(scale);
+      holdBasket(this.crate, keeper);
     } else {
       for (const [i, p] of hinge.entries()) {
         const at = c.flaps.indexOf(i);

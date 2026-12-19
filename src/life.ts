@@ -1895,7 +1895,16 @@ export function restore(raw: string | null): Life | null {
       game.round = swimRound(d);
     }
     if (s.outing && !s.task) {
-      if (s.outing.kind === 'hike' || s.outing.kind === 'balloon') game.round = openRound();
+      if (
+        s.outing.kind === 'hike' ||
+        s.outing.kind === 'balloon' ||
+        (s.outing.kind === 'event' &&
+          s.outing.place === game.here &&
+          s.outing.game?.kind &&
+          s.outing.player &&
+          s.outing.helper)
+      )
+        game.round = openRound();
       else delete s.outing;
     } else delete s.outing;
     if (s.entry && (!hasDoor(s.entry.place) || s.task || s.travel !== s.entry.place)) delete s.entry;

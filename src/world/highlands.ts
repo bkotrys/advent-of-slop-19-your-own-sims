@@ -307,7 +307,7 @@ export function waterfall(g: Group) {
 export function crossing(g: Group) {
   const j = new Joinery();
   for (let k = -4; k <= 4; k++) {
-    const h = 0.064 + 0.007 * cos(k);
+    const h = 0.126 + 0.007 * cos(k);
     j.lathe(
       k * 0.569,
       h,

@@ -2,6 +2,7 @@ import { part, type Group } from '../sculpt.ts';
 import { Joinery, type XYZ } from './joinery.ts';
 import { Sprigs } from './sprigs.ts';
 import { brass, ivory, mint, scarlet, sides, walnut, paw, bone, vines, lantern } from './facade.ts';
+import { slideTrack } from '../outdoors.ts';
 import { seeded } from '../town.ts';
 const { PI, cos, sin } = Math,
   tau = 2 * PI;
@@ -116,7 +117,6 @@ export function arbour(g: Group) {
   j.finish(g);
 }
 
-export const slideTrack = (u: number): XYZ => [-0.989 + u * 3.448, 1.735 - 1.583 * (u * u * (3 - 2 * u)), 0];
 export function slide(g: Group) {
   const j = new Joinery();
   for (let k = 0; k < 22; k++) {

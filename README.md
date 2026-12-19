@@ -16,6 +16,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - At the café, prepare three different orders, stop the meter in the green zone for a tip and match the dish to the right table. At the shop, gather the requested items, return to the packing table, fold both sides and close the box. In the fitting room, drag to rotate, use the arrows to try accessories and confirm a purchase to share it between the family’s dogs.
 - Choose a patient at the clinic, record the weight, follow the heartbeat, check the ears and clean the paws. Open the dog’s profile to see the last visits. At the shelter, brush, feed and play with individual dogs. Adopt one or match it with a neighbor and meet them in town.
 - A passport in the journal tracks 16 adventures. Follow the markers to find souvenirs with your dog. The maze requires steering through the corridors to the red gate. Space gives you a scent hint. From the balloon field you can fly home, steer with the arrows or set a landing spot on the map.
+- Herd the four sheep at the mill, leap between stones by the waterfall or follow the target for three flying disc throws. Tap a sheep for a guided round, use the arrows to steer by hand or press Space to bark. At the playground, use 1–3 to pick an activity and Enter to time each move. In the orchard, choose Harvest, drag the basket or tap a falling apple, and call your dog with Enter to rescue a miss. Records and unfinished rounds are saved.
 - Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. While playing fetch, move the pointer to preview the landing spot, tap to throw or let the human aim.
 - At the lake, tap a duckling or steer with the arrow keys. Lead all three to their mother for a reward. Space toggles a guided route and Escape returns to the pier. A swim without collecting the ducklings still counts toward the story.
 - Press P or tap the camera to take a portrait. Choose a pose and the meadow, party, night sky or current location. Drag to turn or reframe, pinch or scroll to zoom, C to reset and Escape to return. Save the finished picture as a high-resolution PNG.
@@ -31,7 +32,7 @@ A WebGL 2 browser runs the entire simulation. One household is saved in this bro
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 197,768,833 input tokens (195,231,722 cached) and 686,490 output tokens, totaling 198,455,323 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 214,489,476 input tokens (211,742,690 cached) and 742,922 output tokens, totaling 215,232,398 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 
@@ -44,4 +45,4 @@ pnpm build
 pnpm preview
 ```
 
-Tests cover gait and paw placement, alignment at the food bowl, taking turns with meals, shared sleep and furniture, street geometry, map projections, group navigation, balloon landings, souvenir hunts, visibility, framing and coat selection, coordinated interaction between all 32 human and breed pairings, catch and retrieval, swimming, rescue routes and water clearance, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.
+Tests cover gait and paw placement, alignment at the food bowl, taking turns with meals, shared sleep and furniture, street geometry, map projections, group navigation, balloon landings, herding, flying disc catches, stream crossings, playground equipment, apple harvesting, souvenir hunts, visibility, framing and coat selection, coordinated interaction between all 32 human and breed pairings, catch and retrieval, swimming, rescue routes and water clearance, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.

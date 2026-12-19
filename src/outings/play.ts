@@ -4,8 +4,17 @@ import { pt, say, distance, clamp, district, type Point } from '../town.ts';
 import { type Balloon, chart, takeOff, fly, manual } from './balloon.ts';
 import { type Hike, barrier, hikePath, hikeStart, makeHike, nudge, collect } from './hike.ts';
 
-export type Outing = Hike | Balloon;
-export type Stamp = { day: number; best: number; visits: number; stars: number; dog: string };
+import { type Event, type FieldRecord, missionAt } from '../activities/course.ts';
+import { createEvent, eventStep, eventPoint } from '../activities/play.ts';
+export type Outing = Hike | Balloon | Event;
+export type Stamp = {
+  day: number;
+  best: number;
+  visits: number;
+  stars: number;
+  dog: string;
+  play?: FieldRecord;
+};
 export type Passport = Record<number, Stamp>;
 export const stamps = (p?: Passport) => Object.keys(p ?? {}).length;
 export const openRound = () => ({
@@ -24,8 +33,10 @@ export function beginOuting(g: Life, kind: string) {
   const s = g.s,
     site = g.here,
     dog = g.pup;
-  if ((kind !== 'hike' && kind !== 'balloon') || (kind === 'balloon') !== (site === 13)) return false;
-  if (kind === 'hike' && (dog.sick || dog.energy < 9)) {
+  if (kind === 'event') {
+    if (!missionAt(g)) return false;
+  } else if ((kind !== 'hike' && kind !== 'balloon') || (kind === 'balloon') !== (site === 13)) return false;
+  if (kind !== 'balloon' && (dog.sick || dog.energy < 9)) {
     g.emit(
       dog.sick
         ? say('Najpierw odwiedź weterynarza.', 'Visit the vet first.')
@@ -38,7 +49,11 @@ export function beginOuting(g: Life, kind: string) {
   }
   g.cancel();
   for (const a of s.family) g.stop(a);
-  if (kind === 'balloon') {
+  if (kind === 'event') {
+    const e = createEvent(g);
+    if (!e) return false;
+    s.outing = e;
+  } else if (kind === 'balloon') {
     s.outing = takeOff();
     g.emit(say('W górę!', 'Up we go!'), 'jump', s.buddy, 'balloon');
   } else {
@@ -52,9 +67,13 @@ export function beginOuting(g: Life, kind: string) {
   g.round = openRound();
   return true;
 }
-export function pointAt(g: Life, p: Point) {
+export function pointAt(g: Life, p: Point, drag = false) {
   const o = g.s.outing;
   if (!o) return;
+  if (o.kind === 'event') {
+    eventPoint(g, p, drag);
+    return;
+  }
   if (o.kind === 'balloon') {
     manual(o, p);
     return;
@@ -88,7 +107,7 @@ function visit(g: Life, i: number, time: number, stars: number) {
     today = dateOf(g);
   const prev = book[i];
   const first = !prev,
-    improved = first || prev.best > time;
+    improved = first || !prev.best || prev.best > time;
   const reward = (first ? 32 : prev.day === today ? 2 : 11) + stars * (i === 16 ? 8 : 4);
   book[i] = {
     day: today,
@@ -96,6 +115,7 @@ function visit(g: Life, i: number, time: number, stars: number) {
     stars: Math.max(stars, prev?.stars ?? 0),
     dog: improved ? dog.name : prev.dog,
     visits: 1 + (prev?.visits ?? 0),
+    ...(prev?.play ? { play: prev.play } : {}),
   };
   s.cash += reward;
   dog.joy = clamp(dog.joy + 17);
@@ -118,6 +138,10 @@ function visit(g: Life, i: number, time: number, stars: number) {
 export function outingStep(g: Life, dt: number, steering?: Point) {
   const o = g.s.outing!,
     s = g.s;
+  if (o.kind === 'event') {
+    eventStep(g, o, dt, steering);
+    return;
+  }
   if (o.kind === 'balloon') {
     if (fly(o, dt, steering)) {
       g.cancel();

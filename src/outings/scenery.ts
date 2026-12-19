@@ -5,6 +5,7 @@ import { hotAir } from '../world/farmland.ts';
 import { paw, bone, ivory, brass, scarlet, sides } from '../world/facade.ts';
 import { type Hike, exit, nearestSpot } from './hike.ts';
 import { airfield, flightHeight, type Balloon } from './balloon.ts';
+import { fieldCamera } from '../activities/stage.ts';
 import { boardHeight } from '../world/shore.ts';
 const { PI, cos, sin } = Math,
   tau = PI * 2;
@@ -24,6 +25,7 @@ export type CameraScript = Point & {
 export function scriptedCamera(g: Life, aspect: number): CameraScript | undefined {
   const o = g.s.outing;
   if (!o) return;
+  if (o.kind === 'event') return fieldCamera(o, aspect);
   if (o.kind === 'balloon') {
     const u = o.height / 10.72;
     const h = (15.33 + u * 14.941) * Math.max(1, 0.634 / aspect);
@@ -246,7 +248,7 @@ export class Expedition {
     if (this.craft) this.craft.visible = false;
     if (!o) return;
     if (o.kind === 'balloon') this.travel(o);
-    else this.hunt(items, o, g, t);
+    else if (o.kind === 'hike') this.hunt(items, o, g, t);
   }
   private hunt(items: Group[], h: Hike, g: Life, t: number) {
     if (h.place !== this.key) {
