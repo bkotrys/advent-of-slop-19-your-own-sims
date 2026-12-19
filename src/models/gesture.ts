@@ -1,3 +1,4 @@
+import { diningPose } from '../home.ts';
 import type { Actor } from '../life.ts';
 import { clamp } from '../town.ts';
 import type { DogPlan } from './breeds.ts';
@@ -57,14 +58,16 @@ export function facePose(
   side += clamp(turn, -0.59, 0.59) * motion * 0.47;
   const reach = d.reach - 0.018,
     rise = d.rise - 0.043;
-  const sniffAngle = 0.972 + 0.028 * sniff - 0.262 * m.eat + 0.045 * m.dig * r.scratch;
+  const chewRise = 0.017 * sin(t * 16.493 + offset) + 0.043 * Math.max(0, sin(t * 4.77 + offset)) ** 4;
+  const meal = m.eat > 0.001 ? diningPose(d, scale, front, head.scale.y, head.scale.z, chewRise) : null;
+  const sniffAngle = lerp(0.972 + 0.028 * sniff + 0.045 * m.dig * r.scratch, meal?.angle ?? 0, m.eat);
   const faceY = (d.snout + 0.054) * head.scale.z * sin(sniffAngle) + 0.114 * head.scale.y * cos(sniffAngle);
   const downY =
     faceY +
     (d.dach ? 0.045 : 0) +
     (d.husky || d.gold || d.corgi ? 0.062 : d.whip ? 0.012 : 0.029) +
     (d.schn ? 0.111 : 0);
-  const targetY = downY + 0.011 * sniff + 0.169 * m.eat + 0.029 * m.dig;
+  const targetY = lerp(downY + 0.011 * sniff + 0.029 * m.dig, meal?.reachY ?? 0, m.eat);
   const drop =
     Math.acos(clamp((targetY - front - 0.043) / Math.hypot(reach, rise), -0.93, 0.969)) -
     Math.atan2(reach, rise);
@@ -91,11 +94,21 @@ export function facePose(
   desired = lerp(desired, -0.102 + 0.219 * nod, m.swim);
   desired = lerp(desired, sniffAngle, low);
   desired = lerp(desired, 0.266, m.rest);
-  neck.rotation.set(neckPitch - b.pitch, side * 0.37 + 0.153 * m.rest, shake * 0.074, 'YXZ');
+  neck.rotation.set(
+    neckPitch - b.pitch,
+    side * 0.37 + 0.153 * m.rest + 0.344 * m.curled,
+    shake * 0.074,
+    'YXZ',
+  );
   head.rotation.set(
     desired - neckPitch,
-    side * 0.63 + 0.212 * m.rest,
-    tilt * free - 0.101 * m.rest - 0.037 * motion * sin(beat) - b.roll * 0.713 + shake * 0.29,
+    side * 0.63 + 0.212 * m.rest + 0.317 * m.curled,
+    tilt * free -
+      0.101 * m.rest -
+      0.18 * m.curled -
+      0.037 * motion * sin(beat) -
+      b.roll * 0.713 +
+      shake * 0.29,
     'YXZ',
   );
   const blinked = clamp01(
@@ -137,7 +150,9 @@ export function facePose(
   for (const { start, tip, s } of face.ears) {
     const flap = sin(beat * (1.73 + 0.27 * cos(beat)) + 0.651 * s) * motion;
     const twitch =
-      smooth(0.941, 1, sin(t * (s > 0 ? 1.91 : 2.82) + offset + s)) * sin(t * 34 + offset) * free;
+      smooth(0.941, 1, sin(t * (s > 0 ? 1.91 : 2.82) + offset + s)) *
+      sin(t * 34 + offset) *
+      (free + 0.475 * m.rest);
     if (upright) {
       start.rotation.z =
         -s *
@@ -191,7 +206,10 @@ export function wag(tail: Joint[], d: DogPlan, body: Body, ring: Joint, baseAngl
         slump +
         0.108 * motion * sin(beat - i * 0.53) +
         0.057 * wave * e);
-    if (i === 0) bone.rotation.x = lerp(bone.rotation.x, lowCurl - pitch, sit);
+    if (i === 0) {
+      bone.rotation.x = lerp(bone.rotation.x, lowCurl - pitch, sit);
+      if (d.husky || d.schn || d.corgi) bone.rotation.z -= 0.979 * m.curled;
+    }
     if (d.whip) {
       if (i >= 1) bone.rotation.x += 0.173 * sit + 0.113 * slump;
       else bone.rotation.z += 0.962 * sit + 0.092 * slump;

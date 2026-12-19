@@ -87,3 +87,53 @@ test('The cutaway follows the dog in camera space and leaves distant shops click
   }
   clearView(0, 0, 0, 0);
 });
+test('The cutaway home and street furniture have complete solid surfaces', async () => {
+  const { furniture } = await import('../src/scenery.ts');
+  for (const name of [
+    'bench',
+    'mail',
+    'garden',
+    'lantern',
+    'fence',
+    'shelf',
+    'desk',
+    'table',
+    'kitchen',
+    'sofa',
+    'chair',
+    'rug',
+    'tub',
+    'lamp',
+    'cushion',
+    'bowl',
+    'plant',
+    'flower',
+    'back',
+    'side',
+  ]) {
+    const node = new Group();
+    furniture(name, node);
+    const size = inspect(node, name);
+    assert.ok(size.x > 0 && size.y > 0 && size.z > 0);
+  }
+});
+test('Meshes preserve their world position while leaving and re-entering the visible area', async () => {
+  const { Sight } = await import('../src/world/visibility.ts');
+  const g = new Group(),
+    district = new District(new Scene()),
+    sight = new Sight();
+  g.position.set(13, 0, 9);
+  doghouse(g, 4);
+  district.update([g]);
+  const special = district.root.children.find((n) => n.userData.unique);
+  const show = (x, z) => {
+    sight.set(x, 1, z, 0, 0.7, 12, 8, 720, 0.44, -0.45);
+    district.show(sight);
+    return special.visible;
+  };
+  assert.ok(show(13, 9));
+  assert.ok(!show(-11, -22));
+  assert.ok(show(14, 8));
+  assert.equal(special.matrix.elements[12], 13);
+  assert.equal(special.matrix.elements[14], 9);
+});

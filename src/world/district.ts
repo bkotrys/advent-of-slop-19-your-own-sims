@@ -31,6 +31,7 @@ export class District extends Batch {
   // their own material and use the same parent transform as the instanced lot.
   private special = new Map<T.Mesh, T.Mesh>();
   private buckets = new Map<T.BufferGeometry, T.Mesh[]>();
+  private bounds: { mesh: T.Mesh; sphere: T.Sphere }[] = [];
   // Furniture editing creates fresh geometry. Permanently drop the prior
   // room here, while ordinary visibility updates keep their cached meshes.
   replace(roots: Group[]) {
@@ -47,6 +48,7 @@ export class District extends Batch {
   override update(roots: Group[]) {
     for (const node of this.special.values()) node.visible = false;
     this.items.length = 0;
+    this.bounds.length = 0;
     this.key = -1;
     for (const root of roots) {
       root.updateMatrixWorld(true);
@@ -65,6 +67,9 @@ export class District extends Batch {
           instance.matrix.copy(mesh.matrixWorld);
           instance.matrixWorldNeedsUpdate = true;
           instance.visible = true;
+          if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+          const sphere = mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld);
+          this.bounds.push({ mesh: instance, sphere });
           return;
         }
         const m = mesh.matrixWorld.elements;
@@ -77,6 +82,12 @@ export class District extends Batch {
   }
   show(sight: Sight) {
     if (this.key === sight.revision) return;
+    // Three culls the camera and shadow map independently. Hide whole
+    // models whose silhouettes and projected shadows are both off screen.
+    for (const { mesh, sphere } of this.bounds) {
+      const { x, y, z } = sphere.center;
+      mesh.visible = sight.covers(x, y, z, sphere.radius, mesh.castShadow);
+    }
     for (const list of this.buckets.values()) list.length = 0;
     for (const item of this.items) {
       const { mesh, radius } = item;

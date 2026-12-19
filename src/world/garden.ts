@@ -1,6 +1,7 @@
 import { T } from '../sculpt.ts';
 import { places, fixtures, seeded } from '../town.ts';
 import { Sprigs } from './sprigs.ts';
+import type { Sight } from './visibility.ts';
 import type { Meadow } from './terrain.ts';
 
 type Rand = () => number;
@@ -105,6 +106,7 @@ export function mushrooms(s: Sprigs, x: number, z: number, r: number, random: Ra
 }
 
 export function garden(scene: T.Scene, plant: Meadow) {
+  const areas: T.Mesh[] = [];
   // Use 3 by 3 patches per lot so distant meadows are not submitted for drawing.
   for (const [place, { p }] of places.entries()) {
     const patches = Array.from({ length: 9 }, () => new Sprigs());
@@ -193,6 +195,17 @@ export function garden(scene: T.Scene, plant: Meadow) {
         const cover = patch.mesh(true);
         cover.name = 'meadow ' + place;
         scene.add(cover);
+        areas.push(cover);
       }
   }
+  let revision = -1;
+  return (sight: Sight) => {
+    if (revision === sight.revision) return;
+    for (const area of areas) {
+      const bounds = area.geometry.boundingSphere!;
+      const { x, y, z } = bounds.center;
+      area.visible = sight.covers(x, y, z, bounds.radius);
+    }
+    revision = sight.revision;
+  };
 }

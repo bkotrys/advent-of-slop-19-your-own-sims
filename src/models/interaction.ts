@@ -25,10 +25,23 @@ export function attention(
   const lead = family[task.who]!;
   const pal = task.partner >= 0 ? family[task.partner] : town[-task.partner - 2];
   if (g.dip && a !== lead && family.includes(a)) return { x: g.dip.x, z: g.dip.z, y: 0.582 };
+  if (task.act === 'wash' && a === lead) return;
   if (!pal) return;
   if (a === pal && a === g.human && dog(lead)) {
     const model = get(lead);
-    if (model) return partnerFocus(lead, model, g.pathBall ? task.time : undefined);
+    if (model) {
+      const look = partnerFocus(lead, model, g.pathBall ? task.time : undefined);
+      if (task.act === 'wash') {
+        const f = look.touch!;
+        const rising = Math.min(1, Math.max(0, Math.min(task.time, task.duration - task.time) - 0.49) * 3);
+        look.touch = {
+          x: 5.601 + (f.x - 5.927) * rising,
+          y: 1.074 + (f.y - 1.383) * rising,
+          z: -1.291 + (f.z + 1.231) * rising,
+        };
+      }
+      return look;
+    }
   }
   if (a !== lead && a !== pal) return;
   if (task.act === 'play' || (task.act === 'fetch' && g.pathBall)) return;

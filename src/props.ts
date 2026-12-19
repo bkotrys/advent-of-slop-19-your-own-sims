@@ -1,3 +1,5 @@
+import type { Sight } from './world/visibility.ts';
+import { PetCare } from './world/petcare.ts';
 import { T, bar, group, part, shadow, type Group } from './sculpt.ts';
 import { type Life, type Actor, size } from './life.ts';
 import type { Character } from './cast.ts';
@@ -43,6 +45,11 @@ function biscuit() {
 }
 
 export class Props {
+  private care = new PetCare();
+  private bowl = group();
+  private spoon = group();
+  private froth = group();
+  private mealTip = new T.Vector3();
   private tennis = tennis();
   private groundSpot = group();
   private trail = group();
@@ -53,6 +60,32 @@ export class Props {
   private releaseSpot = new T.Vector3();
   aim?: Point;
   constructor() {
+    part(this.bowl, 'cup', 0x39877f, 0, 0.071, 0, 0.371, 0.176, 0.379);
+    part(this.bowl, 'ring', 0xfbf0d1, 0, 0.159, 0, 0.389, 0.39, 0.42, Math.PI * 0.5);
+    part(this.bowl, 'cylinder', 0xffb953, 0, 0.162, 0, 0.326, 0.012, 0.329);
+    for (let i = 0; i < 9; i++) {
+      const c = [0xb86a2a, 0xffcf6c, 0x71a444][i % 3]!;
+      part(
+        this.bowl,
+        'bud',
+        c,
+        0.113 * Math.cos(2.396 * i),
+        0.167,
+        0.092 * Math.sin(i * 2.396),
+        0.043,
+        0.044,
+        0.057,
+      );
+    }
+    part(this.spoon, 'soft', 0xcfdcda, 0.369, 0, 0, 1.116, 0.031, 0.023);
+    part(this.spoon, 'ball', 0xbad1d3, 0.984, 0, 0, 0.526, 0.023, 0.099);
+    part(this.spoon, 'ball', 0xe88e36, 0.986, 0.022, 0, 0.337, 0.038, 0.071);
+    for (let i = 0; i < 28; i++) {
+      const e = group(this.froth);
+      const r = 0.061 + 0.019 * Math.cos(4 * i);
+      part(e, 'ball', i % 3 ? 0xfffcf4 : 0xd9feff, 0, 0, 0, r, r, r);
+      if (i % 3) part(e, 'ball', 0xb9edff, 0.036, 0.023, 0, 0.042, 0.038, 0.041);
+    }
     shadow(this.groundSpot, 0, 0, 0.74, 0.57, 0.084);
     for (let i = 0; i < 17; i++) part(this.trail, 'bud', i % 2 === 1 ? 0xffd351 : 0xfff9d1, 0, 0, 0, 1, 1, 1);
     part(this.goal, 'ring', 0xf3b332, 0, 0, 0, 1.176, 1.176, 0.261, -Math.PI / 2);
@@ -124,7 +157,45 @@ export class Props {
     }
     items.push(ball);
   }
-  draw(g: Life, items: Group[], get: Lookup, t: number) {
+  draw(g: Life, items: Group[], get: Lookup, t: number, sight: Sight) {
+    if (sight.covers(4.21, 1.128, -2.56, 3.93)) this.care.draw(g, items, t);
+    if (g.human.pose === 'meal' || g.human.pose === 'wash') {
+      const model = get(g.human);
+      const hand = model?.at('palm'),
+        other = model?.at('otherHand');
+      if (hand && other && model) {
+        if (g.human.pose === 'meal') {
+          this.bowl.position.copy(other);
+          const tip = this.mealTip.copy(other);
+          tip.y += 0.171;
+          const mouth = model.at('mouth')!;
+          const bite = clamp((hand.y - other.y) / 0.583, 0, 1);
+          tip.lerp(mouth, bite);
+          tip.y += 0.173 * Math.sin(bite * Math.PI);
+          tip.sub(hand);
+          this.spoon.position.copy(hand);
+          this.spoon.rotation.order = 'YXZ';
+          this.spoon.rotation.set(
+            0,
+            Math.atan2(-tip.z, tip.x),
+            Math.atan2(tip.y, Math.hypot(tip.x, tip.z)),
+            'YXZ',
+          );
+          this.spoon.scale.x = tip.length();
+          items.push(this.bowl, this.spoon);
+        } else {
+          for (const [i, p] of this.froth.children.entries()) {
+            const u = (t * 1.381 + i * 0.701) % 1;
+            p.position.copy(i % 2 ? hand : other);
+            p.position.x += 0.151 * Math.sin(i * 2.374) * (0.261 + u);
+            p.position.y += 0.039 + u * u * 0.284;
+            p.position.z += 0.161 * Math.cos(i * 2.374) * (0.267 + u);
+            p.scale.setScalar(0.551 + 0.914 * Math.sin(Math.PI * u));
+          }
+          items.push(this.froth);
+        }
+      }
+    }
     this.toss(g, items, get, t);
     const task = g.s.task;
     if (task?.act === 'treat' && task.started) {

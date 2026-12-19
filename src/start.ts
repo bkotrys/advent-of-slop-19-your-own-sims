@@ -200,6 +200,14 @@ export function guide() {
       ),
     ],
     [
+      'chair',
+      l('Rozejrzyj się po domu', 'Look around the house'),
+      l(
+        'Kliknij miskę, żeby nakarmić psa, wannę, żeby go wykąpać, albo kanapę, żeby odpocząć. Przy regale otworzysz dziennik. Za domem czeka grządka do podlania.',
+        'Tap the bowl to feed a dog, the tub for a bath or the sofa for a nap. The bookshelf opens the journal. Water the plants in the garden.',
+      ),
+    ],
+    [
       'map',
       l('Poznaj miasteczko', 'Explore town'),
       l(

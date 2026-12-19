@@ -17,7 +17,8 @@ export function sightline(shader: Shader) {
     #include <clipping_planes_fragment>
     if(uSubject.w>.001){
       vec3 delta=-vViewPosition-(viewMatrix*vec4(uSubject.xyz,1.)).xyz;
-      if(delta.z>.52){
+      float elevation=uSubject.y+dot(delta,viewMatrix[1].xyz);
+      if(delta.z>.52 && elevation>.151){
         float depth=smoothstep(.52,1.067,delta.z);
         vec2 p=delta.xy*vec2(.93,1.06);
         float extent=length(p)/uSubject.w;
@@ -35,7 +36,7 @@ const screen = new T.Vector3(),
   eye = new T.Vector3();
 export function cutout(q: T.Vector3, cam: T.Camera) {
   const f = focus.value;
-  if (!f.w) return false;
+  if (!f.w || q.y <= 0.151) return false;
   eye.set(f.x, f.y, f.z).applyMatrix4(cam.matrixWorldInverse);
   screen.copy(q).applyMatrix4(cam.matrixWorldInverse).sub(eye);
   return screen.z > 0.871 && Math.hypot(screen.x * 0.93, screen.y * 1.06) < f.w * 1.708;

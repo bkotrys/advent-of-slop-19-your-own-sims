@@ -700,7 +700,9 @@ function clickWorld(x: number, y: number) {
       b = v.screen(q, height);
     return Math.abs(a.x - x) < r && y >= b.y - r * 0.5 && y <= a.y + r * 0.5;
   };
-  const actor = g.s.family.findIndex((a) => under(a, dog(a) ? 1.45 : 2.4, 22));
+  const actor = g.s.family.findIndex((a) =>
+    under(v.actorPosition(a), (dog(a) ? 1.45 : 2.4) + (a.rest?.item.top ?? 0), 22),
+  );
   if (actor >= 0) {
     if (actor === g.s.active) show('profile', actor);
     else select(actor);
@@ -711,54 +713,39 @@ function clickWorld(x: number, y: number) {
     show('neighbor', resident);
     return;
   }
+  const hit = v.pickProp(x, y, g.here);
+  if (hit) {
+    const type = hit.type;
+    if (type === 'stand') show('market');
+    else if (type === 'kennel' && g.s.family.length < 5) command('newdog');
+    else if (type === 'ball') action('fetch');
+    else if (type === 'tub') action('wash');
+    else if (type === 'garden') action('garden');
+    else if (type === 'shelf') show('journal');
+    else if (type === 'desk' || type === 'table') show('decor');
+    else if (type === 'bowl' || type === 'kitchen') {
+      if (type === 'kitchen') select(0);
+      else if (!g.s.active) select(g.s.buddy);
+      action('meal');
+    } else if (['sofa', 'chair', 'cushion', 'kennelyard', 'bench'].includes(type)) {
+      if ((type === 'cushion' || type === 'kennelyard') && !g.s.active) select(g.s.buddy);
+      action('rest', -1, pt(hit.x, hit.z));
+    } else show('place');
+    return;
+  }
+  // Give the smallest toys a touch-sized safety margin on phones.
   for (const piece of g.s.furnishings) {
-    if (!under(piece, 1, 29)) continue;
-    if (piece.kind === 2 || piece.kind === 4 || piece.kind === 6) {
-      action('rest', -1, piece);
-      return;
-    }
-    if (piece.kind === 7) {
+    if (piece.kind === 7 && under(piece, 0.54, 16)) {
       action('fetch');
       return;
     }
   }
-  const hit = v.pickProp(x, y, g.here);
-  if (hit) {
-    if (hit.type === 'stand') show('market');
-    else if (hit.type === 'kennel' && g.s.family.length < 5) command('newdog');
-    else if (hit.type === 'bench') action('rest', -1, pt(hit.x, hit.z + 0.976));
-    else show('place');
-    return;
-  }
   for (const f of fixtures) {
     if (f.place !== g.here) continue;
-    if (f.place === 4 && under(f, f.type === 'mail' ? 1.8 : 1.04, f.type === 'tub' ? 38 : 28)) {
-      if (f.type === 'bowl') {
-        if (!g.s.active) g.select(g.s.buddy);
-        action('meal');
-        return;
-      }
-      if (f.type === 'tub') {
-        action('wash');
-        return;
-      }
-      if (f.type === 'cushion' || f.type === 'sofa' || f.type === 'kennelyard') {
-        action('rest', -1, pt(f.x, f.z));
-        return;
-      }
-      if (f.type === 'garden') {
-        action('garden');
-        return;
-      }
-      if (f.type === 'kitchen') {
-        select(0);
-        action('meal');
-        return;
-      }
-      if (f.type === 'mail' || f.type === 'desk') {
-        show('place');
-        return;
-      }
+    if (f.type === 'bowl' && under(f, 0.363, 17)) {
+      if (!g.s.active) select(g.s.buddy);
+      action('meal');
+      return;
     }
     if (
       (f.type === 'pond' && Math.abs(p.x - f.x) < 7 && Math.abs(p.z - f.z) < 4.5) ||

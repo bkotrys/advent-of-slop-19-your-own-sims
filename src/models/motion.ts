@@ -27,7 +27,8 @@ export const mood = (a: Actor, midJump = false) => {
   const swim = p === 'swim';
   return {
     rest: +rest,
-    sit: +(active && trick < 2),
+    curled: +(rest && a.rest !== undefined && a.rest.item.type !== 'kennel'),
+    sit: +((active && trick < 2) || (!!a.watching && a.move < 0.01 && a.path.length === 0)),
     give: +(active && trick === 1),
     bow: +(active && trick === 3),
     spin: +(active && trick === 2),
@@ -188,12 +189,12 @@ export function stance(body: Body, legs: Leg[], d: DogPlan, r: Rhythm) {
   front = lerp(front, h * 0.956, m.sit);
   rear = lerp(rear, restY * 0.851, m.sit);
   front = lerp(front, frontLow + 0.016, bowWave);
-  front = lerp(front, frontLow, m.rest);
-  rear = lerp(rear, restY * 0.911, m.rest);
+  front = lerp(front, frontLow, m.rest) - m.curled * 0.022;
+  rear = lerp(rear, restY * 0.911, m.rest) - m.curled * 0.01;
   // Short-legged dogs sit by leaning back further and rotating the pelvis.
   front += d.short ? 0.016 * m.sit : 0;
   const stretch = 0.053 * g.gallop * motion * cos(beat + 0.241);
-  const span = d.span * (1 + stretch);
+  const span = d.span * (1 + stretch - 0.034 * m.curled);
   const pitch = Math.asin(clamp((rear - front) / span, -0.814, 0.814)) - 0.143 * air * cos(beat * 0.41);
   const side = motion * (1 - g.gallop * 0.63) * 0.027;
   const roll = side * cos(beat + 0.731) + shake * 0.097 + fGesture - 0.121 * m.rest;
@@ -207,8 +208,8 @@ export function stance(body: Body, legs: Leg[], d: DogPlan, r: Rhythm) {
   chest.position.z = span * 0.5;
   hips.position.z = -span * 0.5;
   const twist = 0.047 * wiggle * (1 - 0.41 * g.gallop);
-  chest.rotation.set(-pitch * 0.598, twist, -0.39 * roll);
-  hips.rotation.set(-pitch * 0.39, -twist, -0.51 * roll);
+  chest.rotation.set(-pitch * 0.598, twist + 0.271 * m.curled, -0.39 * roll);
+  hips.rotation.set(-pitch * 0.39, -twist - 0.243 * m.curled, -0.51 * roll);
   chest.scale.set(1 + 0.012 * pulse, 0.997 + 0.012 * pulse, 1);
   core.updateMatrix();
   chest.updateMatrix();
@@ -247,6 +248,10 @@ export function stance(body: Body, legs: Leg[], d: DogPlan, r: Rhythm) {
       rollFoot += 0.524 * m.sit + 0.333 * m.rest;
       spread += 0.281 * m.sit + 0.29 * m.rest;
     }
+    if (fore) {
+      z -= 0.184 * h * m.curled;
+      spread -= 0.097 * m.curled;
+    } else spread += 0.073 * m.curled;
     const jumpZ = fore ? 0.024 : -0.394;
     z = lerp(z, h * jumpZ, air);
     lift = lerp(lift, h * (fore ? 0.454 : 0.331), air);

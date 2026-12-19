@@ -1,3 +1,4 @@
+import { type RestSpot, restSpot } from './rest.ts';
 import { type Dip, enter, advanceSwim, pool } from './swim.ts';
 import { type Flight, landing, planThrow, pickupAt, release } from './fetch.ts';
 import {
@@ -19,6 +20,7 @@ import {
   type Phrase,
 } from './town.ts';
 
+import { approachBowl, foodDish, waterDish, washMat, helperMat, bathtub } from './home.ts';
 import { frames } from './anatomy.ts';
 import { trail, gifts } from './trail.ts';
 export const actions = {
@@ -119,6 +121,8 @@ export type Actor = Point &
     pose: Act;
     trick?: number;
     carrying?: boolean;
+    watching?: Point;
+    rest?: RestSpot;
     wet?: number;
     shake?: number;
     bestShow?: number;
@@ -146,6 +150,7 @@ type Task = {
   who: number;
   partner: number;
   started: boolean;
+  waitingForBowl?: boolean;
   to: Point;
 };
 export type SoundName =
@@ -167,6 +172,7 @@ export type State = {
   visited: number[];
   awards: string[];
   furnishings: Decor[];
+  planted?: number[];
   task: Task | null;
   travel: number;
   rng: number;
@@ -391,8 +397,8 @@ export const memoryNames = {
   ill: say('Przeziębienie', 'Caught a cold'),
 };
 const target: Partial<Record<Act, Point>> = {
-  wash: pt(4.96, -1.7),
-  meal: pt(2.62, -2.79),
+  wash: washMat,
+  meal: pt(3.13, -2.36),
   sleep: pt(4.5, 2.4),
   vet: pt(-25, -1),
   volunteer: pt(-26, 25),
@@ -408,12 +414,12 @@ const durations: Partial<Record<Act, number>> = {
   meal: 2.4,
   train: 3.3,
   pet: 2.3,
-  wash: 3,
+  wash: 4.25,
   work: 6,
   volunteer: 5,
   race: 0,
   track: 0,
-  sleep: 2.5,
+  sleep: 3.643,
   garden: 3,
   swim: 4,
   play: 4.2,
@@ -556,9 +562,14 @@ export class Life {
     const entrance = pt(0, 6);
     const important = [
       pt(0, 0),
-      pt(4, -3.2),
+      approachBowl(8, 1),
+      foodDish,
+      waterDish,
+      approachBowl(2, 1),
+      approachBowl(3, 0.81),
       target.meal!,
       target.wash!,
+      helperMat,
       target.garden!,
       target.sleep!,
       entrance,
@@ -573,7 +584,10 @@ export class Life {
       if (s.furnishings.length >= 32 || !this.pay(decor[piece.kind]!.price)) return false;
       s.furnishings.push(piece);
       this.mark('furniture');
-    } else s.furnishings[index] = piece;
+    } else {
+      this.wakeAt(s.furnishings[index]!);
+      s.furnishings[index] = piece;
+    }
     this.nav = new Navigation(s.furnishings);
     if (s.task?.act === 'fetch') this.cancel();
     for (const a of [...s.family, ...s.town]) {
@@ -587,6 +601,7 @@ export class Life {
   sell(index: number) {
     const f = this.s.furnishings[index];
     if (!f) return;
+    this.wakeAt(f);
     this.s.cash += Math.floor(decor[f.kind]!.price * 0.7);
     this.s.furnishings.splice(index, 1);
     this.nav = new Navigation(this.s.furnishings);
@@ -602,6 +617,8 @@ export class Life {
   stop(a: Actor) {
     delete a.trick;
     delete a.carrying;
+    delete a.watching;
+    delete a.rest;
     a.routine = null;
     a.path = [];
     a.move = 0;
@@ -613,7 +630,8 @@ export class Life {
     const s = this.s;
     this.round = null;
     this.pathBall = null;
-    if (s.travel >= 0) for (const member of s.family) this.stop(member);
+    for (const member of s.family)
+      if (member.watching || s.travel >= 0 || s.task?.act === 'sleep') this.stop(member);
     if (s.task) for (const i of [s.task.who, s.task.partner]) if (i >= 0) this.stop(s.family[i]!);
     s.task = null;
     s.travel = -1;
@@ -680,11 +698,26 @@ export class Life {
       (stage(a) === 2 ? 0.82 : 1)
     );
   }
-  private bed(a: Actor) {
-    if (!dog(a) || district(a) !== 4) return;
-    return [pt(4.5, 2.4), ...this.s.furnishings.filter((p) => p.kind === 2)]
-      .filter((spot) => !this.s.family.some((b) => b !== a && distance(b.path.at(-1) ?? b, spot) < 1.17))
-      .sort((u, v) => distance(a, u) - distance(a, v))[0];
+  private diningDog(a: Actor) {
+    return this.s.family.find((b) => b !== a && dog(b) && b.pose === 'meal');
+  }
+  private prepareRest(overnight: boolean, a: Actor, where?: Point) {
+    const s = this.s;
+    if (overnight) for (const member of s.family) this.stop(member);
+    for (const member of overnight ? s.family : [a]) {
+      const rest = restSpot(s, this.nav, member, where, overnight);
+      const spot = rest?.step ?? (overnight ? pt(0, 0) : (where ?? pt(member.x, member.z)));
+      this.go(member, spot);
+      if (rest) member.rest = rest;
+    }
+  }
+  private wakeAt(p: Point) {
+    for (const a of this.s.family) {
+      if (a.rest && distance(a.rest.item, p) < 0.131) {
+        if (this.s.task?.act === 'sleep' || this.s.family[this.s.task?.who ?? -1] === a) this.cancel();
+        else this.stop(a);
+      }
+    }
   }
   begin(act: Act, other = -1, where?: Point) {
     const s = this.s;
@@ -731,9 +764,19 @@ export class Life {
     if (act === 'social' && (!s.town[other] || distance(this.active, s.town[other]!) > 14)) return false;
     this.cancel();
     let to = where || target[act] || pt(a.x, a.z);
-    if (act === 'meal' && !dog(a)) to = pt(4, -3.2);
+    let waitingForBowl = false;
+    if (act === 'meal') {
+      if (dog(a)) {
+        for (const pal of s.family) if (pal !== a && dog(pal) && pal.routine === 'meal') this.stop(pal);
+        waitingForBowl = !!this.diningDog(a);
+      }
+      to = waitingForBowl ? pt(1.34, -1.682) : approachBowl(a.portrait, size(a));
+    }
+    const helpBath = act === 'wash' && dog(a);
+    if (helpBath) this.go(this.human, helperMat);
+    else if (act === 'wash') to = helperMat;
     if (act === 'hunt') to = this.scent!;
-    if (act === 'rest' && !where) to = this.bed(a) ?? to;
+
     if (act === 'social') {
       const friend = s.town[other]!;
       this.stop(friend);
@@ -768,14 +811,18 @@ export class Life {
       }
     }
     to = this.nav.nearest(to);
-    this.go(a, to);
+    if (act === 'sleep' || act === 'rest') {
+      this.prepareRest(act === 'sleep', a, where);
+      to = a.path.at(-1) ?? pt(a.x, a.z);
+    } else this.go(a, to);
     s.task = {
       act,
       time: 0,
       duration: durations[act] ?? 1.8,
       who,
-      partner: pair ? 0 : act === 'play' ? other : act === 'social' ? -2 - other : -1,
+      partner: pair || helpBath ? 0 : act === 'play' ? other : act === 'social' ? -2 - other : -1,
       started: false,
+      waitingForBowl,
       to,
     };
     if (this.active !== a && distance(this.active, to) > 4)
@@ -787,16 +834,48 @@ export class Life {
       a = s.family[j.who]!,
       h = this.human;
     j.started = true;
+    // The final stride can finish in the very frame that starts the action.
+    a.move = 0;
+    if (j.partner >= 0) s.family[j.partner]!.move = 0;
     a.pose = j.act;
     if (j.act === 'meal') a.yaw = Math.PI;
-    if (j.act === 'wash') a.yaw = Math.PI / 2;
+    if (j.act === 'garden') a.yaw = 0;
+    if (j.act === 'sleep' || j.act === 'rest') {
+      for (const pal of j.act === 'sleep' ? s.family : [a]) {
+        pal.move = 0;
+        pal.pose = j.act;
+        if (pal.rest) pal.yaw = pal.rest.yaw;
+      }
+    }
+    if (j.act === 'wash') {
+      a.yaw = Math.PI / 2;
+      const seats = [pt(3.841, 0.664), pt(2.121, -0.226), pt(0.739, -1.189), pt(2.497, 1.553)];
+      for (const pal of s.family) {
+        if (
+          pal === a ||
+          pal === h ||
+          pal.pose === 'rest' ||
+          pal.pose === 'meal' ||
+          pal.routine ||
+          distance(pal, a) > 11
+        )
+          continue;
+        const here = seats.shift();
+        if (!here) break;
+        this.go(pal, here);
+        pal.watching = bathtub;
+      }
+    }
     if (j.act === 'play') {
       const pal = s.family[j.partner]!;
       pal.pose = 'play';
       pal.yaw = Math.atan2(a.x - pal.x, a.z - pal.z);
       a.yaw = pal.yaw + Math.PI;
     }
-    if (j.partner === 0) {
+    if (j.partner === 0 && j.act === 'wash') {
+      h.pose = 'wash';
+      h.yaw = Math.PI * 0.5 + 0.113;
+    } else if (j.partner === 0) {
       h.pose = j.act;
       h.yaw = Math.atan2(a.x - h.x, a.z - h.z);
       a.yaw = h.yaw + Math.PI;
@@ -1061,6 +1140,7 @@ export class Life {
         break;
       case 'wash':
         if (dog(a)) {
+          a.yaw = -Math.PI * 0.5;
           a.wet = 25;
           a.shake = 1.42;
         }
@@ -1252,6 +1332,8 @@ export class Life {
         this.addTime(40);
         break;
       case 'garden':
+        (s.planted ??= []).push(s.minutes);
+        if (s.planted.length > 6) s.planted.splice(0, s.planted.length - 6);
         coins = 16;
         a.joy += 7;
         a.energy -= 5;
@@ -1353,18 +1435,26 @@ export class Life {
       return;
     }
     a.move = 0;
+    if (a.watching && this.s.task) {
+      a.yaw = Math.atan2(a.watching.x - a.x, a.watching.z - a.z);
+      a.pose = 'idle';
+      return;
+    }
     if (a.wait > 0) {
       a.wait -= dt;
       if (a.wait <= 0) {
         if (a.pose === 'meal') a.food = 95;
-        if (a.pose === 'rest') a.energy = 93;
+        if (a.pose === 'rest') {
+          a.energy = 93;
+          delete a.rest;
+        }
         if (a.pose === 'play') a.joy = clamp(a.joy + 12);
         a.pose = 'idle';
       }
       return;
     }
     if (a.pose === 'walk') a.pose = 'idle';
-    if (a.auto > 0) return;
+    if (a.auto > 0 && !a.routine) return;
     a.auto = 1.5 + this.random() * 2.2;
     if (town) {
       if (this.s.task?.partner === -2 - i) return;
@@ -1392,9 +1482,10 @@ export class Life {
       if (type === 'rest') {
         a.wait = 6;
         a.pose = 'rest';
+        if (a.rest) a.yaw = a.rest.yaw;
         return;
       }
-      if (!dog(a) || this.s.food) {
+      if (!dog(a) || (this.s.food && !this.diningDog(a))) {
         if (dog(a)) this.s.food--;
         a.wait = 2.2;
         a.pose = 'meal';
@@ -1403,9 +1494,10 @@ export class Life {
       }
     }
     if (a.energy < (dog(a) && a.trait === 4 ? 38 : 22)) {
-      const bed = this.bed(a);
-      if (bed && distance(a, bed) > 0.5) {
-        this.go(a, bed);
+      const rest = restSpot(this.s, this.nav, a);
+      if (rest) {
+        this.go(a, rest.step);
+        a.rest = rest;
         a.routine = 'rest';
         return;
       }
@@ -1414,7 +1506,19 @@ export class Life {
       return;
     }
     if (a.food < 25 && district(a) === 4 && (!dog(a) || this.s.food)) {
-      this.go(a, dog(a) ? target.meal! : pt(4, -3.2));
+      if (
+        dog(a) &&
+        (this.diningDog(a) ||
+          this.s.family.some((b) => dog(b) && b.routine === 'meal') ||
+          (this.s.task?.act === 'meal' && this.s.task.who > 0))
+      ) {
+        // Wait for this serving to be finished. Do not spend or reserve
+        // another meal if the other dog is headed for the last one.
+        a.auto = 0.381;
+        a.yaw = Math.atan2(foodDish.x - a.x, foodDish.z - a.z);
+        return;
+      }
+      this.go(a, approachBowl(a.portrait, size(a)));
       a.routine = 'meal';
       return;
     }
@@ -1467,6 +1571,11 @@ export class Life {
       task?.who === i ||
       task?.partner === i ||
       (task?.partner === -2 - (i - family.length) && i >= family.length) ||
+      !!bodies[i]!.rest ||
+      !!bodies[i]!.watching ||
+      bodies[i]!.pose === 'meal' ||
+      bodies[i]!.pose === 'rest' ||
+      bodies[i]!.pose === 'sleep' ||
       bodies[i]!.path.length > 0;
     for (let i = 0; i < family.length; i++)
       for (let j = i + 1; j < bodies.length; j++) {
@@ -1562,7 +1671,7 @@ export class Life {
         a.clean = clamp(a.clean - (a.move > 0 ? 0.18 : 0.035) * (weather(day(s)) === 2 ? 1.8 : 1));
         a.jealous = Math.max(0, a.jealous - 1);
       }
-      if (j && (j.who === i || j.partner === i)) {
+      if (j && (j.who === i || j.partner === i || j.act === 'sleep')) {
         if (!j.started) this.advance(a, dt);
         else if (j.act === 'fetch' && i === j.who) this.retrieve(a, j, dt);
         continue;
@@ -1579,7 +1688,19 @@ export class Life {
     if (j && s.task === j) {
       const a = s.family[j.who]!;
       if (!j.started) {
-        if (!a.path.length && (j.partner < 0 || !s.family[j.partner]!.path.length)) this.startTask(j);
+        if (j.act === 'sleep') {
+          if (s.family.every((p) => !p.path.length)) this.startTask(j);
+        } else if (j.waitingForBowl) {
+          if (!this.diningDog(a)) {
+            j.waitingForBowl = false;
+            j.to = approachBowl(a.portrait, size(a));
+            this.go(a, j.to);
+          } else if (!a.path.length) {
+            a.move = 0;
+            a.pose = 'idle';
+            a.yaw = Math.atan2(foodDish.x - a.x, foodDish.z - a.z);
+          }
+        } else if (!a.path.length && (j.partner < 0 || !s.family[j.partner]!.path.length)) this.startTask(j);
       } else {
         j.time += dt;
         if (this.aiming && j.time >= 2.8) this.throwBall();
@@ -1624,6 +1745,11 @@ export function restore(raw: string | null): Life | null {
       a.pack ??= {};
     }
     const game = new Life(s);
+    // Migrate actions saved between the last stride and the first pose.
+    if (s.task?.started && !s.task.flight) {
+      for (const i of [s.task.who, s.task.partner])
+        if (i >= 0 && s.family[i] && !s.family[i]!.path.length) s.family[i]!.move = 0;
+    }
     // An interrupted competition starts again at the line.
     if (s.task?.started && ['track', 'race', 'show'].includes(s.task.act)) {
       game.cancel();

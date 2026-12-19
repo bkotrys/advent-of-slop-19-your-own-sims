@@ -1,5 +1,6 @@
 import { Vector3, Matrix4, Euler, Quaternion } from 'three';
 import type { Actor } from '../life.ts';
+import { sitOnSeat } from '../rest.ts';
 import { clamp } from '../town.ts';
 import type { HumanBody } from './clothes.ts';
 import type { HumanPlan } from './people.ts';
@@ -21,12 +22,14 @@ function expression(a: Actor) {
   return {
     walk: +(a.move > 0.01),
     sleep: +(p === 'rest' || p === 'sleep'),
+    seated: +sitOnSeat(a),
     pat: +(p === 'pet'),
     give: +(p === 'treat'),
     throw: +(p === 'fetch'),
     cue: +(p === 'train'),
     wave: +(p === 'social'),
     eat: +(p === 'meal'),
+    wash: +(p === 'wash'),
     dig: +(p === 'garden'),
     work: +(p === 'work'),
     help: +(p === 'volunteer'),
@@ -75,7 +78,11 @@ export function animateKeeper(a: Actor, d: HumanPlan) {
     const breath = sin(time * 2.631 + offset);
     const beat = cos((phase - 0.179) * tau * 2);
     const crouch = clamp01(
-      m.pat + m.give * 0.923 + m.help * 0.881 + (subject?.palm?.y !== undefined ? m.cue * 0.963 : 0),
+      m.pat +
+        m.give * 0.923 +
+        m.help * 0.881 +
+        m.wash * (subject?.touch?.y !== undefined ? 0.859 : 0.241) +
+        (subject?.palm?.y !== undefined ? m.cue * 0.963 : 0),
     );
     const lower = m.sleep;
     const focus = clamp01(m.give + m.pat + m.cue + m.throw);
@@ -134,16 +141,16 @@ export function posture(a: Actor, d: HumanPlan, body: HumanBody, r: HumanMotion)
         ? clamp(0.502 + 0.631 * (height - 1), 0.334, d.leg - 0.064)
         : 0.504;
   h = lerp(h, kneel, crouch) - m.dig * 0.103;
-  h = lerp(h, 0.229, lower);
+  h = lerp(h, 0.229, lower) - 0.053 * m.seated;
   bend += 0.235 * m.dig + 0.071 * m.work + 0.11 * m.cue + 0.182 * m.throw * (cast - finish);
   bend = lerp(bend, (shaking ? 0.649 - 0.301 * big : 0.431) + 0.037 * sin(time * 4.12), crouch);
-  bend = lerp(bend, 0.464, lower);
+  bend = lerp(bend, 0.464, lower) - 0.647 * m.seated;
   hips.position.set(sway, h, forward - tuck);
   hips.rotation.set(0, rotation, -0.021 * swing);
   spine.rotation.set(
     bend + 0.008 * breath,
     -1.876 * rotation + 0.341 * m.pat + (r.subject?.palm?.y !== undefined ? 0.48 * m.cue : 0),
-    -0.078 * turn * gait - 0.247 * big,
+    -0.078 * turn * gait - 0.247 * big + 0.107 * m.seated,
     'YXZ',
   );
   torso.rotation.set(0.019 * breath, 0.026 * sin(time * 1.2) * m.wave, 0.047 * m.wave * sin(time * 5.31));
@@ -183,6 +190,9 @@ export function posture(a: Actor, d: HumanPlan, body: HumanBody, r: HumanMotion)
     side += s * 0.127 * lower;
     roll = lerp(roll, -0.168, lower);
     y += 0.013 * lower;
+    y -= m.seated * 0.426;
+    side -= s * m.seated * 0.117;
+    roll += m.seated * 0.394;
     target.set(side, y, z);
     pole.set(s * (0.087 + 0.221 * crouch + 0.24 * m.dig + 0.361 * lower), 0.2 * crouch, 1);
     desired.setFromEuler(angles.set(roll, s * (0.064 + 0.217 * lower), 0, 'YXZ'));
@@ -290,6 +300,23 @@ export function hands(a: Actor, d: HumanPlan, body: HumanBody, r: HumanMotion) {
       poleX += s * 0.171 * crouch;
       poleY -= crouch * 0.139;
     }
+    if (m.wash > 0.001) {
+      if (subject?.touch) {
+        toLocal(scratch, a, d, heading, subject.touch);
+        const swirl = 6.639 * time + s * 1.117;
+        u = lerp(u, scratch.x + s * 0.191 + 0.047 * cos(swirl), m.wash);
+        v = lerp(v, scratch.y + 0.071 + 0.046 * sin(swirl), m.wash);
+        z = lerp(z, scratch.z - 0.046 + 0.069 * cos(swirl), m.wash);
+      } else {
+        const lift = 0.5 + 0.5 * cos(time * 4.144);
+        u = lerp(u, s * (0.113 + 0.062 * lift) + 0.044 * stroke, m.wash);
+        v = lerp(v, base - 0.273 + 0.548 * lift + 0.058 * stroke, m.wash);
+        z = lerp(z, 0.554 - 0.069 * lift + 0.039 * s * stroke, m.wash);
+      }
+      wrist = lerp(wrist, -1.486 + 0.234 * stroke, m.wash);
+      twist = lerp(twist, s * 1.221, m.wash);
+      curl = lerp(curl, 0.426, m.wash);
+    }
     if (manual > 0.001) {
       const finishSwing = sin(cast * Math.PI);
       const active = manual * (1 - finish);
@@ -309,6 +336,9 @@ export function hands(a: Actor, d: HumanPlan, body: HumanBody, r: HumanMotion) {
       wrist = lerp(wrist, -1.537, lower);
       twist = lerp(twist, s * 1.47, lower);
     }
+    u += m.seated * 0.014 * s;
+    v -= 0.097 * m.seated;
+    z -= 0.137 * m.seated;
     target.set(u, v, z);
     pole.set(poleX, poleY, -1);
     desired.setFromEuler(angles.set(wrist, 0, twist, 'ZXY'));
@@ -329,7 +359,7 @@ export function animateVisage(
   const { offset, m, gait, time, subject, lower, focus, crouch } = r;
   const fidget = sin(time * 1.662 + offset);
   const chat = 0.5 + 0.5 * sin(time * 11.483);
-  const tilt = 0.088 * sin(time * 0.818 + offset);
+  const tilt = (0.088 - 0.061 * m.sleep) * sin(time * 0.818 + offset);
   let turn = (1 - gait) * 0.116 * fidget + 0.143 * gait * clamp(r.turn, -0.743, 0.743);
   let down = 0.039 + 0.119 * m.tired + 0.127 * m.dig + 0.146 * m.work + 0.351 * focus + 0.173 * crouch;
   if (subject) {
@@ -338,11 +368,11 @@ export function animateVisage(
     turn = lerp(turn, look, 0.889);
     down = clamp(Math.atan2(y - scratch.y, Math.max(0.29, scratch.z)), -0.517, 0.793);
   }
-  const angle = lerp(down, 0.946, lower) - spine.rotation.x - torso.rotation.x;
+  const angle = lerp(down, 0.566, lower) - 0.668 * m.seated - spine.rotation.x - torso.rotation.x;
   head.rotation.set(
     angle + 0.024 * r.breath + 0.021 * r.beat * gait,
     turn + 0.129 * r.swing - 0.263 * m.pat - (r.subject?.palm?.y !== undefined ? 0.583 * m.cue : 0),
-    tilt * (1 - gait) + 0.163 * lower - 0.078 * m.pat,
+    tilt * (1 - gait) + 0.216 * lower - 0.078 * m.pat,
     'YXZ',
   );
   const blinked = clamp01(

@@ -221,7 +221,12 @@ export function hud(g: Life, speed: number, paused: boolean) {
   }
   set($('scent'), text);
   const activity = task
-    ? tr(actions[task.act]) + (task.started ? '' : ' · ' + l('w drodze', 'on the way'))
+    ? tr(actions[task.act]) +
+      (task.waitingForBowl
+        ? ' · ' + l('czeka na miskę', 'waiting for the bowl')
+        : task.started
+          ? ''
+          : ' · ' + l('w drodze', 'on the way'))
     : s.travel >= 0
       ? tr(places[s.travel]!.name)
       : '';

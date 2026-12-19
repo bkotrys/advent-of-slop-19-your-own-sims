@@ -1,3 +1,10 @@
+import { allotment, bench, mailbox, streetLamp, fence } from './world/yard.ts';
+import { dishes, tub } from './world/petcare.ts';
+import { kitchen } from './world/worktop.ts';
+import { pot, desk, coffeeTable, shelf, floorLamp } from './world/housewares.ts';
+import { paw } from './world/facade.ts';
+import { backWall, sideWall, parquet } from './world/cottage.ts';
+import { seat, dogBed, carpet } from './world/upholstery.ts';
 import { bistro, stall, doghouse } from './world/plaza.ts';
 import { landmark } from './world/buildings.ts';
 import { shore, pier } from './world/shore.ts';
@@ -34,216 +41,50 @@ function kit(g: Group) {
     part(g, 'cylinder', c, x, y, z, w, h, d);
   return { block, box, ball, disc };
 }
-function pot(g: Group, x: number, y: number, z: number, s: number, flowers = false) {
-  const h = group(g, x, y, z);
-  h.scale.setScalar(s);
-  part(h, 'cup', flowers ? 0xffc653 : 0xe37b55, 0, 0.33, 0, 0.74, 0.66, 0.74);
-  const { disc, ball } = kit(h);
-  disc(cream, 0, 0.625, 0, 0.81, 0.115);
-  disc(bark, 0, 0.69, 0, 0.68, 0.045);
-  for (let i = 0; i < 8; i++) {
-    const k = i * Math.PI * 0.755,
-      x = Math.cos(k),
-      z = Math.sin(k),
-      t = 1 + (i % 3) * 0.233;
-    const tip = flowers ? t + 0.12 : t + 0.18;
-    bar(h, pine, 0, 0.66, 0, x * 0.315, tip, z * 0.315, 0.043);
-    part(
-      h,
-      'ball',
-      [0x68a63e, 0x297967, 0x41934c][i % 3]!,
-      x * 0.31,
-      t,
-      z * 0.31,
-      0.34,
-      flowers ? 0.55 : 0.966,
-      0.164,
-      0.1,
-      k,
-      -0.67,
-    );
-    if (flowers) ball([0xff8460, white, 0xf5c341][i % 3]!, x * 0.32, tip, z * 0.32, 0.225);
-  }
-}
-function paw(g: Group, x: number, y: number, z: number, s: number, color: number) {
-  const { ball } = kit(g);
-  ball(color, x, y, z, s * 0.57, s * 0.42, 0.068);
-  for (let i = 0; i < 4; i++)
-    ball(
-      color,
-      x + (i - 1.5) * s * 0.226,
-      y + s * (i === 0 || i === 3 ? 0.237 : 0.421),
-      z,
-      s * 0.187,
-      s * 0.234,
-      0.072,
-      (1.5 - i) * 0.32,
-    );
-}
-function windowPane(g: Group, x: number, y: number, z: number, trim = cream) {
-  const { box, block } = kit(g);
-  box(trim, x, y, z, 2.4, 1.93, 0.16);
-  box(0x87d5df, x, y, z + 0.098, 2.14, 1.71, 0.07);
-  box(0xc0ebe7, x, y + 0.409, z + 0.13, 2.14, 0.794, 0.03);
-  for (const sign of sides) box(trim, x + 0.461 * sign, y, z + 0.15, 0.077, 1.7, 0.06);
-  box(trim, x, y, z + 0.15, 2.17, 0.085, 0.054);
-  block(wood, x, y - 1, z + 0.114, 2.65, 0.175, 0.44);
-}
 export function furniture(type: string, g: Group, accent?: number, place = 4) {
   const { box, block, disc, ball } = kit(g);
   const c = accent || 0x47a997;
   switch (type) {
-    case 'back': {
-      box(0xffe1ad, 0, 1.744, 0, 14, 3.49, 0.245);
-      for (const y of [0.155, 1, 3.45]) box(wood, 0, y, 0, 14.18, 0.19, 0.365);
-      for (let i = -13; i <= 13; i++) box(0xe4b77a, i * 0.5, 0.53, 0.136, 0.469, 0.868, 0.078);
-      for (const x of [-2.3, 2.84]) {
-        windowPane(g, x, 2.18, 0.134);
-        pot(g, x + 0.77, 1.223, 0.341, 0.31, true);
-      }
-      block(wood, 0.23, 2.32, 0.224, 1.26, 1.3, 0.147);
-      block(cream, 0.23, 2.32, 0.311, 1.06, 1.1, 0.053);
-      paw(g, 0.23, 2.19, 0.369, 1.12, 0xe68849);
+    case 'back':
+      backWall(g);
       break;
-    }
     case 'side':
-      box(0xffdfad, 0, 0.41, 0, 0.28, 0.817, 9.81);
-      block(wood, 0, 0.867, 0, 0.406, 0.139, 9.86);
-      for (const z of [-4.6, 4.6]) block(wood, 0, 0.562, z, 0.4, 1.124, 0.4);
+      sideWall(g);
       break;
-    case 'shelf': {
-      box(wood, 0, 1.227, -0.3, 2.26, 2.44, 0.14);
-      for (const y of [0.153, 0.841, 1.6, 2.4]) box(0xe6a765, 0, y, 0, 2.23, 0.131, 0.832);
-      for (const x of sides) box(0xba7049, x, 1.18, 0, 0.131, 2.36, 0.826);
-      for (let i = 0; i < 8; i++) {
-        const y = i % 2 ? 0.409 : 0.49;
-        box([brick, pine, ochre, 0x57abb6][i % 4]!, -0.75 + i * 0.214, 1.67 + y / 2, 0.016, 0.205, y, 0.52);
-      }
-      block(0xdeb27d, 0, 0.484, 0.033, 1.743, 0.421, 0.714);
-      block(bark, 0, 0.527, 0.4, 0.452, 0.086, 0.04);
-      pot(g, -0.368, 0.913, 0, 0.375);
-      ball(brick, 0.48, 1.12, 0.071, 0.38);
-      pot(g, 0.54, 2.46, 0, 0.596, true);
+    case 'shelf':
+      shelf(g);
       break;
-    }
     case 'desk':
-    case 'table': {
-      const desk = type === 'desk',
-        w = desk ? 2.666 : 1.482,
-        h = desk ? 0.974 : 0.553;
-      if (desk) block(wood, 0, h, 0, w, 0.151, 0.958);
-      else disc(0xe8a369, 0, h, 0, w, 0.144, w * 0.83);
-      for (const x of sides)
-        for (const z of sides)
-          bar(g, bark, x * w * 0.321, 0.06, z * 0.317, x * w * 0.279, h, z * 0.235, 0.109);
-      if (desk) {
-        block(0x2b4a49, 0, 1.477, -0.087, 1.083, 0.698, 0.112);
-        box(0x83cecf, 0, 1.478, -0.026, 0.939, 0.543, 0.055);
-        block(cream, 0, 1.094, 0.171, 1.08, 0.063, 0.382);
-        block(bark, 0, 1.18, -0.087, 0.154, 0.308, 0.095);
-        pot(g, -0.944, 1.06, 0.02, 0.391, true);
-      } else {
-        block(0x4e938e, -0.087, h + 0.142, 0.079, 0.709, 0.09, 0.495, 0.04);
-        pot(g, 0.265, h + 0.083, -0.16, 0.33);
-      }
-      disc(0xfaf1d6, desk ? 0.864 : -0.377, h + 0.178, 0.038, 0.227, 0.232);
-      disc(bark, desk ? 0.864 : -0.377, h + 0.3, 0.038, 0.189, 0.022);
+      desk(g);
       break;
-    }
-    case 'kitchen': {
-      block(0x519785, -0.48, 0.63, 0, 4.452, 1.256, 1);
-      block(cream, -0.48, 1.256, 0, 4.531, 0.155, 1.16);
-      for (let j = 0; j < 4; j++) {
-        const x = -2.111 + j * 1.053;
-        block(0x78bba5, x, 0.636, 0.526, 1.003, 1.051, 0.095);
-        ball(ochre, x + 0.313, 0.939, 0.617, 0.1);
-      }
-      block(white, 2.126, 1.36, 0, 1.223, 2.73, 1.106);
-      box(0x81b3aa, 2.129, 1.834, 0.561, 1.21, 0.06, 0.054);
-      block(pine, 1.746, 1.33, 0.613, 0.077, 0.624, 0.091);
-      box(brick, 2.112, 2.14, 0.561, 0.263, 0.335, 0.072, 0.15);
-      block(0x86b9c9, -1.33, 1.35, 0, 1.25, 0.056, 0.724);
-      bar(g, pine, -1.33, 1.34, -0.339, -1.33, 1.8, -0.339, 0.106);
-      bar(g, pine, -1.33, 1.8, -0.339, -1.33, 1.8, 0.04, 0.106);
-      disc(wood, 0.607, 1.387, 0, 0.966, 0.106);
-      for (let i = 0; i < 5; i++)
-        ball(i % 2 ? brick : ochre, 0.61 + 0.269 * Math.sin(5 * i), 1.565, 0.241 * Math.cos(5 * i), 0.32);
+    case 'table':
+      coffeeTable(g);
       break;
-    }
+    case 'kitchen':
+      kitchen(g);
+      break;
     case 'sofa':
-    case 'chair': {
-      const w = type === 'sofa' ? 3.521 : 1.286;
-      for (const sign of sides)
-        for (const z of sides) disc(bark, sign * (w / 2 - 0.224), 0.218, z * 0.44, 0.153, 0.379);
-      block(c, 0, 0.481, 0, w, 0.47, 1.357);
-      block(c, 0, 0.896, -0.468, w, 0.971, 0.384, 0, -0.153);
-      for (const s of sides) block(c, (w / 2 - 0.13) * s, 0.775, 0.046, 0.319, 0.747, 1.274);
-      const n = type === 'sofa' ? 3 : 1;
-      for (let k = 0; k < n; k++) {
-        const x = ((k - (n - 1) / 2) * (w - 0.438)) / n;
-        block(c, x, 0.731, 0.14, (w - 0.461) / n, 0.293, 1.012);
-      }
-      const q = n === 1 ? [1] : sides;
-      for (const sign of q)
-        block(
-          sign === -1 ? cream : ochre,
-          sign * (w * 0.5 - 0.667),
-          1,
-          -0.078,
-          0.684,
-          0.656,
-          0.283,
-          sign * 0.217,
-          -0.284,
-        );
+    case 'chair':
+      seat(g, type === 'sofa', accent);
       break;
-    }
-    case 'rug': {
-      const w = accent ? 2.46 : 4,
-        d = accent ? 1.61 : 4.7;
-      block(accent || 0xdf7349, 0, 0.056, 0, w, 0.035, d);
-      for (const sign of sides) {
-        for (const j of [0.19, 0.33]) box(cream, sign * (w * 0.5 - j), 0.079, 0, 0.066, 0.01, d - 0.165);
-        for (let j = 0; j < 18; j++)
-          box(cream, (j / 18 - 0.471) * w, 0.055, sign * (d / 2 + 0.065), 0.095, 0.03, 0.184);
-      }
+    case 'rug':
+      carpet(g, accent);
       break;
-    }
     case 'tub':
-      block(white, 0, 0.486, 0, 2.62, 0.825, 1.31);
-      block(blue, 0, 0.907, 0, 2.318, 0.078, 1.064);
-      for (let i = 0; i < 8; i++)
-        ball(0xd7fffd, 0.813 * Math.sin(i * 3), 0.979, 0.341 * Math.cos(i), 0.215 + 0.038 * (i % 3));
-      ball(ochre, 0.46, 1.064, 0, 0.42, 0.303, 0.314);
-      ball(ochre, 0.57, 1.233, 0, 0.243);
-      ball(brick, 0.684, 1.243, 0.043, 0.115);
+      tub(g);
       break;
     case 'lamp':
-      disc(bark, 0, 0.1, 0, 0.632, 0.144);
-      disc(wood, 0, 1, 0, 0.083, 2);
-      part(g, 'fir', 0xffda7a, 0, 2, 0, 1, 0.732, 1);
-      ball(cream, 0, 1.843, 0, 0.47);
+      floorLamp(g, accent);
       break;
     case 'cushion':
-      block(accent || 0x5683a6, 0, 0.127, 0, 2.11, 0.255, 1.521);
-      block(cream, 0, 0.267, 0, 1.898, 0.108, 1.371);
-      for (const s of sides) block(accent || 0x5683a6, s * 0.948, 0.34, 0, 0.291, 0.441, 1.535);
-      block(accent || 0x5683a6, 0, 0.342, -0.666, 2.03, 0.473, 0.256);
-      block(ochre, 0.48, 0.447, -0.228, 0.656, 0.208, 0.411, 0.27);
+      dogBed(g, accent);
       break;
     case 'bowl':
-      for (const s of sides) {
-        const x = s * 0.48;
-        part(g, 'cup', s > 0 ? brick : 0x328dc1, x, 0.176, 0, 0.806, 0.27, 0.806, Math.PI);
-        disc(s > 0 ? bark : blue, x, 0.317, 0, 0.52, 0.034);
-        if (s > 0)
-          for (let k = 0; k < 9; k++)
-            ball(wood, x + Math.sin(k * 7) * 0.177, 0.365, Math.cos(k * 7) * 0.177, 0.12);
-      }
+      dishes(g);
       break;
     case 'plant':
     case 'flower':
-      pot(g, 0, 0, 0, type === 'plant' ? 1.26 : 0.85, type === 'flower');
+      pot(g, 0, 0, 0, type === 'plant' ? 1.18 : 0.851, type === 'flower', accent);
       break;
     case 'ball':
       ball(c, 0, 0.268, 0, 0.54);
@@ -260,32 +101,19 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
       landmark(g, place);
       break;
     case 'mail':
-      block(wood, 0, 0.741, 0, 0.161, 1.482, 0.178);
-      block(brick, 0, 1.469, 0, 0.645, 0.677, 0.759);
-      box(bark, 0, 1.584, 0.388, 0.409, 0.081, 0.05);
-      box(cream, 0.349, 1.806, 0.052, 0.09, 0.249, 0.306);
+      mailbox(g);
       break;
     case 'garden':
-      block(wood, 0, 0.197, 0, 3.277, 0.372, 1.663);
-      block(bark, 0, 0.385, 0, 3.104, 0.106, 1.512);
-      for (let i = 0; i < 6; i++) pot(g, ((i % 3) - 1) * 0.924, 0.265, i < 3 ? -0.329 : 0.329, 0.485, true);
+      allotment(g);
       break;
     case 'bench':
-      for (const s of sides) block(pine, s * 1.14, 0.46, 0, 0.159, 0.896, 0.759);
-      for (let j = 0; j < 4; j++) block(wood, 0, 0.877, -0.337 + j * 0.223, 3.124, 0.124, 0.197);
-      for (const s of sides) block(pine, s * 1.14, 1.08, -0.348, 0.159, 1.174, 0.135);
-      for (let j = 0; j < 2; j++) block(wood, 0, 1.279 + j * 0.286, -0.307, 3.14, 0.232, 0.146);
+      bench(g);
       break;
     case 'fence':
-      for (const y of [0.29, 0.669]) box(wood, 0, y, 0, 8.231, 0.162, 0.148);
-      for (let i = 0; i < 15; i++) block(cream, 0.559 * (i - 7), 0.541, 0.102, 0.434, 1.087, 0.155);
+      fence(g, place);
       break;
     case 'lantern':
-      disc(pine, 0, 0.183, 0, 0.527, 0.36);
-      disc(pine, 0, 1.384, 0, 0.123, 2.77);
-      block(0xffda73, 0, 2.88, 0, 0.453, 0.561, 0.443);
-      part(g, 'cone', pine, 0, 3.344, 0, 0.869, 0.44, 0.869);
-      for (const s of sides) block(pine, 0, 2.882 + s * 0.303, 0, 0.594, 0.095, 0.592);
+      streetLamp(g);
       break;
     case 'tree':
     case 'pine':
@@ -371,27 +199,21 @@ export function lot(i: number) {
   return root;
 }
 export function interior(floor: number, pieces: Decor[]) {
-  const g = group(),
-    { box } = kit(g);
-  const palette = [
-    [0xedb973, 0xf1c480, 0xf4c990],
-    [0xb07858, 0xbf865f, 0xb67e58],
-    [0xeedbc0, 0xf9e4c5, 0xf2deb9],
-    [0x9bc7bf, 0x90bfb8, 0xa0cec9],
-  ][floor]!;
-  box(wood, 0, 0.011, -0.79, 14.18, 0.065, 10.01);
-  for (let i = 0; i < 19; i++) {
-    const z = -5.451 + i * 0.517;
-    let x = -6.93;
-    for (let k = 0; x < 6.92; k++) {
-      const w = Math.min(6.93 - x, k === 0 ? 1.174 + (i % 4) : 3.74);
-      box(palette[(i + k * 2) % 3]!, x + w / 2, 0.046, z, w - 0.019, 0.023, 0.504);
-      x += w;
-    }
-  }
+  const g = group();
+  parquet(g, floor);
   for (const p of pieces) {
     const f = group(g, p.x, 0.066, p.z, p.rot * half);
-    furniture(decor[p.kind]!.type, f, shirt[p.tint]);
+    const type = decor[p.kind]!.type;
+    f.userData.fixture = {
+      x: p.x,
+      z: p.z,
+      w: 0,
+      d: 0,
+      angle: p.rot * half,
+      place: 4,
+      type: type === 'kennel' ? 'kennelyard' : type,
+    };
+    furniture(type, f, shirt[p.tint]);
     shadow(f, 0, 0, 1.908, 1.844);
   }
   return g;

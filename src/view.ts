@@ -1,3 +1,6 @@
+import { Planting } from './world/planting.ts';
+import { settling } from './rest.ts';
+import { bathMotion, bathtub } from './home.ts';
 import { lightWindows } from './world/joinery.ts';
 import { WetTrails } from './world/wet.ts';
 import { Lake, jumpHeight, positionInWater } from './world/lake.ts';
@@ -15,7 +18,7 @@ import { Props } from './props.ts';
 import { T, Batch, group, part, shapes, type Group } from './sculpt.ts';
 import { ground, lot, interior, furniture } from './scenery.ts';
 import { character, attention } from './cast.ts';
-import { type Life, type Actor, day, weather, dog } from './life.ts';
+import { type Life, type Actor, day, weather, dog, size } from './life.ts';
 import {
   places,
   fixtures,
@@ -34,6 +37,7 @@ const color = new T.Color(),
   up = new T.Vector3(0, 1, 0),
   plane = new T.Plane(up, -0.065);
 type Puppet = {
+  portrait: number;
   coat?: number;
   senior: boolean;
   skin: number;
@@ -86,8 +90,10 @@ export class View {
   private puppets = new Map<Actor, Puppet>();
   private sight = new Sight();
   private land = new District(this.scene);
+  private meadow: ReturnType<typeof garden>;
   private lots = places.map(() => new District(this.scene));
   private room = new District(this.scene);
+  private layout?: Group;
   private animation = new Batch(this.scene);
   private focus = pt(0, 0);
   private ring = group();
@@ -118,6 +124,7 @@ export class View {
   private scentMarks = group();
   private sparkles = group();
   private lake = new Lake(this.scene);
+  private plants = new Planting(this.scene);
   private wet = new WetTrails(this.scene);
   private swimming = false;
   private lakeYaw = 0;
@@ -164,7 +171,7 @@ export class View {
     this.scene.add(fill);
     const field = terrain();
     this.scene.add(field.plane);
-    garden(this.scene, field.meadow);
+    this.meadow = garden(this.scene, field.meadow);
     this.land.update([ground()]);
     for (let i = 0; i < places.length; i++) {
       const g = lot(i);
@@ -297,16 +304,29 @@ export class View {
       'tunnel',
       'finish',
       'bench',
+      'desk',
+      'mail',
+      'garden',
+      'sofa',
+      'chair',
+      'cushion',
+      'kitchen',
+      'tub',
+      'bowl',
+      'kennelyard',
+      'ball',
+      'shelf',
+      'table',
     ];
     this.pointer.setFromCamera(new T.Vector2((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight), this.cam);
-    const props = lot.root.children.filter(
+    const props = [...lot.root.children, ...(place === 4 && this.layout ? this.layout.children : [])].filter(
       (o) => o.visible && interactive.includes(o.userData.fixture?.type),
     );
     const hits = this.pointer.intersectObjects(props, true);
     for (const hit of hits) {
       if ((hit.object as T.Mesh).geometry === shapes.shadow || cutout(hit.point, this.cam)) continue;
       let root = hit.object;
-      while (root.parent && root.parent !== lot.root) root = root.parent;
+      while (root.parent && root.parent !== lot.root && root.parent !== this.layout) root = root.parent;
       if (root.userData.fixture) return root.userData.fixture as Fixture;
     }
   }
@@ -324,7 +344,16 @@ export class View {
     const swim = !!life.dip;
     const portrait = innerWidth / innerHeight < 0.883;
     this.lakeYaw = portrait ? -Math.PI / 2 : 0;
-    const target = swim ? pool : (this.photo?.origin ?? (this.snapped ? focus : this.pan));
+    const resting = focus.pose === 'rest' || focus.pose === 'sleep';
+    const center =
+      focus.pose === 'wash'
+        ? bathtub
+        : focus.pose === 'sleep'
+          ? pt(0, 0)
+          : resting && focus.rest
+            ? focus.rest.seat
+            : focus;
+    const target = swim ? pool : (this.photo?.origin ?? (this.snapped ? center : this.pan));
     const m = 1 - Math.exp(-dt * 8.6);
     if (
       !this.initialized ||
@@ -342,9 +371,17 @@ export class View {
     this.angle += ((race ? Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2 : this.yaw) - this.angle) * m;
     const closeup =
       life.s.task?.started &&
-      ['train', 'pet', 'play', 'treat', 'bark', 'social', 'wash'].includes(life.s.task.act);
+      ['train', 'pet', 'play', 'treat', 'bark', 'social', 'wash', 'meal', 'rest'].includes(life.s.task.act);
     this.scale +=
-      ((race ? 1.13 : closeup && this.snapped ? Math.max(1.58, this.zoom) : this.zoom) - this.scale) * m;
+      ((race
+        ? 1.13
+        : focus.pose === 'sleep' && this.snapped
+          ? Math.min(1.197, (innerWidth / innerHeight) * 0.969)
+          : closeup && this.snapped
+            ? Math.max(1.58, this.zoom)
+            : this.zoom) -
+        this.scale) *
+      m;
     const frame = this.photo?.compose(innerWidth / innerHeight);
     const lakeHeight = portrait
       ? Math.max(17.66, (10.81 * innerHeight) / innerWidth)
@@ -382,13 +419,26 @@ export class View {
     }
     this.sight.set(x, eye, z, alpha, elevation, w, h, this.canvas.height, 11 / 23, -10 / 23);
     this.land.show(this.sight);
+    this.meadow(this.sight);
     const main = life.round ? life.pup : focus;
     const pos = this.puppets.get(main)?.model.root.position;
-    const projected = main.pose === 'swim' && pos ? pos : main;
-    clearView(projected.x, dog(main) ? 0.794 : 1.291, projected.z, frame || show ? 0 : closeup ? 1.87 : 1.29);
+    const projected = (main.pose === 'swim' || main.pose === 'wash' || resting) && pos ? pos : main;
+    const height =
+      resting && main.rest
+        ? main.rest.item.top + (dog(main) ? 0.443 : 0.716)
+        : dog(main)
+          ? main.pose === 'wash'
+            ? 1.318
+            : 0.794
+          : 1.291;
+    clearView(
+      projected.x,
+      height,
+      projected.z,
+      frame || show || main.pose === 'sleep' ? 0 : main.pose === 'rest' ? 0.821 : closeup ? 1.119 : 1.087,
+    );
     // Cut away only scenery that intersects the line of sight to the character.
-    const dx = Math.sin(alpha),
-      dz = Math.cos(alpha);
+
     for (const [i, l] of this.lots.entries()) {
       const center = places[i]!.p;
       l.root.visible = this.sight.covers(center.x, 3, center.z, 17);
@@ -396,22 +446,11 @@ export class View {
       const lot = this.scenery[i]!;
       let change = false;
       for (const { f, node } of lot.high) {
-        const tree = f.type === 'pine' || f.type === 'tree';
-        const length = (tree ? 5.5 : f.type === 'building' ? 8.7 : 3.1) / Math.tan(elevation);
-        const halfW = tree ? 1.95 : f.w * 0.5 + 0.35,
-          halfD = tree ? 1.95 : f.d * 0.5 + 0.29;
-        let occluded = false;
-        for (let step = 0.1; step < length; step += 0.42) {
-          if (
-            Math.abs(projected.x + step * dx - f.x) < halfW &&
-            Math.abs(projected.z + step * dz - f.z) < halfD
-          ) {
-            occluded = true;
-            break;
-          }
-        }
-        if ((this.photo || show) && ['lantern', 'mail'].includes(f.type) && f.z > z && Math.abs(f.x - x) < 4)
-          occluded = true;
+        const length =
+          (f.type === 'pine' || f.type === 'tree' ? 5.5 : f.type === 'building' ? 8.7 : 3.1) /
+          Math.tan(elevation);
+        const halfW = f.w * 0.5 + 0.35,
+          halfD = f.d * 0.5 + 0.29;
         // A group occupies more than the centre ray. Keep the whole row
         // clear in photos, including the paws nearest the edge of frame.
         const posing = !!this.photo || show;
@@ -424,11 +463,6 @@ export class View {
           node.visible = !hide;
           change = true;
         }
-        const scale = occluded && ['back', 'shelf', 'kitchen'].includes(f.type) ? 0.103 : node.scale.x;
-        if (node.scale.y !== scale) {
-          node.scale.y = scale;
-          change = true;
-        }
       }
       if (change) l.update([lot.root]);
       l.show(this.sight);
@@ -439,9 +473,11 @@ export class View {
     this.sun.target.position.set(sx, 0, sz);
   }
   private light(life: Life, nodes: Group[]) {
-    const hour = (life.s.minutes / 60) % 24,
+    const night = life.s.task?.act === 'sleep' && life.s.task.started ? life.s.task : null;
+    const h = (life.s.minutes / 60) % 24;
+    const hour = night ? h + (h < 7.5 ? 7.5 - h : 31.5 - h) * clamp(night.time / night.duration, 0, 1) : h,
       overcast = weather(day(life.s));
-    const shine = clamp(Math.sin(((hour - 6.1) * Math.PI) / 13.12) * 2, 0, 1);
+    const shine = clamp(Math.sin((((hour % 24) - 6.1) * Math.PI) / 13.12) * 2, 0, 1);
     lightWindows(1 - shine);
     breeze(this.stageTime, [0.74, 1.26, 1.97][overcast]!);
     this.sky.color.setHex(0x99a9f3).lerp(color.setHex(0xfffaff), shine);
@@ -504,19 +540,19 @@ export class View {
       return;
     }
     this.light(life, items);
+    if (this.photo) this.plants.draw([], this.sight, life, undefined, t);
     this.lake.draw(items, this.sight, t, life);
     const key = s.floor + ':' + !!this.photo + ':' + moving + JSON.stringify(s.furnishings);
     if (this.furnKey !== key) {
-      this.room.replace([
-        interior(
-          s.floor,
-          s.furnishings.filter(
-            (p, i) =>
-              i !== moving &&
-              (!this.photo || this.photo.origin.x || this.photo.origin.z || Math.abs(p.x) > 3 || p.z < -1),
-          ),
+      this.layout = interior(
+        s.floor,
+        s.furnishings.filter(
+          (p, i) =>
+            i !== moving &&
+            (!this.photo || this.photo.origin.x || this.photo.origin.z || Math.abs(p.x) > 3 || p.z < -1),
         ),
-      ]);
+      );
+      this.room.replace([this.layout]);
       this.furnKey = key;
     }
     this.room.show(this.sight);
@@ -588,6 +624,7 @@ export class View {
       let puppet = this.puppets.get(a);
       if (
         !puppet ||
+        puppet.portrait !== a.portrait ||
         puppet.coat !== a.coat ||
         puppet.senior !== a.age >= 18 ||
         puppet.skin !== a.tint ||
@@ -596,6 +633,7 @@ export class View {
       ) {
         puppet?.model.dispose();
         puppet = {
+          portrait: a.portrait,
           coat: a.coat,
           senior: a.age >= 18,
           skin: a.tint,
@@ -608,7 +646,17 @@ export class View {
       }
       const jump = life.round?.jump || 0;
       const dip = a === main && a.pose === 'swim' ? life.dip : undefined;
-      let height = dip ? jumpHeight(dip) : 0;
+      const bath =
+        s.task?.started && a.pose === 'wash' && dog(a)
+          ? bathMotion(s.task.time, s.task.duration, a.portrait, size(a))
+          : null;
+      const napTask =
+        s.task?.started && (s.task.act === 'sleep' || a === s.family[s.task.who]) ? s.task : null;
+      const nap =
+        a.rest && (a.pose === 'rest' || a.pose === 'sleep')
+          ? settling(napTask?.time ?? 6 - a.wait, napTask ? napTask.duration - napTask.time : a.wait, a)
+          : null;
+      let height = dip ? jumpHeight(dip) : (bath?.air ?? nap?.air ?? 0);
       if (a === main && life.round?.kind === 'race') height = 1.396 * Math.sin((Math.PI * jump) / 0.65);
       puppet.model.pose(t, height, attention(life, a, modelOf));
       const root = puppet.model.root;
@@ -627,22 +675,20 @@ export class View {
         root.position.z = (buddy.z + pal.z) * 0.5 + Math.cos(phi) * 0.81;
         root.rotation.y = phi + Math.PI * 0.78;
       }
-      if (a.pose === 'wash' && dog(a)) {
-        root.position.set(6, 0.612, -1.92);
-        root.rotation.y = Math.PI;
+      if (bath) {
+        root.position.set(bath.x, bath.floor + bath.air, bath.z);
+        root.rotation.y = bath.turn;
       }
-      if (a.pose === 'rest' || a.pose === 'sleep') {
-        if (
-          distance(a, pt(4.5, 2.4)) < 0.7 ||
-          s.furnishings.some((p) => p.kind === 2 && distance(a, p) < 0.65)
-        )
-          root.position.y += 0.31;
+      if (nap) {
+        root.position.set(nap.x, nap.floor + nap.air, nap.z);
+        root.rotation.y +=
+          Math.atan2(Math.sin(a.yaw - root.rotation.y), Math.cos(a.yaw - root.rotation.y)) * nap.t;
       }
       if (dip) positionInWater(dip, root, a.portrait);
       else root.position.y += boardHeight(root.position.x, root.position.z);
       root.visible = true;
       if (a.wet) this.wet.animal(a, puppet.model, items, t);
-      if (a === main && !life.round) {
+      if (a === main && !life.round && !nap && !bath && a.pose !== 'sleep') {
         this.ring.position.set(
           root.position.x,
           boardHeight(root.position.x, root.position.z),
@@ -677,9 +723,9 @@ export class View {
             dip.phase === 'ashore' ? 1 - dip.age * 1.814 : 0,
           )
         : 0;
-      if (a.pose === 'wash' || wet > 0) {
-        this.splash.scale.setScalar(dip ? wet : 1);
-        this.splash.position.set(root.position.x, 0, root.position.z);
+      if ((bath && bath.blend > 0.3) || wet > 0) {
+        this.splash.scale.setScalar(dip ? wet : 0.676);
+        this.splash.position.set(root.position.x, bath ? 0.595 : 0, root.position.z);
         for (const [i, p] of this.splash.children.entries()) {
           const n = (t * 1.3 + i * 0.482) % 1;
           p.position.set(
@@ -693,7 +739,8 @@ export class View {
       }
     }
     this.wet.finish(t, this.sight);
-    this.props.draw(life, items, modelOf, t);
+    if (!this.photo) this.plants.draw(items, this.sight, life, modelOf(life.human), t);
+    this.props.draw(life, items, modelOf, t, this.sight);
     this.animation.update(items);
     this.renderer.render(this.scene, this.cam);
   }
