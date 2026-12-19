@@ -1,5 +1,8 @@
 import { Photo } from './photos.ts';
 import { Studio } from './studio.ts';
+import { garden } from './world/garden.ts';
+import { breeze, clearView } from './world/sprigs.ts';
+import { terrain } from './world/terrain.ts';
 import { District } from './world/district.ts';
 import { Sight } from './world/visibility.ts';
 import { Props } from './props.ts';
@@ -149,6 +152,9 @@ export class View {
     const fill = new T.DirectionalLight(0xfffbde, 0.5);
     fill.position.set(6, 5, -11);
     this.scene.add(fill);
+    const field = terrain();
+    this.scene.add(field.plane);
+    garden(this.scene, field.meadow);
     this.land.update([ground()]);
     for (let i = 0; i < places.length; i++) {
       const g = lot(i);
@@ -321,6 +327,10 @@ export class View {
     }
     this.sight.set(x, eye, z, alpha, elevation, w, h, this.canvas.height, 11 / 23, -10 / 23);
     this.land.show(this.sight);
+    const main = life.round ? life.pup : focus;
+    const pos = this.puppets.get(main)?.model.root.position;
+    const projected = main.pose === 'swim' && pos ? pos : main;
+    clearView(projected.x, dog(main) ? 0.794 : 1.291, projected.z, frame || show ? 0 : closeup ? 1.87 : 1.29);
     // Cut away only scenery that intersects the line of sight to the character.
     const dx = Math.sin(alpha),
       dz = Math.cos(alpha);
@@ -356,7 +366,7 @@ export class View {
           node.visible = !hide;
           change = true;
         }
-        const scale = occluded ? (tree ? 0.125 : 0.09) : node.scale.x;
+        const scale = occluded && !tree ? 0.09 : node.scale.x;
         if (node.scale.y !== scale) {
           node.scale.y = scale;
           change = true;
@@ -374,6 +384,7 @@ export class View {
     const hour = (life.s.minutes / 60) % 24,
       overcast = weather(day(life.s));
     const shine = clamp(Math.sin(((hour - 6.1) * Math.PI) / 13.12) * 2, 0, 1);
+    breeze(this.stageTime, [0.74, 1.26, 1.97][overcast]!);
     this.sky.color.setHex(0x99a9f3).lerp(color.setHex(0xfffaff), shine);
     this.sky.intensity = 1.016 + 0.63 * shine;
     this.sun.intensity = (0.32 + 1.73 * shine) * (1 - overcast * 0.216);

@@ -26,8 +26,12 @@ function shape({ mesh, radius, thickness }: Item, density: number) {
 export class District extends Batch {
   private items: Item[] = [];
   private key = 0;
+  // Detailed trees and masonry already share one buffer per object. Keep
+  // their own material and use the same parent transform as the instanced lot.
+  private special = new Map<T.Mesh, T.Mesh>();
   private buckets = new Map<T.BufferGeometry, T.Mesh[]>();
   override update(roots: Group[]) {
+    for (const node of this.special.values()) node.visible = false;
     this.items.length = 0;
     this.key = -1;
     for (const root of roots) {
@@ -35,6 +39,20 @@ export class District extends Batch {
       root.traverseVisible((node) => {
         const mesh = node as T.Mesh;
         if (!mesh.isMesh) return;
+        if (mesh.userData.unique) {
+          let instance = this.special.get(mesh);
+          if (!instance) {
+            instance = mesh.clone(false);
+            instance.customDepthMaterial = mesh.customDepthMaterial;
+            instance.matrixAutoUpdate = false;
+            this.special.set(mesh, instance);
+            this.root.add(instance);
+          }
+          instance.matrix.copy(mesh.matrixWorld);
+          instance.matrixWorldNeedsUpdate = true;
+          instance.visible = true;
+          return;
+        }
         const m = mesh.matrixWorld.elements;
         const a = Math.hypot(m[0], m[1], m[2]);
         const b = Math.hypot(m[4], m[5], m[6]);

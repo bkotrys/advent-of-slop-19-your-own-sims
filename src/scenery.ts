@@ -1,5 +1,6 @@
+import { growTree } from './world/trees.ts';
 import { part, group, bar, shadow, type Group } from './sculpt.ts';
-import { seeded, fixtures, places, pt, shirt, decor, type Decor } from './town.ts';
+import { seeded, fixtures, pt, shirt, decor, type Decor } from './town.ts';
 const cream = 0xfff1cb,
   ochre = 0xffb33e,
   wood = 0xb5683d,
@@ -350,41 +351,9 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
       for (const s of sides) block(pine, 0, 2.882 + s * 0.303, 0, 0.594, 0.095, 0.592);
       break;
     case 'tree':
-    case 'pine': {
-      const seed = seeded(Math.abs(Math.floor(g.position.x * 78 + g.position.z * 47)) + 3);
-      g.scale.setScalar(0.78 + seed() * 0.46);
-      const fir = type === 'pine';
-      disc(bark, 0, 1.24, 0, 0.514, 2.5);
-      if (fir)
-        for (let k = 0; k < 3; k++) {
-          const w = 3.325 - k * 0.687;
-          part(g, 'fir', [0x236f58, 0x378951, 0x659f40][k]!, 0, 2 + k * 1.171, 0, w, 2.85, w);
-        }
-      else {
-        for (let i = 0; i < 8; i++) {
-          const a = (i * Math.PI) / 3,
-            scale = i < 6 ? 1 : 0;
-          const x = Math.sin(a) * scale,
-            z = Math.cos(a) * scale;
-          bar(g, bark, 0, 1, 0, x, 2.53, z, 0.184);
-          part(
-            g,
-            'bud',
-            [0x579f45, 0x77b941, 0x91c64b, 0x479449][i % 4]!,
-            x,
-            2.699 + seed() + Number(i > 5) * 1.148,
-            z,
-            2.53,
-            2.634,
-            2.689,
-          );
-        }
-        for (let k = 0; k < 7; k++)
-          ball(0xff9a43, Math.cos(k * 7) * 1.953, 3 + Math.cos(k), Math.sin(k * 7) * 1.953, 0.21);
-      }
-      shadow(g, 0, 0, 6, 5);
+    case 'pine':
+      growTree(g, type === 'pine', place);
       break;
-    }
     case 'pond':
       block(0x9cdbd4, 0, 0.062, 0, 16, 0.129, 9.3);
       block(0x3eb7ca, 0, 0.126, 0, 15.524, 0.13, 8.87);
@@ -465,47 +434,15 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
   }
 }
 export function lot(i: number) {
-  const root = group(),
-    q = places[i]!.p,
-    r = seeded(2841 + i);
-  const { box, ball } = kit(root);
+  const root = group();
+  const { box } = kit(root);
   for (const f of fixtures.filter((f) => f.place === i)) {
     const h = group(root, f.x, 0.016, f.z, f.angle);
     h.userData.fixture = f;
     furniture(f.type, h, undefined, i);
     if (f.w && f.type !== 'pond') shadow(h, 0, 0, f.w * 1.648, f.d * 1.63, 0.058);
   }
-  for (let j = 0; j < 155; j++) {
-    const x = q.x + 22 * (r() - 0.5),
-      z = q.z + 22 * (r() - 0.5);
-    if (Math.abs(x - q.x) < 1.9 || Math.abs(z - q.z) < 1.9 || (i === 4 && Math.abs(x) < 7.8 && z < 5))
-      continue;
-    if (
-      fixtures.some(
-        (f) => f.place === i && Math.abs(x - f.x) < f.w / 2 + 0.24 && Math.abs(z - f.z) < f.d / 2 + 0.24,
-      )
-    )
-      continue;
-    if (j % 8 === 0) {
-      for (let k = -1; k <= 1; k++)
-        part(root, 'bud', k ? 0x5ca846 : 0x8bc34a, x + 0.347 * k, 0.337, z, 0.798, k ? 0.694 : 1.04, 0.82);
-      shadow(root, x, z, 2.46, 1.354);
-    } else {
-      const c = j % 3 === 0 ? 0xffba24 : j % 3 === 1 ? white : 0xfb826f;
-      for (const s of sides) box(0x5ea146, x + s * 0.046, 0.137, z, 0.075, 0.298, 0.052, s * 0.481);
-      if (j % 3) ball(c, x, 0.241, z, 0.178, 0.117, 0.158);
-    }
-  }
   if (i === 4) {
-    for (const s of sides)
-      for (let k = 0; k < 7; k++) {
-        const x = s * (1.131 + k * 0.853),
-          z = 4.686;
-        if (k < 1) continue;
-        part(root, 'bud', k % 2 ? 0x529e52 : 0x72b743, x, 0.341, z, 0.996, 0.926, 0.826);
-        for (let j = 0; j < 3; j++)
-          ball(j === 0 ? ochre : white, x + 0.261 * Math.sin(j * 4), 0.692, z + 0.22 * Math.cos(j * 4), 0.19);
-      }
     for (const s of sides)
       for (let q = 0; q < 7; q++) box(0xe4c094, s * (4.08 + 0.815 * q), 0.026, -8.6, 0.674, 0.056, 0.473);
   }
@@ -538,57 +475,8 @@ export function interior(floor: number, pieces: Decor[]) {
   return g;
 }
 export function ground() {
-  const g = group(),
-    { box } = kit(g);
-  box(0xa6cf6b, 0, -0.196, 0, 130, 0.392, 130);
+  const g = group();
   const r = seeded(6438);
-  for (const a of [-39, -13, 13, 39]) {
-    box(0xeccc92, a, 0.011, 0, 3.882, 0.021, 83);
-    box(0xeccc92, 0, 0.013, a, 83, 0.024, 3.882);
-    for (const side of sides) {
-      box(0xffe6ac, a + side * 1.911, 0.022, 0, 0.135, 0.021, 82);
-      box(0xffe6ac, 0, 0.021, a + side * 1.911, 82, 0.021, 0.135);
-    }
-  }
-  for (const { p } of places) {
-    const z = p.z;
-    box(0xeccc92, p.x, 0.006, z + 5.721, 2.744, 0.019, 11.24);
-    for (let k = 0; k < 8; k++)
-      part(
-        g,
-        'soft',
-        0xfadca4,
-        p.x + Math.sin(k * 3.661) * 0.13,
-        0.027,
-        z + 1.236 * k + 0.882,
-        1.8,
-        0.044,
-        0.758,
-        0,
-        (r() - 0.5) * 0.371,
-      );
-  }
-  for (let i = 0; i < 2100; i++) {
-    const x = 78 * r() - 39,
-      z = 78 * r() - 39;
-    const grass =
-      Math.abs(x + 13) % 26 > 2 &&
-      Math.abs(x + 13) % 26 < 24 &&
-      Math.abs(z + 13) % 26 > 2 &&
-      Math.abs(z + 13) % 26 < 24;
-    if (grass)
-      part(
-        g,
-        'cylinder',
-        i % 2 ? 0x96c962 : 0xb5d675,
-        x,
-        0.004,
-        z,
-        r() * 1.655 + 0.17,
-        0.01,
-        r() * 0.915 + 0.171,
-      );
-  }
   for (let i = 0; i < 116; i++) {
     const x = (r() - 0.5) * 98,
       z = (r() > 0.5 ? 1 : -1) * (42 + r() * 9);
