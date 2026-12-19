@@ -106,6 +106,9 @@ export class Batch {
     }
     this.drawBuckets(buckets);
   }
+  protected finish(m: T.Mesh) {
+    return m.material;
+  }
   protected drawBuckets(buckets: Map<T.BufferGeometry, T.Mesh[]>) {
     for (const mesh of this.cache.values()) mesh.visible = false;
 
@@ -117,7 +120,7 @@ export class Batch {
           this.root.remove(mesh);
           mesh.dispose();
         }
-        mesh = new T.InstancedMesh(geo, items[0]!.material, Math.max(8, Math.ceil(items.length * 1.28)));
+        mesh = new T.InstancedMesh(geo, this.finish(items[0]!), Math.max(8, Math.ceil(items.length * 1.28)));
         mesh.frustumCulled = false;
         mesh.receiveShadow = mesh.castShadow = geo !== shapes.shadow;
         this.cache.set(geo, mesh);

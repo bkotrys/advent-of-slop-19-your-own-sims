@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { focus } from './sightline.ts';
 import { grain } from './textures.ts';
 const tau = Math.PI * 2;
 const { sin, cos } = Math;
@@ -14,10 +15,6 @@ function ink(c: number) {
 
 // Wind varies across the park. Stems are still at the root, while the
 // outer leaves follow a travelling gust and a quicker flutter.
-const focus = { value: new T.Vector4(0, 0, 0, 0) };
-export function clearView(x: number, y: number, z: number, radius: number) {
-  focus.value.set(x, y, z, radius);
-}
 const time = { value: 0 },
   gust = { value: 1 };
 export function breeze(t: number, strength: number) {

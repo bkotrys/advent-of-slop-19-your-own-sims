@@ -1,3 +1,4 @@
+import { lightWindows } from './world/joinery.ts';
 import { WetTrails } from './world/wet.ts';
 import { Lake, jumpHeight, positionInWater } from './world/lake.ts';
 import { boardHeight } from './world/shore.ts';
@@ -5,12 +6,13 @@ import { landing, pool } from './swim.ts';
 import { Photo } from './photos.ts';
 import { Studio } from './studio.ts';
 import { garden } from './world/garden.ts';
-import { breeze, clearView } from './world/sprigs.ts';
+import { clearView, cutout } from './world/sightline.ts';
+import { breeze } from './world/sprigs.ts';
 import { terrain } from './world/terrain.ts';
 import { District } from './world/district.ts';
 import { Sight } from './world/visibility.ts';
 import { Props } from './props.ts';
-import { T, Batch, group, part, type Group } from './sculpt.ts';
+import { T, Batch, group, part, shapes, type Group } from './sculpt.ts';
 import { ground, lot, interior, furniture } from './scenery.ts';
 import { character, attention } from './cast.ts';
 import { type Life, type Actor, day, weather, dog } from './life.ts';
@@ -100,6 +102,7 @@ export class View {
   private splash = group();
   private trail = group();
   private guide = group();
+  private sample = new District(this.scene);
   private furnKey = '';
   private rainSeed = seeded(1919);
   private initialized = false;
@@ -278,6 +281,35 @@ export class View {
     const v = this.pointer.ray.intersectPlane(plane, new T.Vector3())!;
     return pt(v.x, v.z);
   }
+  pickProp(x: number, y: number, place: number) {
+    const lot = this.scenery[place];
+    if (!lot || !this.lots[place]?.root.visible) return;
+    const interactive = [
+      'building',
+      'stand',
+      'cafeTable',
+      'kennel',
+      'tent',
+      'fountain',
+      'dock',
+      'pierSign',
+      'hurdle',
+      'tunnel',
+      'finish',
+      'bench',
+    ];
+    this.pointer.setFromCamera(new T.Vector2((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight), this.cam);
+    const props = lot.root.children.filter(
+      (o) => o.visible && interactive.includes(o.userData.fixture?.type),
+    );
+    const hits = this.pointer.intersectObjects(props, true);
+    for (const hit of hits) {
+      if ((hit.object as T.Mesh).geometry === shapes.shadow || cutout(hit.point, this.cam)) continue;
+      let root = hit.object;
+      while (root.parent && root.parent !== lot.root) root = root.parent;
+      if (root.userData.fixture) return root.userData.fixture as Fixture;
+    }
+  }
   actorPosition(a: Actor) {
     return this.puppets.get(a)?.model.root.position ?? a;
   }
@@ -365,12 +397,15 @@ export class View {
       let change = false;
       for (const { f, node } of lot.high) {
         const tree = f.type === 'pine' || f.type === 'tree';
-        const length = (tree ? 5.5 : f.type === 'building' ? 7.9 : 3.1) / Math.tan(elevation);
+        const length = (tree ? 5.5 : f.type === 'building' ? 8.7 : 3.1) / Math.tan(elevation);
         const halfW = tree ? 1.95 : f.w * 0.5 + 0.35,
           halfD = tree ? 1.95 : f.d * 0.5 + 0.29;
         let occluded = false;
         for (let step = 0.1; step < length; step += 0.42) {
-          if (Math.abs(x + step * dx - f.x) < halfW && Math.abs(z + step * dz - f.z) < halfD) {
+          if (
+            Math.abs(projected.x + step * dx - f.x) < halfW &&
+            Math.abs(projected.z + step * dz - f.z) < halfD
+          ) {
             occluded = true;
             break;
           }
@@ -389,7 +424,7 @@ export class View {
           node.visible = !hide;
           change = true;
         }
-        const scale = occluded && !tree ? 0.09 : node.scale.x;
+        const scale = occluded && ['back', 'shelf', 'kitchen'].includes(f.type) ? 0.103 : node.scale.x;
         if (node.scale.y !== scale) {
           node.scale.y = scale;
           change = true;
@@ -407,6 +442,7 @@ export class View {
     const hour = (life.s.minutes / 60) % 24,
       overcast = weather(day(life.s));
     const shine = clamp(Math.sin(((hour - 6.1) * Math.PI) / 13.12) * 2, 0, 1);
+    lightWindows(1 - shine);
     breeze(this.stageTime, [0.74, 1.26, 1.97][overcast]!);
     this.sky.color.setHex(0x99a9f3).lerp(color.setHex(0xfffaff), shine);
     this.sky.intensity = 1.016 + 0.63 * shine;
@@ -471,7 +507,7 @@ export class View {
     this.lake.draw(items, this.sight, t, life);
     const key = s.floor + ':' + !!this.photo + ':' + moving + JSON.stringify(s.furnishings);
     if (this.furnKey !== key) {
-      this.room.update([
+      this.room.replace([
         interior(
           s.floor,
           s.furnishings.filter(
@@ -484,6 +520,7 @@ export class View {
       this.furnKey = key;
     }
     this.room.show(this.sight);
+    this.sample.root.visible = !!preview;
     if (preview) {
       const id = [preview.kind, preview.tint, preview.rot, preview.x, preview.z, moving, key].join('.');
       if (id !== this.showGuide) {
@@ -502,10 +539,11 @@ export class View {
           0.8,
           -Math.PI / 2,
         );
+        this.guide.position.set(preview.x, 0.14, preview.z);
+        this.guide.rotation.y = (preview.rot * Math.PI) / 2;
+        this.sample.replace([this.guide]);
       }
-      this.guide.position.set(preview.x, 0.14, preview.z);
-      this.guide.rotation.y = (preview.rot * Math.PI) / 2;
-      items.push(this.guide);
+      this.sample.show(this.sight);
     }
     for (const { model } of this.puppets.values()) model.root.visible = false;
     if (this.photo) {

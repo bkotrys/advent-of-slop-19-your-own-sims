@@ -1,3 +1,5 @@
+import { bistro, stall, doghouse } from './world/plaza.ts';
+import { landmark } from './world/buildings.ts';
 import { shore, pier } from './world/shore.ts';
 import { growTree } from './world/trees.ts';
 import { part, group, bar, shadow, type Group } from './sculpt.ts';
@@ -87,59 +89,6 @@ function windowPane(g: Group, x: number, y: number, z: number, trim = cream) {
   box(trim, x, y, z + 0.15, 2.17, 0.085, 0.054);
   block(wood, x, y - 1, z + 0.114, 2.65, 0.175, 0.44);
 }
-function house(g: Group, i: number) {
-  const { box, block, ball } = kit(g);
-  const palette = (
-    {
-      3: [0xffefd7, 0x439c9b, 0xec6559],
-      5: [0xffce81, 0xa55552, 0xff7847],
-      6: [0xffe6b2, 0x41786b, 0x6cb65c],
-      7: [0xf8c497, 0x806070, 0xb95a65],
-    } as Record<number, number[]>
-  )[i]!;
-  const base = palette[0]!,
-    roof = palette[1]!,
-    accent = palette[2]!;
-  shadow(g, 0, 0, 16, 11);
-  block(base, 0, 2.15, 0, 10, 4.3, 7.2);
-  for (const y of [0.24, 0.76, 4.1]) box(wood, 0, y, 0, 10.22, 0.19, 7.31);
-  for (const sign of sides) {
-    box(cream, 4.86 * sign, 2, 0, 0.24, 4.17, 7.27);
-    windowPane(g, sign * 3.14, 2.15, 3.54);
-    const end = group(g, sign * 5, 2, 0, sign * half);
-    windowPane(end, 0, 0.28, -1.7);
-    windowPane(end, 0, 0.28, 1.7);
-    for (let k = 0; k < 8; k++) {
-      const z = 0.51 * k + 0.31;
-      part(g, 'box', k % 2 ? roof : roof, 0, 6.21 - z * 0.478, sign * z, 10.94, 0.274, 0.689, sign * 0.453);
-      part(g, 'cylinder', roof, 0, 6.32 - z * 0.478, sign * (z + 0.272), 0.14, 10.98, 0.14, 0, 0, half);
-    }
-    for (const s of sides) part(g, 'box', cream, 5.48 * s, 5.26, sign * 2.08, 0.14, 0.39, 4.68, sign * 0.453);
-    for (let j = 0; j < 7; j++) {
-      const c = j % 2 ? white : accent,
-        x = sign * 3.15 + (j - 3) * 0.427;
-      block(c, x, 3.245, 4, 0.425, 0.16, 1.295, 0, 0.24);
-      ball(c, x, 2.998, 4.565, 0.438, 0.433, 0.161);
-    }
-    pot(g, sign * 1.61, 0, 4, 0.88, true);
-    box(roof, sign * 2.95, 5.07, 0, 0.2, 1.78, 1.1);
-  }
-  block(roof, 0, 1.632, 3.641, 2.15, 3.34, 0.169);
-  block(0x664a38, 0, 1.505, 3.721, 1.812, 3, 0.12);
-  box(blue, 0, 2.12, 3.806, 1.382, 1.3, 0.12);
-  ball(ochre, 0.578, 1.303, 3.86, 0.139);
-  block(cream, 0, 4.36, 4.69, 2.491, 1.834, 0.236);
-  if (i === 3) {
-    block(0xef554f, 0, 4.36, 4.832, 1.33, 0.415, 0.139);
-    block(0xef554f, 0, 4.36, 4.832, 0.413, 1.321, 0.14);
-  } else if (i === 7) {
-    block(accent, -0.11, 4.363, 4.841, 1.225, 0.827, 0.14);
-    part(g, 'ring', accent, 0.54, 4.38, 4.844, 0.733, 0.664, 0.996);
-    block(wood, 0, 3.87, 4.84, 1.55, 0.13, 0.125);
-  } else paw(g, 0, 4.14, 4.833, 1.82, accent);
-  box(wood, -3.65, 5.8, -1.45, 0.95, 2.75, 0.87);
-  box(cream, -3.65, 7.25, -1.45, 1.19, 0.242, 1.074);
-}
 export function furniture(type: string, g: Group, accent?: number, place = 4) {
   const { box, block, disc, ball } = kit(g);
   const c = accent || 0x47a997;
@@ -178,34 +127,22 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
       break;
     }
     case 'desk':
-    case 'table':
-    case 'cafeTable': {
+    case 'table': {
       const desk = type === 'desk',
-        cafe = type === 'cafeTable',
         w = desk ? 2.666 : 1.482,
-        h = desk ? 0.974 : cafe ? 1.06 : 0.553;
+        h = desk ? 0.974 : 0.553;
       if (desk) block(wood, 0, h, 0, w, 0.151, 0.958);
-      else disc(cafe ? cream : 0xe8a369, 0, h, 0, w, 0.144, w * 0.83);
+      else disc(0xe8a369, 0, h, 0, w, 0.144, w * 0.83);
       for (const x of sides)
         for (const z of sides)
           bar(g, bark, x * w * 0.321, 0.06, z * 0.317, x * w * 0.279, h, z * 0.235, 0.109);
-      if (cafe) {
-        for (const x of sides) {
-          const f = group(g, x * 1.12, 0, 0, -x * half);
-          f.scale.setScalar(0.68);
-          furniture('chair', f, brick);
-        }
-        bar(g, bark, 0, 0, 0, 0, 2.89, 0, 0.078);
-        part(g, 'cone', brick, 0, 3.13, 0, 3.83, 0.98, 3.83);
-        ball(ochre, 0, 3.66, 0, 0.2);
-      }
       if (desk) {
         block(0x2b4a49, 0, 1.477, -0.087, 1.083, 0.698, 0.112);
         box(0x83cecf, 0, 1.478, -0.026, 0.939, 0.543, 0.055);
         block(cream, 0, 1.094, 0.171, 1.08, 0.063, 0.382);
         block(bark, 0, 1.18, -0.087, 0.154, 0.308, 0.095);
         pot(g, -0.944, 1.06, 0.02, 0.391, true);
-      } else if (!cafe) {
+      } else {
         block(0x4e938e, -0.087, h + 0.142, 0.079, 0.709, 0.09, 0.495, 0.04);
         pot(g, 0.265, h + 0.083, -0.16, 0.33);
       }
@@ -314,14 +251,13 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
       break;
     case 'kennel':
     case 'kennelyard':
-      block(0xecac61, 0, 0.767, 0, 2, 1.534, 1.628);
-      for (const s of sides) box(accent || brick, 0.61 * s, 1.715, 0, 1.571, 0.187, 1.979, -s * 0.516);
-      block(bark, 0, 0.546, 0.826, 0.918, 1.073, 0.086);
-      ball(bark, 0, 0.965, 0.826, 0.918, 0.781, 0.084);
-      paw(g, 0, 1.52, 0.829, 0.466, cream);
+      doghouse(g, place, accent);
+      break;
+    case 'cafeTable':
+      bistro(g);
       break;
     case 'building':
-      house(g, place);
+      landmark(g, place);
       break;
     case 'mail':
       block(wood, 0, 0.741, 0, 0.161, 1.482, 0.178);
@@ -407,12 +343,7 @@ export function furniture(type: string, g: Group, accent?: number, place = 4) {
         );
       break;
     case 'stand':
-      for (const s of sides) box(wood, 1.212 * s, 1.26, 0, 0.194, 2.52, 0.23);
-      block(wood, 0, 0.622, 0, 2.779, 1.221, 1.449);
-      for (let k = 0; k < 7; k++) {
-        block(k % 2 ? white : brick, (k - 3) * 0.463, 2.557, 0, 0.451, 0.235, 2);
-        ball(k % 2 ? ochre : 0x60b553, (k - 3) * 0.368, 1.423, 0, 0.387);
-      }
+      stall(g);
       break;
     case 'tent':
       for (const s of sides) box(ochre, s * 0.943, 1.173, 0, 3.164, 0.137, 3.015, -s * 0.894);

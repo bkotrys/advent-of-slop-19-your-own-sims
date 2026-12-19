@@ -2,7 +2,7 @@ import './style.css';
 import { chooseTarget, comeBack, guide as guideSwim } from './swim.ts';
 import './creator.css';
 import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
-import { pt, clamp, distance, decor, fixtures, type Point, type Decor } from './town.ts';
+import { pt, clamp, distance, decor, fixtures, places, type Point, type Decor } from './town.ts';
 import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguage } from './common.ts';
 import { Creation, menu, guide } from './start.ts';
 import {
@@ -221,7 +221,10 @@ function handleNews(g: Life) {
     return;
   }
   const visible = list.filter(
-    (q) => q.sound !== 'click' && !(g.round && ['jump', 'happy', 'water'].includes(q.sound)),
+    (q) =>
+      q.sound !== 'click' &&
+      q.msg !== places[g.here]!.name &&
+      !(g.round && ['jump', 'happy', 'water'].includes(q.sound)),
   );
   if (visible.length) {
     const n = visible.at(-1)!;
@@ -502,6 +505,7 @@ function command(key: string) {
     case 'goto':
     case 'walkto':
       close();
+      $('notice').hidden = true;
       g.travel(n, cmd === 'goto');
       view!.follow();
       save();
@@ -718,6 +722,14 @@ function clickWorld(x: number, y: number) {
       return;
     }
   }
+  const hit = v.pickProp(x, y, g.here);
+  if (hit) {
+    if (hit.type === 'stand') show('market');
+    else if (hit.type === 'kennel' && g.s.family.length < 5) command('newdog');
+    else if (hit.type === 'bench') action('rest', -1, pt(hit.x, hit.z + 0.976));
+    else show('place');
+    return;
+  }
   for (const f of fixtures) {
     if (f.place !== g.here) continue;
     if (f.place === 4 && under(f, f.type === 'mail' ? 1.8 : 1.04, f.type === 'tub' ? 38 : 28)) {
@@ -749,7 +761,6 @@ function clickWorld(x: number, y: number) {
       }
     }
     if (
-      (f.type === 'building' && Math.abs(f.x - p.x) < 5 && Math.abs(f.z - p.z) < 4.4) ||
       (f.type === 'pond' && Math.abs(p.x - f.x) < 7 && Math.abs(p.z - f.z) < 4.5) ||
       (['hurdle', 'tent', 'fountain'].includes(f.type) && under(f, 1.86, 39))
     ) {

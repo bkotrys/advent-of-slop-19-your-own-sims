@@ -1,4 +1,5 @@
 import { T, Batch, shapes, type Group } from '../sculpt.ts';
+import { streetSurface } from './sightline.ts';
 import type { Sight } from './visibility.ts';
 
 const medium = new T.SphereGeometry(0.5, 8, 5);
@@ -30,6 +31,19 @@ export class District extends Batch {
   // their own material and use the same parent transform as the instanced lot.
   private special = new Map<T.Mesh, T.Mesh>();
   private buckets = new Map<T.BufferGeometry, T.Mesh[]>();
+  // Furniture editing creates fresh geometry. Permanently drop the prior
+  // room here, while ordinary visibility updates keep their cached meshes.
+  replace(roots: Group[]) {
+    for (const [source, instance] of this.special) {
+      this.root.remove(instance);
+      if (!source.userData.shared) source.geometry.dispose();
+    }
+    this.special.clear();
+    this.update(roots);
+  }
+  protected override finish(m: T.Mesh) {
+    return m.geometry === shapes.shadow ? m.material : streetSurface;
+  }
   override update(roots: Group[]) {
     for (const node of this.special.values()) node.visible = false;
     this.items.length = 0;
