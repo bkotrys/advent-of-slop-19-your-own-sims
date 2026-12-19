@@ -428,7 +428,15 @@ async function start(g: Life, from: FamilySlot) {
   directory = [];
   if (from.recovered && result === 'saved')
     notify(l('Gra odzyskana z kopii.', 'Recovered your game from backup.'), 'save');
-  else if (result === 'saved' && !g.s.room && !g.round && !g.s.count.pet && !g.s.task && g.s.travel < 0)
+  else if (
+    result === 'saved' &&
+    !g.s.wish &&
+    !g.s.room &&
+    !g.round &&
+    !g.s.count.pet &&
+    !g.s.task &&
+    g.s.travel < 0
+  )
     notify(
       l(
         'Kliknij ziemię, by iść. Wybierz serce, by przytulić psa.',
@@ -728,6 +736,15 @@ function command(key: string) {
       break;
     case 'hello':
       action('social', n);
+      break;
+    case 'respond':
+      if (s.wish?.ready) {
+        close();
+        view?.follow();
+        g.respond();
+        handleNews(g);
+        save();
+      }
       break;
     case 'playmate':
       action('play', n);
@@ -1465,6 +1482,7 @@ document.onkeydown = (e) => {
     '-': 'zoom:-1',
     c: 'follow',
     j: 'journal:0',
+    ...(game.s.wish?.ready ? { r: 'respond' } : {}),
   };
   if (bindings[key]) {
     e.preventDefault();

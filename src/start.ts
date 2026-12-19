@@ -200,6 +200,14 @@ export function guide() {
       ),
     ],
     [
+      'ball',
+      l('Psie życzenia', 'Dog wishes'),
+      l(
+        'Pies czasem przyniesie piłkę lub poprosi o przytulenie. Kliknij dymek nad jego głową albo naciśnij R. Spełnione życzenia wzmacniają więź. Dwa psy potrafią też same zaprosić się do zabawy.',
+        'A dog may bring you a ball or ask for a cuddle. Tap the speech bubble or press R. Granting a wish builds trust. Two dogs may also invite each other to play.',
+      ),
+    ],
+    [
       'chair',
       l('Rozejrzyj się po domu', 'Look around the house'),
       l(

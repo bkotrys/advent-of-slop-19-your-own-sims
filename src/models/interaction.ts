@@ -21,6 +21,26 @@ export function attention(
   get: (a: Actor) => Character | undefined,
 ): Attention | undefined {
   const { task, family, town } = g.s;
+  const wish = g.s.wish;
+  if (wish?.ready) {
+    const asker = family[wish.who]!;
+    if (a === asker) return { x: g.human.x, y: 1.824, z: g.human.z };
+    if (a === g.human && !a.move) return { x: asker.x, y: 0.79, z: asker.z };
+  }
+  const romp = task?.romp ?? g.s.meet?.route;
+  if (romp) {
+    if (a.watching) {
+      const runner = family[romp.first]!;
+      return { x: runner.x, y: 0.759, z: runner.z };
+    }
+    const rival =
+      a === family[romp.first]
+        ? family[romp.second]
+        : a === family[romp.second]
+          ? family[romp.first]
+          : undefined;
+    if (rival && !a.move) return { x: rival.x, y: 0.79, z: rival.z };
+  }
   if (!task?.started) return;
   const lead = family[task.who]!;
   const pal = task.partner >= 0 ? family[task.partner] : town[-task.partner - 2];

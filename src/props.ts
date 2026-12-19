@@ -98,6 +98,21 @@ export class Props {
     if (!task || task.act !== 'fetch' || !task.started) {
       this.aim = undefined;
       this.last = undefined;
+      const w = g.s.wish;
+      if (w?.kind === 'fetch') {
+        const pup = g.s.family[w.who]!,
+          mouth = get(pup)?.at('mouth');
+        if (mouth) {
+          const radius = clamp(0.431 + 0.516 * size(pup) * frames[pup.portrait]!.scale, 0.674, 1);
+          this.tennis.position.copy(mouth);
+          this.tennis.position.x += 0.057 * radius * Math.sin(pup.yaw);
+          this.tennis.position.z += 0.057 * radius * Math.cos(pup.yaw);
+          this.tennis.position.y -= 0.016 * radius;
+          this.tennis.scale.setScalar(radius * 1.12);
+          this.tennis.rotation.set(0.16, pup.yaw, 0.54);
+          items.push(this.tennis);
+        }
+      }
       return;
     }
     const human = g.human;

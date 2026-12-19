@@ -1,3 +1,15 @@
+import { type Wish, type Want, ask, clearWish } from './wishes.ts';
+import {
+  type Meet,
+  type Romp,
+  planRomp,
+  runRomp,
+  spontaneousPlay,
+  dismissPair,
+  makeRoom,
+  clearViewers,
+  onSidelines,
+} from './romp.ts';
 import type { Sandwork } from './activities/sand.ts';
 import type { Postcard } from './album.ts';
 import { type Guest, walkWithOwner } from './rooms/rescue.ts';
@@ -135,6 +147,7 @@ export type Actor = Point &
     trick?: number;
     carrying?: boolean;
     watching?: Point;
+    invite?: 'bow' | 'sit' | 'ask';
     rest?: RestSpot;
     wet?: number;
     flotation?: boolean;
@@ -154,6 +167,8 @@ export type Actor = Point &
     friends: Record<string, number>;
     pack: Record<number, number>;
     lastCare: number;
+    lastRequest?: Want;
+    wishes?: number;
     checkups?: { day: number; weight: number; stars: number; ill: boolean }[];
   };
 type Task = {
@@ -161,6 +176,8 @@ type Task = {
   time: number;
   duration: number;
   ball?: Point;
+  romp?: Romp;
+  requested?: boolean;
   flight?: Flight;
   dip?: Dip;
   who: number;
@@ -197,6 +214,11 @@ export type State = {
   passport?: Passport;
   album?: Record<number, Postcard>;
   sandwork?: Sandwork;
+  meet?: Meet;
+  playSoon?: number;
+  wish?: Wish;
+  wishSoon?: number;
+  lastCaller?: number;
   task: Task | null;
   travel: number;
   rng: number;
@@ -344,6 +366,7 @@ export const goals = [
   { key: 'social', n: 2, title: say('Przywitaj się dwa razy', 'Say hello twice'), pay: 25 },
   { key: 'furniture', n: 1, title: say('Urządź dom', 'Decorate your home'), pay: 30 },
   { key: 'train', n: 3, title: say('Poćwicz sztuczki 3 razy', 'Practice tricks 3 times'), pay: 30 },
+  { key: 'wish', n: 3, title: say('Spełnij 3 psie życzenia', 'Grant 3 dog wishes'), pay: 65 },
   { key: 'track', n: 1, title: say('Rozwiąż leśną zagadkę', 'Solve the trail puzzle'), pay: 40 },
   { key: 'show', n: 1, title: say('Wystąp w pokazie sztuczek', 'Enter a trick show'), pay: 50 },
   { key: 'race', n: 1, title: say('Ukończ bieg agility', 'Finish an agility run'), pay: 50 },
@@ -639,7 +662,7 @@ export class Life {
       s.furnishings[index] = piece;
     }
     this.nav = new Navigation(s.furnishings);
-    if (s.task?.act === 'fetch') this.cancel();
+    if (s.task?.act === 'fetch' || s.task?.act === 'play' || s.meet) this.cancel();
     for (const a of [...s.family, ...s.town]) {
       const dest = a.path.at(-1);
       if (dest) a.path = this.nav.route(a, dest);
@@ -658,6 +681,8 @@ export class Life {
   }
   select(i: number) {
     if (!this.s.family[i] || this.round) return;
+    if (this.s.meet) dismissPair(this);
+    if (this.s.wish) clearWish(this);
     if ((this.s.task && i !== this.s.active) || this.s.travel >= 0) this.cancel();
     this.s.active = i;
     if (i) this.s.buddy = i;
@@ -666,6 +691,7 @@ export class Life {
   }
   stop(a: Actor) {
     delete a.trick;
+    delete a.invite;
     delete a.carrying;
     delete a.watching;
     delete a.rest;
@@ -679,6 +705,9 @@ export class Life {
   cancel() {
     const s = this.s;
     delete s.entry;
+    if (s.meet) dismissPair(this);
+    if (s.wish) clearWish(this);
+    if (s.task?.romp) clearViewers(this);
     if (s.outing) {
       this.stop(this.pup);
       delete s.outing;
@@ -759,7 +788,7 @@ export class Life {
   steer(dx: number, dz: number, dt: number) {
     if (this.round) return;
     const a = this.active;
-    if (this.s.task || a.path.length) this.cancel();
+    if (this.s.task || a.path.length || this.s.wish) this.cancel();
     a.path = [];
     this.s.travel = -1;
     const v = this.speedOf(a);
@@ -805,7 +834,13 @@ export class Life {
       }
     }
   }
-  begin(act: Act, other = -1, where?: Point) {
+  respond() {
+    const w = this.s.wish;
+    if (!w?.ready || this.round || this.s.room || this.s.task) return false;
+    this.s.buddy = w.who;
+    return this.begin(w.kind, -1, undefined, true);
+  }
+  begin(act: Act, other = -1, where?: Point, responding = false) {
     const s = this.s;
     if (this.round || s.room) return false;
     const pair = paired.includes(act);
@@ -817,7 +852,8 @@ export class Life {
       return false;
     }
     const byHuman = ['garden', 'work', 'volunteer', 'delivery'].includes(act);
-    const byPup = pair || ['play', 'show', 'swim', 'race', 'dig', 'track', 'bark', 'vet'].includes(act);
+    const byPup =
+      responding || pair || ['play', 'show', 'swim', 'race', 'dig', 'track', 'bark', 'vet'].includes(act);
     const who = byHuman ? 0 : byPup ? s.buddy : s.active;
     const a = s.family[who]!;
     if (act === 'treat' && !s.snacks) {
@@ -857,6 +893,7 @@ export class Life {
     }
     if (act === 'play' && (other <= 0 || other === who || !s.family[other])) return false;
     if (act === 'social' && (!s.town[other] || distance(this.active, s.town[other]!) > 14)) return false;
+    const requested = s.wish?.ready && s.wish.who === who && s.wish.kind === act;
     this.cancel();
     let to = where || target[act] || pt(a.x, a.z);
     let waitingForBowl = false;
@@ -890,7 +927,16 @@ export class Life {
         return false;
       }
     }
-    if (pair || act === 'play') {
+    const romp = act === 'play' ? planRomp(this, who, other, this.active) : undefined;
+    if (romp) {
+      makeRoom(this, romp);
+      to = romp.tracks[0][0]!;
+      this.go(s.family[other]!, romp.tracks[1][0]!);
+      if (this.active !== a && this.active !== s.family[other]) {
+        this.stop(this.active);
+        this.active.watching = romp.center;
+      }
+    } else if (pair || act === 'play') {
       const partner = pair ? this.human : s.family[other]!;
       to = pt(this.active.x, this.active.z);
       const reach = partnerDistance(a, act);
@@ -913,14 +959,16 @@ export class Life {
     s.task = {
       act,
       time: 0,
-      duration: durations[act] ?? 1.8,
+      duration: romp?.length ?? durations[act] ?? 1.8,
+      romp,
+      requested,
       who,
       partner: pair || helpBath ? 0 : act === 'play' ? other : act === 'social' ? -2 - other : -1,
       started: false,
       waitingForBowl,
       to,
     };
-    if (this.active !== a && distance(this.active, to) > 4)
+    if (!romp && this.active !== a && distance(this.active, to) > 4)
       this.go(this.active, this.nav.nearest(pt(to.x + 1.6, to.z + 1)));
     return true;
   }
@@ -967,9 +1015,11 @@ export class Life {
     }
     if (j.act === 'play') {
       const pal = s.family[j.partner]!;
-      pal.pose = 'play';
+      pal.pose = a.pose = 'idle';
       pal.yaw = Math.atan2(a.x - pal.x, a.z - pal.z);
       a.yaw = pal.yaw + Math.PI;
+      if (j.romp) runRomp(this, j.romp, 0, 1 / 60);
+      else a.invite = pal.invite = 'bow';
     }
     if (j.partner === 0 && j.act === 'wash') {
       h.pose = 'wash';
@@ -1493,6 +1543,13 @@ export class Life {
           }
         }
     }
+    if (j.requested) {
+      a.wishes = (a.wishes ?? 0) + 1;
+      a.bond += 4;
+      a.joy += 9;
+      this.mark('wish');
+      msg = say(`${a.name} · Spełnione życzenie! ♥`, `${a.name} · Wish granted! ♥`);
+    }
     if (act === dailyTask(s) && !s.daily) {
       coins += 40;
       s.daily = 1;
@@ -1544,7 +1601,7 @@ export class Life {
       return;
     }
     a.move = 0;
-    if (a.watching && this.s.task) {
+    if (a.watching && (this.s.task || this.s.meet)) {
       a.yaw = Math.atan2(a.watching.x - a.x, a.watching.z - a.z);
       a.pose = 'idle';
       return;
@@ -1678,6 +1735,9 @@ export class Life {
     const bodies = [...family, ...town];
     const fixed = (i: number) =>
       i === active ||
+      this.s.wish?.who === i ||
+      this.s.meet?.route.first === i ||
+      this.s.meet?.route.second === i ||
       task?.who === i ||
       task?.partner === i ||
       (task?.partner === -2 - (i - family.length) && i >= family.length) ||
@@ -1795,6 +1855,8 @@ export class Life {
     if (j?.act !== 'sleep' || !j.started) this.addTime(dt * 2.15);
     this.second += dt;
     const raining = weather(day(s)) === 2;
+    ask(this, dt, !!steering);
+    spontaneousPlay(this, dt);
     for (const [i, a] of s.family.entries()) {
       const damp = dog(a) && rainCoat(a, raining, dt);
       if (this.second >= 1) {
@@ -1804,6 +1866,8 @@ export class Life {
         a.clean = clamp(a.clean - (a.move > 0 ? 0.18 : 0.035) * (damp ? 1.8 : 1));
         a.jealous = Math.max(0, a.jealous - 1);
       }
+      if (s.wish?.who === i) continue;
+      if (s.meet && (s.meet.route.first === i || s.meet.route.second === i)) continue;
       if (j && (j.who === i || j.partner === i || j.act === 'sleep')) {
         if (!j.started) this.advance(a, dt);
         else if (j.act === 'fetch' && i === j.who) this.retrieve(a, j, dt);
@@ -1840,9 +1904,15 @@ export class Life {
             a.pose = 'idle';
             a.yaw = Math.atan2(foodDish.x - a.x, foodDish.z - a.z);
           }
-        } else if (!a.path.length && (j.partner < 0 || !s.family[j.partner]!.path.length)) this.startTask(j);
+        } else if (
+          !a.path.length &&
+          (j.partner < 0 || !s.family[j.partner]!.path.length) &&
+          (!j.romp || onSidelines(this))
+        )
+          this.startTask(j);
       } else {
         j.time += dt;
+        if (j.romp) runRomp(this, j.romp, j.time, dt);
         if (this.aiming && j.time >= 2.8) this.throwBall();
         if (j.time >= j.duration && (!a.path.length || j.act !== 'fetch')) this.complete();
       }

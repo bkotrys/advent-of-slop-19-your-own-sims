@@ -357,13 +357,15 @@ export class View {
     this.lakeYaw = portrait ? -Math.PI / 2 : 0;
     const resting = focus.pose === 'rest' || focus.pose === 'sleep';
     const center =
-      focus.pose === 'wash'
-        ? bathtub
-        : focus.pose === 'sleep'
-          ? pt(0, 0)
-          : resting && focus.rest
-            ? focus.rest.seat
-            : focus;
+      life.s.task?.started && life.s.task?.romp
+        ? life.s.task.romp.center
+        : focus.pose === 'wash'
+          ? bathtub
+          : focus.pose === 'sleep'
+            ? pt(0, 0)
+            : resting && focus.rest
+              ? focus.rest.seat
+              : focus;
     const target = script ?? (swim ? pool : (this.photo?.origin ?? (this.snapped ? center : this.pan)));
     const m = script?.steady ? 1 : 1 - Math.exp(-dt * 8.6);
     if (
@@ -391,7 +393,11 @@ export class View {
         : focus.pose === 'sleep' && this.snapped
           ? Math.min(1.197, (innerWidth / innerHeight) * 0.969)
           : closeup && this.snapped
-            ? Math.max(1.58, this.zoom)
+            ? life.s.task?.romp && !life.s.task.romp.slow
+              ? portrait
+                ? 1.163
+                : 1.55
+              : Math.max(1.58, this.zoom)
             : this.zoom) -
         this.scale) *
       m;
@@ -682,21 +688,6 @@ export class View {
       if (a === main && life.round?.kind === 'race') height = 1.396 * Math.sin((Math.PI * jump) / 0.65);
       puppet.model.pose(t, height, attention(life, a, modelOf));
       const root = puppet.model.root;
-      if (
-        s.task?.started &&
-        s.task.act === 'play' &&
-        a.pose === 'play' &&
-        (a === s.family[s.task.who] || a === s.family[s.task.partner])
-      ) {
-        const pal = s.family[s.task.partner]!,
-          buddy = s.family[s.task.who]!;
-        const phi =
-          Math.atan2(a.x - (pal.x + buddy.x) / 2, a.z - (pal.z + buddy.z) / 2) +
-          (s.task.time * Math.PI * 4) / s.task.duration;
-        root.position.x = (buddy.x + pal.x) * 0.5 + Math.sin(phi) * 0.81;
-        root.position.z = (buddy.z + pal.z) * 0.5 + Math.cos(phi) * 0.81;
-        root.rotation.y = phi + Math.PI * 0.78;
-      }
       if (bath) {
         root.position.set(bath.x, bath.floor + bath.air, bath.z);
         root.rotation.y = bath.turn;

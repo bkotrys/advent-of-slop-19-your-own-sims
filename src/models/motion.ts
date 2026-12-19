@@ -28,9 +28,13 @@ export const mood = (a: Actor, midJump = false) => {
   return {
     rest: +rest,
     curled: +(rest && a.rest !== undefined && a.rest.item.type !== 'kennel'),
-    sit: +((active && trick < 2) || (!!a.watching && a.move < 0.01 && a.path.length === 0)),
+    sit: +(
+      a.invite === 'sit' ||
+      (active && trick < 2) ||
+      (!!a.watching && a.move < 0.01 && a.path.length === 0)
+    ),
     give: +(active && trick === 1),
-    bow: +(active && trick === 3),
+    bow: +(a.invite === 'bow' || (active && trick === 3)),
     spin: +(active && trick === 2),
     play: +play,
     dig: +(p === 'dig' || p === 'hunt'),
@@ -39,7 +43,15 @@ export const mood = (a: Actor, midJump = false) => {
     bark: +(p === 'bark'),
     swim: +swim,
     eat: +(p === 'meal'),
-    look: +(p === 'pet' || p === 'treat' || p === 'vet' || active || p === 'show'),
+    look: +(
+      a.invite === 'ask' ||
+      a.invite === 'sit' ||
+      p === 'pet' ||
+      p === 'treat' ||
+      p === 'vet' ||
+      active ||
+      p === 'show'
+    ),
     pet: +(p === 'pet'),
     snack: +(p === 'treat'),
     weak: a.sick ? 1 : smooth(28, 9, a.energy) * 0.81,

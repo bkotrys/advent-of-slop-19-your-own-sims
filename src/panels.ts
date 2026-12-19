@@ -69,6 +69,7 @@ export function details(g: Life, i: number) {
  ${b ? tip(tr(b.desc)) + `<div class="traitCard"><h4>${icon('heart')} ${tr(traits[a.trait]!.name)}</h4>${tip(tr(traits[a.trait]!.desc))}</div>` : ''}
  <div class="statsGrid">${needs.map((n, k) => stat(tr(needNames[n]), a[n], ['#e79449', '#6aba6e', '#e47388', '#5bb9cc'][k]!)).join('')}${levels.map(([label, n, c]) => stat(label, n, c)).join('')}</div>
  ${p ? `<section><h4>${l('Poznane sztuczki', 'Tricks learned')}</h4><div class="badges">${tricks.map((name, j) => `<span class="${a.skill >= [1, 3, 6, 10][j]! ? 'done' : ''}">${icon(a.skill >= [1, 3, 6, 10][j]! ? 'star' : 'lock')} ${tr(name)}</span>`).join('')}</div></section>` : ''}
+ ${p ? `<div class="line"><h4>${icon('heart')} ${l('Spełnione życzenia', 'Wishes granted')}</h4><b>${a.wishes ?? 0}</b></div>` : ''}
  ${p && a.bestShow !== undefined ? tip(l('Rekord pokazu sztuczek', 'Best trick show') + ' · ' + a.bestShow + '/6') : ''}
  ${friends.length ? `<section><h4>${l('Znajomości', 'Friendships')}</h4>${friends.map(([key, n]) => stat(esc(key), n, '#2fb988')).join('')}</section>` : ''}
  ${

@@ -13,6 +13,7 @@ import {
   type Act,
   tricks,
 } from './life.ts';
+import { requests } from './wishes.ts';
 import { entrance, roomPad, roomProject } from './rooms/hud.ts';
 import { hikeMarkers, startKey, outingPad } from './outings/hud.ts';
 import { minimap, radar } from './radar.ts';
@@ -74,7 +75,7 @@ export function buildHud(g: Life) {
  <div id="context"></div>
  <div id="dock"></div><div id="busy"></div>`;
   $('pins').innerHTML =
-    `<div id="marker"></div><div id="target"></div><div id="locals"></div><div id="thoughts"></div>`;
+    `<div id="marker"></div><div id="target"></div><div id="locals"></div><div id="thoughts"></div><div id="heartCall"></div>`;
   $('arrange').innerHTML = '';
   $('minigame').innerHTML = '';
   $('minigame').dataset.key = '';
@@ -104,13 +105,14 @@ export function project(g: Life, view: View, placement?: Decor) {
   thoughts.hidden = hide;
   if (!hide) {
     const list = g.s.family.map((f, i) => {
-      if (i === g.s.active || distance(f, a) > 10) return '';
+      if (i === g.s.active || distance(f, a) > 10 || g.s.wish?.who === i) return '';
       const [feeling, msg] = mood(f);
-      const action = ['pet', 'play', 'treat'].includes(f.pose)
-        ? 'heart'
-        : ['meal', 'rest', 'sleep', 'bark', 'train', 'sniff', 'dig', 'wash'].includes(f.pose)
-          ? actIcons[f.pose]
-          : undefined;
+      const action =
+        f.invite === 'bow' || ['pet', 'play', 'treat'].includes(f.pose)
+          ? 'heart'
+          : ['meal', 'rest', 'sleep', 'bark', 'train', 'sniff', 'dig', 'wash'].includes(f.pose)
+            ? actIcons[f.pose]
+            : undefined;
       const ic =
         action ??
         ((feeling !== 'smile' && f.joy < 82) ||
@@ -133,6 +135,46 @@ export function project(g: Life, view: View, placement?: Decor) {
         if (Math.abs(v.x - label.x) < 63 && Math.abs(v.y - label.y) < 38) v.y = label.y - 46;
         move($('idea' + i), v);
       }
+  }
+  const call = $('heartCall');
+  const wish = g.s.wish;
+  call.hidden = hide || !wish?.ready;
+  if (wish?.ready && !hide) {
+    const notice = $('notice');
+    if (!notice.hidden && notice.dataset.priority !== 'save' && (innerHeight < 600 || innerWidth < 520))
+      notice.hidden = true;
+    const who = g.s.family[wish.who]!;
+    const p = view.screen(view.actorPosition(who), 2.27);
+    const anchor = view.screen(view.actorPosition(a), dog(a) ? 2.09 : 2.585);
+    const origin = p.x;
+    const dx = p.x - anchor.x;
+    const dir = dx < 0 ? -1 : 1;
+    const half = innerWidth < 620 || innerHeight < 530 ? 83 : 111;
+    if (Math.abs(dx) < half + 41 && Math.abs(p.y - anchor.y) < 131) {
+      const offset = anchor.x + dir * (half + 42);
+      if (Math.abs(offset - p.x) < half - 26 && offset > half && offset < innerWidth - half) p.x = offset;
+      else p.y = Math.min(p.y, anchor.y - 51);
+    }
+    p.x = Math.max(half, Math.min(innerWidth - half, p.x));
+    const shift = Math.round(Math.max(-half * 0.5, Math.min(half * 0.5, origin - p.x)));
+    if (call.dataset.shift !== String(shift)) {
+      call.style.setProperty('--shift', shift + 'px');
+      call.dataset.shift = String(shift);
+    }
+    p.y = Math.max(innerHeight < 490 ? 113 : 156, p.y);
+    const key = $('scent').children.length ? 'R' : 'Enter';
+    const question = tr(requests[wish.kind]);
+    set(
+      call,
+      button(
+        'respond',
+        icon(actIcons[wish.kind]!) + esc(question) + `<kbd aria-hidden="true" class="enterHint">${key}</kbd>`,
+        'please',
+        who.name + ' · ' + question,
+        `aria-keyshortcuts="${key}"`,
+      ),
+    );
+    move(call, p);
   }
   const town = $('locals');
   town.hidden = hide;
