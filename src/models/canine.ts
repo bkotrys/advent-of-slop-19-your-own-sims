@@ -5,7 +5,7 @@ import { strideState, stance, type Attention } from './motion.ts';
 import { facePose, wag } from './gesture.ts';
 import { groom } from './coat.ts';
 import { bodyPlan } from './breeds.ts';
-import { Rig } from './rig.ts';
+import { Rig, landmarks } from './rig.ts';
 import { torso, brush, pawAndLeg } from './body.ts';
 import { collar, accessory } from './gear.ts';
 import { face, sides } from './expression.ts';
@@ -43,5 +43,11 @@ export function canine(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
     facePose(a, d, body, expression, noseSize, frame, b, target);
     wag(tail, d, body, ring, angle, frame);
   };
-  return { ...result, pose };
+  const at = landmarks({
+    gaze: [head, 0, 0.043, 0.254],
+    head: [head, 0.125, 0.271, 0.204],
+    mouth: [head, 0, -0.224, d.snout - 0.064],
+    paw: [legs[3]!.foot, 0, -d.paw * 0.689, d.foot * 0.469],
+  });
+  return { ...result, pose, at };
 }

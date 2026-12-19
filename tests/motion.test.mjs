@@ -99,3 +99,34 @@ test('Snouts, ears, tags and tails stay out of the floor while sniffing or resti
     }
   }
 });
+test('A hand reaches each dog’s paw and food is offered at muzzle height', async () => {
+  const { partnerFocus } = await import('../src/models/interaction.ts');
+  const { keeper } = await import('../src/models/keeper.ts');
+  const { partnerDistance } = await import('../src/life.ts');
+  const people = Array.from({ length: 4 }, (_, i) => {
+    const a = fresh('Home', i, i, [{ breed: 0, name: 'Dog' }]).family[0];
+    return { a, model: keeper(a, 0.62) };
+  });
+  let now = 0;
+  for (const age of [1, 8])
+    for (let i = 0; i < 8; i++) {
+      const { a, model } = subject(i, age);
+      for (const action of ['train', 'pet', 'treat'])
+        for (const { a: b, model: h } of people) {
+          Object.assign(a, { x: 0, z: partnerDistance(a, action), yaw: Math.PI, pose: action, trick: 1 });
+          Object.assign(b, { x: 0, z: 0, yaw: 0, pose: action });
+          const prop = action === 'train' ? 'paw' : action === 'treat' ? 'mouth' : 'head';
+          const limit = action === 'train' ? 0.085 : action === 'treat' ? 0.13 : 0.167;
+          for (let frame = 0; frame < 6; frame++) {
+            now += frame === 0 ? 1 : 0.11;
+            model.pose(now, 0, { x: 0, z: 0, y: action === 'train' ? 1.961 : 1.591 });
+            h.pose(now, 0, partnerFocus(a, model));
+            const gap = h.at('palm').distanceTo(model.at(prop));
+            assert.ok(gap < limit, action + ' with ' + a.name + ' and ' + b.portrait + ' gap ' + gap);
+            assert.ok(model.at('mouth').distanceTo(h.at('mouth')) > 0.27);
+          }
+        }
+      model.dispose();
+    }
+  for (const { model } of people) model.dispose();
+});

@@ -5,6 +5,9 @@ import { seeded } from '../town.ts';
 // shiny eyes, cloth and short/long fur without a material switch for each part.
 export const surface = {
   linen: 0,
+  plaid: 2,
+  knit: 3,
+  twill: 4,
   velvet: 0.26,
   short: 0.54,
   plush: 1,
@@ -76,6 +79,21 @@ skinMaterial.onBeforeCompile = (shader) => {
  float tufts = texture2D(uFleece,hairUV*.93).r-.5;
  float frost = texture2D(uFleece,(vSculpt.zy + vSculpt.xx * vec2(.15,-.12))*.51).r-.5;
  diffuseColor.rgb *= 1. + (.196 * tufts + .132 * frost) * velvet;
+ // Weave patterns follow the rest pose so elbows never slide through the cloth.
+ vec2 clothUV = vec2(vSculpt.x + .26 * vSculpt.z, vSculpt.y - .17 * vSculpt.z);
+ vec2 checkUV = abs(fract(clothUV * 5.32)-.5);
+ float repeatRate = dot(fwidth(clothUV),vec2(1.));
+ if (vCoat > 1.5 && vCoat < 2.5) {
+    vec2 weave = 1. - smoothstep(vec2(.12),vec2(.169),checkUV);
+    vec2 thread = 1. - smoothstep(vec2(.011),vec2(.046),abs(checkUV-.35));
+    vec3 checkColor = diffuseColor.rgb * (1.-.52*weave.x)*(1.-.49*weave.y);
+    checkColor += .061*max(thread.x,thread.y)*vec3(1.,.823,.67);
+    diffuseColor.rgb = mix(checkColor,diffuseColor.rgb*.76,smoothstep(.04,.19,repeatRate));
+ } else if(vCoat>2.5) {
+    float slant = sin(clothUV.y*185.)*.81;
+    float stitch = (vCoat < 3.5) ? sin(clothUV.x*233.+slant) : sin(347.*(clothUV.x-clothUV.y));
+    diffuseColor.rgb *= 1. + .117*stitch*(1.-smoothstep(.004,.033,repeatRate));
+ }
  `,
       )
       .replace(

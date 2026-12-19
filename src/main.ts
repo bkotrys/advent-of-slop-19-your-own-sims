@@ -702,6 +702,10 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
+  if (game?.aiming && view && !photo && !page) {
+    view.props.aim = view.projectDown(e.clientX, e.clientY);
+    if (pointers.size < 2) return;
+  }
   const q = pointers.get(e.pointerId);
   if (!q || !view) return;
   const next = pt(e.clientX, e.clientY);

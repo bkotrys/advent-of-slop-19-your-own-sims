@@ -245,3 +245,11 @@ export class Rig {
     };
   }
 }
+export type Anchor = 'head' | 'gaze' | 'mouth' | 'paw' | 'palm' | 'otherHand' | 'fingers';
+type Location = [Joint, number, number, number];
+export function landmarks(points: Partial<Record<Anchor, Location>>) {
+  return (key: Anchor) => {
+    const node = points[key];
+    return node?.[0].localToWorld(new T.Vector3(node[1], node[2], node[3]));
+  };
+}

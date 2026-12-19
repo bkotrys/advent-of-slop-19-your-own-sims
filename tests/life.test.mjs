@@ -305,3 +305,39 @@ test('park trick shows time out, reward six correct moves and remember a persona
   assert.equal(g.pup.trick, undefined);
   assert.equal(g.s.family[2].bestShow, undefined);
 });
+test('Fetch respects the aiming preview, stops at the toy and survives a reload during pickup and return', () => {
+  for (const id of [0, 1, 2, 3, 7]) {
+    let g = start(id);
+    g.travel(1, true);
+    g.select(1);
+    assert.ok(g.begin('fetch'));
+    until(g, () => g.aiming);
+    const spot = pt(g.pup.x + 4.41, g.pup.z + 0.36);
+    const anticipated = g.aim(spot);
+    g.throwBall(spot);
+    assert.deepEqual(g.pathBall, anticipated);
+    assert.ok(g.nav.walkable(g.pathBall));
+    assert.ok(g.nav.line(g.pup, g.pathBall));
+    const original = pt(g.pup.x, g.pup.z);
+    until(g, () => g.pup.pose === 'sniff');
+    assert.ok(!g.pup.carrying);
+    g = restore(JSON.stringify(g.s));
+    until(g, () => g.pup.carrying);
+    assert.ok(distance(g.pup, anticipated) < 1.53);
+    g = restore(JSON.stringify(g.s));
+    until(g, () => !g.s.task);
+    assert.ok(!g.pup.carrying);
+    assert.ok(distance(g.pup, original) < 0.01);
+    assert.equal(g.s.count.fetch, 1);
+  }
+});
+test('Cancelling a retrieval on the way home releases the toy and pays no reward', () => {
+  const g = start(3);
+  g.begin('fetch');
+  until(g, () => g.pup.carrying);
+  g.cancel();
+  assert.equal(g.s.task, null);
+  assert.equal(g.pathBall, null);
+  assert.ok(!g.pup.carrying);
+  assert.ok(!g.s.count.fetch);
+});

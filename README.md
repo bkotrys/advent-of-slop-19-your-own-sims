@@ -10,21 +10,21 @@ Choose a human, up to four dogs, and an individual temperament for each dog. Eig
 
 - Click or tap the ground to move. WASD and the arrow keys also work. Choose a portrait or use 1–5 to change characters.
 - Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the map, J opens the journal and Space pauses.
-- Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. Choose where to throw the ball during fetch or let the human aim.
-- Open **Journal → Family** for a family photo. Open a dog’s profile to save a portrait.
+- Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. While playing fetch, move the pointer to preview the landing spot, tap to throw or let the human aim.
+- Open **Journal → Family** for a family photo. Open a dog’s profile to save a portrait. Choose a collar or bandana at the pet shop.
 
 A WebGL 2 browser runs the entire simulation. One household is saved in this browser’s local storage. Starting a new family replaces it after confirmation. Clearing site data removes it. Photos are generated locally.
 
 ## Sources and production
 
 - The [Advent template](https://github.com/QuesmaOrg/advent-of-slop-template) supplies the calendar badge and publishing workflow.
-- The 3D models, map geometry, procedural animation, navigation and game logic are original TypeScript using [Three.js](https://threejs.org/). Sound effects and music are synthesized with [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
+- The 3D models, hand-authored skeletons, gait and reach solvers, portrait fur, map geometry, procedural animation, navigation and game logic are original TypeScript using [Three.js](https://threejs.org/). Sound effects and music are synthesized with [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
 - The opening scene, portraits and illustrated map were generated for this game with the built-in OpenAI ImageGen tool. [Asset names and prompts](./artwork.txt) are included. The share image is a screenshot of the running game.
 - [Lucide](https://lucide.dev/) supplies interface icons. [Baloo 2](https://fontsource.org/fonts/baloo-2) and [Nunito](https://fontsource.org/fonts/nunito) are bundled through Fontsource.
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 25,427,733 input tokens (25,024,275 cached) and 112,938 output tokens, totaling 25,540,671 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 58,980,473 input tokens (58,259,336 cached) and 224,596 output tokens, totaling 59,205,069 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 
@@ -37,4 +37,4 @@ pnpm build
 pnpm preview
 ```
 
-Tests cover routes, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.
+Tests cover gait and paw placement, coordinated interaction between all 32 human and breed pairings, catch and retrieval, routes, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.

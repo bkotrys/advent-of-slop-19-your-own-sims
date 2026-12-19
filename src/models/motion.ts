@@ -6,11 +6,17 @@ import type { Body, Leg } from './body.ts';
 import { gait, footfall, placeLeg, type Gait } from './gait.ts';
 import { clamp01, smooth, lerp, tau } from './rig.ts';
 
-export type Attention = { x: number; y: number; z: number };
+export type Spot3 = { x: number; y: number; z: number };
+export type Attention = Spot3 & {
+  touch?: Spot3;
+  palm?: Spot3;
+  ballTime?: number;
+  portrait?: boolean;
+};
 const { sin, cos } = Math;
 const blend = (from: number, to: number, dt: number, rate: number) =>
   lerp(from, to, 1 - Math.exp(-dt * rate));
-const numberOf = (a: Actor) => a.trick ?? (a.skill >= 9 ? 3 : a.skill >= 5 ? 2 : a.skill >= 2 ? 1 : 0);
+export const numberOf = (a: Actor) => a.trick ?? (a.skill >= 9 ? 3 : a.skill >= 5 ? 2 : a.skill >= 2 ? 1 : 0);
 export const mood = (a: Actor, midJump = false) => {
   const p = a.pose,
     active = p === 'train';
@@ -157,7 +163,7 @@ export function stance(body: Body, legs: Leg[], d: DogPlan, r: Rhythm) {
   const crouch = clamp01(m.bow + pounce);
   const air = smooth(0.04, 1.05, r.height);
   const wiggle = sin(beat) * motion;
-  const fGesture = m.give * 0.036 + m.pet * 0.038;
+  const fGesture = -m.give * 0.036 + m.pet * 0.038;
   const bowWave = crouch * (0.923 + 0.057 * cos(t * 5));
   let front = h - (0.008 + 0.003 * m.weak) * awake + pulse * (0.005 - m.rest * 0.001);
   let rear = h - 0.004 + pulse * 0.004;
@@ -224,15 +230,15 @@ export function stance(body: Body, legs: Leg[], d: DogPlan, r: Rhythm) {
     let toe = fall.arc * (fore ? 0.561 : 0.276) * stride;
     let spread = 0.023 + 0.031 * motion;
     if (fore) {
-      const paw = s < 0 ? m.give : 0;
+      const paw = s > 0 ? m.give : 0;
       const digging = m.dig * scratch * s;
       const scoop = (0.5 + 0.5 * sin(t * 17.73 + r.offset + s * 1.57)) * m.dig;
       z +=
-        h * (0.126 * low + 0.105 * m.sit + 0.556 * m.rest + 0.528 * bowWave + 0.515 * paw + 0.243 * digging);
-      lift += h * (0.61 * paw + 0.17 * scoop);
+        h * (0.126 * low + 0.105 * m.sit + 0.556 * m.rest + 0.528 * bowWave + 0.698 * paw + 0.243 * digging);
+      lift += h * (0.714 * paw + 0.17 * scoop);
       rollFoot += 0.62 * scoop - 0.444 * paw - 0.756 * (m.rest + bowWave);
       toe += -0.587 * paw + 0.62 * scoop;
-      spread += 0.183 * paw + 0.099 * m.rest + 0.094 * bowWave + 0.076 * m.dig;
+      spread += 0.129 * paw + 0.099 * m.rest + 0.094 * bowWave + 0.076 * m.dig;
     } else {
       z += h * (0.349 * m.sit + 0.277 * m.rest - 0.102 * bowWave);
       rollFoot += 0.524 * m.sit + 0.333 * m.rest;

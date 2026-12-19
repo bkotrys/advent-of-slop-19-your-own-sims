@@ -95,7 +95,7 @@ export function facePose(
     'YXZ',
   );
   const blinked = clamp01(
-    blink(t, offset) +
+    (target?.portrait ? 0 : blink(t, offset)) +
       m.rest +
       m.pet * smooth(-0.25, 0.515, sin(t * 4.316 + offset)) +
       0.521 * Math.abs(shake),
@@ -123,7 +123,8 @@ export function facePose(
     0.12 + joy * 0.871 + talking - 0.533 * m.weak - 0.363 * m.blue - low - m.rest - m.snack,
   );
   face.jaw.rotation.x = -0.128 + 0.342 * open + 0.041 * open * pant + chew + 0.291 * talking;
-  const tongue = smooth(0.278, 0.782, open) * (1 - 0.88 * m.bark);
+  if (a.carrying) face.jaw.rotation.x = 0.311;
+  const tongue = a.carrying ? 0 : smooth(0.278, 0.782, open) * (1 - 0.88 * m.bark);
   face.tongue.scale.setScalar(Math.max(0.001, tongue));
   face.tongue.rotation.x = 0.037 * open * pant;
   face.tongue.rotation.z = 0.057 * sin(t * 6.28 + offset);

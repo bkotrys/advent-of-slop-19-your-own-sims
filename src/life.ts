@@ -1,3 +1,4 @@
+import { type Flight, landing, planThrow, pickupAt, release } from './fetch.ts';
 import {
   Navigation,
   footprint,
@@ -17,6 +18,7 @@ import {
   type Phrase,
 } from './town.ts';
 
+import { frames } from './anatomy.ts';
 import { trail, gifts } from './trail.ts';
 export const actions = {
   hunt: say('Szukaj', 'Search'),
@@ -113,6 +115,7 @@ export type Actor = Point &
     stride: number;
     pose: Act;
     trick?: number;
+    carrying?: boolean;
     bestShow?: number;
     wait: number;
     auto: number;
@@ -133,6 +136,7 @@ type Task = {
   time: number;
   duration: number;
   ball?: Point;
+  flight?: Flight;
   who: number;
   partner: number;
   started: boolean;
@@ -402,6 +406,16 @@ const durations: Partial<Record<Act, number>> = {
   fetch: 2.8,
 };
 const paired: Act[] = ['pet', 'fetch', 'train', 'treat'];
+export function partnerDistance(a: Actor, act: Act) {
+  const frame = frames[a.portrait];
+  if (!frame || act === 'play') return 1.36;
+  const scale = size(a) * frame.scale;
+  const nose = (frame.span * 0.5 + frame.reach + (stage(a) === 0 ? 1.041 : 0.924) * frame.snout) * scale;
+  if (act === 'treat') return nose + 0.759;
+  if (act === 'pet') return nose + 0.397;
+  if (act === 'train') return nose + (frame.stand < 0.53 ? 0.324 : 0.464);
+  return nose + 0.753;
+}
 export type Round = {
   kind: 'race' | 'track' | 'show';
   hits: number;
@@ -562,6 +576,7 @@ export class Life {
   }
   stop(a: Actor) {
     delete a.trick;
+    delete a.carrying;
     a.routine = null;
     a.path = [];
     a.move = 0;
@@ -715,8 +730,12 @@ export class Life {
     if (pair || act === 'play') {
       const partner = pair ? this.human : s.family[other]!;
       to = pt(this.active.x, this.active.z);
+      const reach = partnerDistance(a, act);
       for (let i = 0; i < 16; i++) {
-        const spot = pt(to.x - 1.36 * Math.cos((i * Math.PI) / 8), to.z + 1.36 * Math.sin((i * Math.PI) / 8));
+        const spot = pt(
+          to.x - reach * Math.cos((i * Math.PI) / 8),
+          to.z + reach * Math.sin((i * Math.PI) / 8),
+        );
         if (this.nav.walkable(spot) && this.nav.line(to, spot)) {
           this.go(partner, spot);
           break;
@@ -810,31 +829,60 @@ export class Life {
     const j = this.s.task;
     return j?.act === 'fetch' && j.started && !this.pathBall;
   }
+  aim(target?: Point) {
+    const a = this.s.family[this.s.task?.who ?? this.s.buddy]!;
+    return landing(this.nav, a, this.human, a.yaw, target);
+  }
   throwBall(target?: Point) {
     if (!this.aiming) return;
     const j = this.s.task!,
       a = this.s.family[j.who]!,
       h = this.human;
-    let dest = pt(a.x, a.z);
-    // Try the player's line first, then the longest clear automatic throw.
-    const angle = target ? Math.atan2(target.x - a.x, target.z - a.z) : a.yaw + Math.PI;
-    const desired = target ? clamp(distance(a, target), 1.2, 9) : 5;
-    for (let i = 0; i < 14; i++) {
-      for (let len = desired; len > distance(dest, a) + 0.001; len -= 0.4) {
-        const q = pt(a.x + len * Math.sin(angle + i * 0.81), a.z + len * Math.cos(angle + i * 0.81));
-        if (this.nav.walkable(q) && this.nav.line(a, q) && distance(q, h) > 1.1) {
-          dest = q;
-          break;
-        }
-      }
-      if (distance(a, dest) >= (target ? 1.15 : 4.9)) break;
-    }
+    const dest = this.aim(target);
     h.yaw = Math.atan2(dest.x - h.x, dest.z - h.z);
+    const flight = planThrow(a, h, a.portrait, size(a), dest);
     this.pathBall = j.ball = dest;
     j.time = 0;
-    j.duration = Math.max(2.7, (distance(dest, a) * 2) / this.speedOf(a) + 0.98);
-    a.path = [dest, pt(a.x, a.z)];
+    j.flight = flight;
+    j.duration = Math.max(2.07, (2 * distance(flight.runner, a)) / this.speedOf(a) + 1.08);
+    a.path = [flight.runner, flight.landing];
     this.emit(say('Aport!', 'Fetch!'), 'jump', j.who, 'ball');
+  }
+  private retrieve(a: Actor, j: Task, dt: number) {
+    const flight = j.flight;
+    if (!flight) {
+      this.advance(a, dt);
+      return;
+    }
+    const now = j.time;
+    const dest = flight.target;
+    if (now < release) {
+      a.move = 0;
+      return;
+    }
+    if (flight.settled === undefined) {
+      this.advance(a, dt);
+      if (a.path.length === 1) {
+        a.yaw = Math.atan2(dest.x - a.x, dest.z - a.z);
+        a.move = 0;
+        flight.settled = now;
+        a.pose = 'sniff';
+      }
+      return;
+    }
+    const collect = pickupAt(flight);
+    if (now < collect) return;
+    if (!a.carrying) {
+      a.carrying = true;
+      a.pose = 'fetch';
+      j.duration = collect + 0.163 + distance(a, flight.landing) / this.speedOf(a) + 0.572;
+    }
+    if (now < collect + 0.163) return;
+    this.advance(a, dt);
+    if (!a.path.length) {
+      a.yaw = Math.atan2(this.human.x - a.x, this.human.z - a.z);
+      a.move = 0;
+    }
   }
   get raceWindow() {
     return (
@@ -1437,7 +1485,8 @@ export class Life {
         a.jealous = Math.max(0, a.jealous - 1);
       }
       if (j && (j.who === i || j.partner === i)) {
-        if (!j.started || j.act === 'fetch') this.advance(a, dt);
+        if (!j.started) this.advance(a, dt);
+        else if (j.act === 'fetch' && i === j.who) this.retrieve(a, j, dt);
         continue;
       }
       if (i === s.active && steering) {
