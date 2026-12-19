@@ -1,0 +1,372 @@
+.craftScreen {
+  color: var(--pine);
+}
+.craftHead,
+.patchTray,
+.toolStrip,
+.craftHead b,
+.identify,
+.seedTray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.craftHead,
+.patchTray {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 96vw;
+  width: max-content;
+}
+.craftHead {
+  top: max(env(safe-area-inset-top), 39px);
+  padding: 4px 17px 4px 6px;
+  font: 800 21px/1.1 var(--display);
+  border-radius: 29px;
+  gap: 19px;
+}
+.craftHead .circle {
+  width: 36px;
+  height: 36px;
+}
+.craftHead .money {
+  font-size: 17px;
+}
+.craftHead b svg {
+  color: #dc7545;
+}
+.patchTray {
+  bottom: var(--safe);
+  flex-direction: column;
+  gap: 11px;
+  width: min(96vw, 635px);
+}
+.bedNote {
+  background: #123d32ec;
+  color: #fffbdf;
+  border-radius: 20px;
+  padding: 7px 15px;
+  box-shadow: 0 3px 6px #4124072c;
+  font-size: 15px;
+  line-height: 1.14;
+  font-weight: 900;
+  text-align: center;
+}
+.toolStrip {
+  width: 100%;
+  gap: 11px;
+}
+.toolStrip .primary,
+.toolStrip .secondary {
+  font-size: 16px;
+  min-height: 44px;
+}
+.toolStrip .primary {
+  padding: 9px 16px;
+}
+.identify {
+  padding: 3px 12px 3px 6px;
+  min-height: 44px;
+  gap: 4px;
+  font: 800 16px/1 var(--display);
+  text-align: left;
+}
+.identify svg {
+  width: 32px;
+  height: 32px;
+}
+#seedGrowth {
+  display: block;
+  color: #736037;
+  font:
+    800 12px/1 Nunito,
+    system-ui;
+  margin-top: 3px;
+}
+.seedTray {
+  border-radius: 24px;
+  padding: 8px 11px;
+  gap: 9px;
+}
+.seedBag {
+  background: #f7ecd0;
+  border: 1px solid #e8cc92;
+  box-shadow: 0 2px 0 #d9b677;
+  border-radius: 15px;
+  width: 84px;
+  gap: 0;
+  flex-direction: column;
+  padding: 3px 0 5px;
+  position: relative;
+  color: #704822;
+}
+.seedBag b {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  border-radius: 13px;
+  min-width: 19px;
+  height: 19px;
+  padding: 3px;
+  color: #8d724c;
+  background: #fffbed;
+  font:
+    900 12px/1.1 'Nunito Variable',
+    system-ui;
+}
+.seedBag b.packed {
+  background: #21604a;
+  color: white;
+}
+.seedBag .seedIcon {
+  width: 43px;
+  height: 43px;
+  stroke-width: 1;
+}
+.seedBag small {
+  font-size: 13px;
+  letter-spacing: -0.25px;
+  font-weight: 900;
+}
+.seedBag[aria-pressed='true'] {
+  background: #ffde75;
+  border-color: #ffc947;
+  box-shadow:
+    0 2px 0 #a65c29,
+    inset 0 0 0 2px #fff3ae;
+}
+.seedBag[aria-pressed='true'] small {
+  color: #5d3309;
+}
+.seedBag:hover {
+  filter: brightness(1.05);
+  scale: 1.047;
+}
+.bedKey {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  background: #fff6db;
+  color: #7a4f26;
+  border-radius: 50%;
+  border: 2px solid #fffdf0;
+  box-shadow:
+    0 3px 0 #5734179c,
+    0 6px 12px #442e1e6e;
+  font-size: 16px;
+}
+.bedKey.pick {
+  background: #27744e;
+  color: #fff4c4;
+}
+.bedKey.sniff {
+  background: #b6602c;
+  color: #fff6cc;
+}
+.bedKey.water {
+  background: #368bc6;
+  color: #fff;
+}
+.bedKey i {
+  background: #472c1c;
+  color: white;
+  position: absolute;
+  left: -9px;
+  bottom: -4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font: 800 13px/1.49 var(--display);
+}
+.bedKey[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 4px #ffbc25,
+    0 4px 0 3px #8f4c20;
+}
+.bedKey:hover {
+  filter: brightness(1.14);
+}
+@media (max-width: 650px) {
+  .patchTray {
+    gap: 9px;
+  }
+  .seedTray {
+    gap: 5px;
+    width: 100%;
+    padding: 7px 6px 9px;
+    border-radius: 19px;
+  }
+  .seedBag {
+    width: 100%;
+    height: 62px;
+    padding: 1px;
+    border-radius: 12px;
+  }
+  .seedBag .seedIcon {
+    width: min(10vw, 40px);
+    height: min(10vw, 40px);
+  }
+  .seedBag small {
+    font-size: min(2.42vw, 13px);
+  }
+  .seedBag b {
+    right: 1px;
+    top: 1px;
+    height: 17px;
+    min-width: 17px;
+    font-size: 10px;
+  }
+  .craftHead {
+    font-size: 17px;
+    gap: 12px;
+  }
+  .bedNote {
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+  .bedKey {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+  .bedKey i {
+    font-size: 11px;
+    width: 17px;
+    height: 17px;
+  }
+  .toolStrip {
+    gap: 6px;
+  }
+  .toolStrip .primary,
+  .toolStrip .secondary {
+    font-size: 14px;
+    min-height: 41px;
+    padding: 5px 10px;
+    line-height: 1.1;
+  }
+  .makeBouquet span {
+    display: none;
+  }
+  .identify {
+    padding: 3px 9px;
+    min-height: 41px;
+    font-size: 14px;
+    gap: 1px;
+  }
+  .identify svg {
+    width: 24px;
+    height: 24px;
+  }
+  #seedGrowth {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .identify svg {
+    display: none;
+  }
+  .toolStrip .primary,
+  .toolStrip .secondary {
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .craftHead {
+    font-size: 16px;
+    top: 32px;
+    padding: 3px 11px 3px 4px;
+    gap: 10px;
+  }
+  .craftHead .circle {
+    width: 30px;
+    height: 30px;
+  }
+  .craftHead .money {
+    font-size: 15px;
+  }
+  .patchTray {
+    width: 100%;
+    max-width: 100%;
+    bottom: 8px;
+    gap: 6px;
+  }
+  .bedNote {
+    font-size: 12px;
+    padding: 5px 11px;
+  }
+  .toolStrip {
+    gap: 7px;
+  }
+  .toolStrip .primary,
+  .toolStrip .secondary {
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 14px;
+  }
+  .identify {
+    min-height: 34px;
+    font-size: 14px;
+    padding-block: 0;
+  }
+  .identify svg {
+    width: 25px;
+    height: 25px;
+  }
+  #seedGrowth {
+    font-size: 10px;
+    margin-top: 0;
+  }
+  .seedTray {
+    position: fixed;
+    right: 9px;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 56px);
+    width: auto;
+    gap: 5px;
+    padding: 5px 5px 8px;
+    border-radius: 16px;
+  }
+  .seedBag {
+    width: 56px;
+    height: 54px;
+    border-radius: 12px;
+  }
+  .seedBag .seedIcon {
+    width: 34px;
+    height: 34px;
+  }
+  .seedBag small {
+    font-size: 10px;
+  }
+  .bedKey {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+  .bedKey i {
+    font-size: 10px;
+    height: 15px;
+    width: 15px;
+  }
+  .seedBag b {
+    font-size: 10px;
+    height: 16px;
+    min-width: 16px;
+  }
+  .makeBouquet {
+    position: fixed;
+    left: 10px;
+    bottom: 2px;
+  }
+  .makeBouquet span {
+    display: none;
+  }
+  .toolStrip {
+    padding-right: 44px;
+  }
+}

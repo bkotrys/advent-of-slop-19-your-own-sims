@@ -1,5 +1,6 @@
 import { T, part, bar, group, type Group } from '../sculpt.ts';
 import { type Life } from '../life.ts';
+import { ripe, watered, nextBed, soil } from '../hobbies/garden.ts';
 import { clamp, pt } from '../town.ts';
 import type { Character } from '../cast.ts';
 import { Sprigs } from './sprigs.ts';
@@ -28,7 +29,7 @@ function foliage(v: Sprigs, k: number) {
     );
   }
 }
-function crop(k: number) {
+export function crop(k: number) {
   const v = new Sprigs();
   foliage(v, k);
   if (k === 1 || k === 4) {
@@ -154,7 +155,7 @@ function crop(k: number) {
   }
   return v.mesh(true);
 }
-function can() {
+export function can() {
   const m = group();
   part(m, 'cup', emerald, 0, 0, 0, 0.514, 0.473, 0.497);
   part(m, 'cylinder', 0x316d63, 0, -0.214, 0, 0.387, 0.058, 0.381);
@@ -167,9 +168,42 @@ function can() {
   part(m, 'cylinder', 0x34716c, 0, 0.354, 0.893, 0.223, 0.022, 0.217, 0.992);
   return m;
 }
+let stock: T.Mesh[] | undefined;
+export function seedModels() {
+  const types = (stock ??= Array.from({ length: 6 }, (_, i) => crop(i)));
+  return types.map((t) => {
+    const plant = t.clone();
+    plant.customDepthMaterial = t.customDepthMaterial;
+    plant.userData.shared = true;
+    return plant;
+  });
+}
+export function grow(seedling: T.Mesh[], life: Life) {
+  const s = life.s,
+    p = s.patch!;
+  const types = stock!;
+  seedling.forEach((v, i) => {
+    const bed = p.beds[i];
+    v.visible = !!bed;
+    if (!bed) return;
+    v.geometry = types[bed.crop]!.geometry;
+    const act = p.work?.slot === i ? p.work : undefined;
+    const moist = watered(bed, s.minutes) !== undefined;
+    const ratio = ripe(bed, s.minutes);
+    const effort = act ? act.time / act.length : 1;
+    const curve = act?.tool === 'water' ? clamp((effort - 0.17) * 1.31, 0, 1) : 1;
+    const young = moist ? 0.153 + 0.249 * curve : act?.tool === 'seed' ? 0.153 * Math.sqrt(effort) : 0.153;
+    const rise = young + (1 - young) * (1 - (1 - ratio) ** 1.831);
+    const h = bed.crop === 2 && i >= 3 ? 0.662 : 1;
+    const spread = 0.367 + 0.636 * Math.sqrt(rise);
+    v.scale.set(spread, h * rise, spread);
+    v.rotation.y = 0.18 * Math.sin(i * 3.43);
+  });
+}
 export class Planting {
   private root = group();
-  private seedling = Array.from({ length: 6 }, (_, i) => crop(i));
+  private seedling = seedModels();
+  private arrangement = seedModels().slice(0, 3);
   private can = can();
   private drops = group();
   constructor(scene: T.Scene) {
@@ -179,22 +213,41 @@ export class Planting {
       this.root.add(p);
       p.position.set(q.x, 0.421, q.z);
     }
+    for (const v of this.arrangement) {
+      scene.add(v);
+      v.visible = false;
+    }
     for (let i = 0; i < 32; i++)
       part(this.drops, 'ball', i % 3 ? 0x99ecff : 0xffffff, 0, 0, 0, 0.031, 0.083, 0.029);
   }
   at(k: number) {
-    return pt(6 + ((k % 3) - 1) * 1.063, 6.901 + (k < 3 ? -0.371 : 0.371));
+    const base = soil(k);
+    return pt(6 + base.x, 6.901 + base.z);
   }
   draw(items: Group[], sight: Sight, life: Life, human: Character | undefined, t: number) {
     const s = life.s,
       j = s.task;
     this.root.visible = sight.covers(6, 1.007, 6.9, 2.214);
     const count = s.count.garden ?? 0;
-    const slot = count % 6;
+    const slot = nextBed(s);
     const watering = j?.started && j.act === 'garden';
     const progress = watering ? j.time / j.duration : 0;
-    if (this.root.visible) {
+    const bouquet = s.patch?.bouquet;
+    this.arrangement.forEach((v, i) => {
+      v.visible = !!bouquet && sight.covers(-3.17, 1.077, -1.088, 0.697);
+      if (!v.visible) return;
+      const kind = bouquet![i]!;
+      v.geometry = stock![kind]!.geometry;
+      v.position.set(-3.181 + (i - 1) * 0.063, 0.803, -1.093 + (i % 2 ? 0.011 : -0.027));
+      v.scale.set(0.422, kind === 2 ? 0.621 : 1.034, 0.414);
+      v.rotation.z = (1 - i) * 0.343;
+    });
+    if (this.root.visible && s.patch) grow(this.seedling, life);
+    else if (this.root.visible) {
       this.seedling.forEach((v, i) => {
+        v.geometry = stock![i]!.geometry;
+        v.visible = true;
+        v.rotation.y = 0;
         const offset = (slot - i + 5) % 6;
         const then = s.planted?.at(-1 - offset);
         const age = then === undefined ? 1 : clamp((s.minutes - then) / 17, 0, 1);

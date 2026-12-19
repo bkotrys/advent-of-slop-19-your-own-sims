@@ -13,6 +13,7 @@ import {
   type Act,
   tricks,
 } from './life.ts';
+import { homeUi, homeProject, homeKey } from './hobbies/hud.ts';
 import { walkKey } from './visit-hud.ts';
 import { requests } from './wishes.ts';
 import { entrance, roomPad, roomProject } from './rooms/hud.ts';
@@ -87,6 +88,10 @@ function move(el: HTMLElement, v: { x: number; y: number }) {
 export function project(g: Life, view: View, placement?: Decor) {
   if (g.s.room) {
     roomProject(g, view);
+    return;
+  }
+  if (g.s.hobby) {
+    homeProject(g, view);
     return;
   }
   if (g.s.outing) hikeMarkers(g, view);
@@ -295,6 +300,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
   }
   if (!text && h >= 9 && !task && !a.path.length && s.travel === -1 && !g.round) text = startKey(g);
   if (!text && !task && !a.path.length && s.travel === -1 && !g.round) text = entrance(h);
+  if (!text && h === 4 && !task && !a.path.length && s.travel === -1 && !g.round) text = homeKey(g);
   set($('scent'), text);
   const activity = task
     ? tr(actions[task.act]) +
@@ -317,6 +323,10 @@ export function hud(g: Life, speed: number, paused: boolean) {
 export function gamepad(g: Life) {
   const r = g.round,
     el = $('minigame');
+  if (g.s.hobby) {
+    homeUi(g, el);
+    return;
+  }
   if (g.s.room) {
     roomPad(g, el);
     return;

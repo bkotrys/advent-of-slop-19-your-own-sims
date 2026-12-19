@@ -171,7 +171,13 @@ export function placePanel(g: Life) {
           l('Urządź dom', 'Decorate'),
           l('Meble, kolory i ogród', 'Furniture, colors and garden'),
         ) +
-        act('garden', l('Zaopiekuj się grządkami', 'Tend the garden'), cash(16)) +
+        row(
+          'hobby:garden',
+          'flower',
+          l('Nasz ogródek', 'Our garden'),
+          l('Siej, zbieraj i układaj bukiety.', 'Sow seeds, harvest and arrange bouquets.'),
+        ) +
+        act('garden', l('Szybkie podlewanie', 'Quick watering'), cash(16)) +
         (s.delivery < 0
           ? act('delivery', l('Odbierz zlecenie ze skrzynki', 'Check the mailbox for a job'), cash(58))
           : row(

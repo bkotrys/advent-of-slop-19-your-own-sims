@@ -1,4 +1,5 @@
 import './style.css';
+import { atHome, craft, hobbyKey, touchHobby } from './hobbies/play.ts';
 import { invite as inviteNeighbor, endWalk, bringAlong } from './visits.ts';
 import { visitPanel } from './visit-hud.ts';
 import { FamilyBook, homes, type FamilySlot, type SaveStatus } from './families.ts';
@@ -349,7 +350,7 @@ function handleNews(g: Life) {
   const last = list.at(-1)!;
   const source = g.s.family[last.who];
   audio.play(last.sound, source?.portrait, source?.age);
-  if (page === 'survey' || g.s.outing?.kind === 'event') return;
+  if (page === 'survey' || g.s.outing?.kind === 'event' || g.s.hobby) return;
   if (g.s.room && (g.s.room.working || g.s.room.report || g.s.room.last || g.s.room.welcome > 2.65) && !page)
     return;
   if (page) {
@@ -908,6 +909,20 @@ function command(key: string) {
       if (s.room?.report) standDown(g);
       show('place');
       break;
+    case 'hobby':
+      if (atHome(g, value ?? '')) {
+        close();
+        view?.follow();
+        keys.clear();
+        $('notice').hidden = true;
+        save();
+      }
+      break;
+    case 'craft': {
+      const [action, index] = value!.split('/');
+      if (craft(g, action!, index === undefined ? -1 : Number(index))) save();
+      break;
+    }
     case 'outing':
       close();
       if (beginOuting(g, value ?? '')) {
@@ -1198,7 +1213,7 @@ function clickWorld(x: number, y: number) {
     else if (type === 'kennel' && g.s.family.length < 5) command('newdog');
     else if (type === 'ball') action('fetch');
     else if (type === 'tub') action('wash');
-    else if (type === 'garden') action('garden');
+    else if (type === 'garden') command('hobby:garden');
     else if (type === 'shelf') show('journal');
     else if (type === 'desk' || type === 'table') show('decor');
     else if (type === 'bowl' || type === 'kitchen') {
@@ -1259,10 +1274,15 @@ document.addEventListener('pointermove', (e) => {
 });
 let dragged = false;
 canvas.onpointerdown = (e) => {
-  if (!game || (game.round && !game.dip && !game.s.outing) || page || e.button !== 0) return;
+  if (!game || (game.round && !game.dip && !game.s.outing && !game.s.hobby) || page || e.button !== 0) return;
   if (!pointers.size) dragged = false;
   pointers.set(e.pointerId, pt(e.clientX, e.clientY));
   canvas.setPointerCapture(e.pointerId);
+  if (game.s.hobby && view) {
+    dragged = true;
+    if (touchHobby(game, view.projectDown(e.clientX, e.clientY, 0.546))) save();
+    return;
+  }
   if (game.s.outing && view) {
     dragged = true;
     guideOuting(e);
@@ -1280,6 +1300,14 @@ canvas.onpointermove = (e) => {
   }
   const q = pointers.get(e.pointerId);
   if (!q || !view) return;
+  if (game?.s.hobby) {
+    const p = pt(e.clientX, e.clientY);
+    if (distance(q, p) > 3.8) {
+      touchHobby(game, view.projectDown(p.x, p.z, 0.546), view.projectDown(q.x, q.z, 0.546));
+      pointers.set(e.pointerId, p);
+    }
+    return;
+  }
   if (game?.s.outing) {
     const p = pt(e.clientX, e.clientY);
     if (distance(q, p) > 5.2) {
@@ -1425,6 +1453,15 @@ document.onkeydown = (e) => {
     }
     return;
   }
+  if (game.s.hobby) {
+    const action = hobbyKey(game, key);
+    if (key === 'escape') command('cancel');
+    else if (action) {
+      e.preventDefault();
+      command('craft:' + action);
+    }
+    return;
+  }
   if (game.s.room) {
     const r = game.s.room,
       j = r.working;
@@ -1528,6 +1565,7 @@ document.onkeydown = (e) => {
     '-': 'zoom:-1',
     c: 'follow',
     j: 'journal:0',
+    ...(game.here === 4 ? { g: 'hobby:garden' } : {}),
     ...(game.s.wish?.ready ? { r: 'respond' } : {}),
   };
   if (bindings[key]) {

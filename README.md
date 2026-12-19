@@ -2,14 +2,15 @@
 
 [Zagraj / Play](https://bkotrys.github.io/advent-of-slop-19-your-own-sims/) · [Advent of AI Slop, dzień 19](https://advent-of-slop.quesma.com/day/19/)
 
-Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Wejdź do kawiarni, sklepu, lecznicy lub schroniska. Żółte przyciski obsłużysz też Enterem. Kliknij dymek nad psem lub użyj **R**, żeby spełnić jego życzenie. Z zakładki **Sąsiedzi** zaproś kogoś na spacer. Dwa wspólne zajęcia odblokują pamiątkowe zdjęcie. W menu **Moje rodziny** masz trzy domy. Otwórz ustawienia domu, żeby przywrócić poprzednią sesję. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
+Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Wejdź do kawiarni, sklepu, lecznicy lub schroniska. Żółte przyciski obsłużysz też Enterem. W domu otwórz ogródek klawiszem **G**. Zbieraj plony i układaj bukiety. Kliknij dymek nad psem lub użyj **R**, żeby spełnić jego życzenie. Z zakładki **Sąsiedzi** zaproś kogoś na spacer. Dwa wspólne zajęcia odblokują pamiątkowe zdjęcie. W menu **Moje rodziny** masz trzy domy. Otwórz ustawienia domu, żeby przywrócić poprzednią sesję. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
 
 Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and temperament for each dog, then pose the whole family together. Eight breeds live here, including a black Siberian husky, Hungarian vizsla, whippet and miniature schnauzer. Explore 25 places from the snowy peaks to the marina, take a balloon ride, adopt dogs, work, furnish a home, make friends and play the 12 chapters of the Golden Paw Trail. Dogs grow from puppies to seniors and stay in the family. The town stays open after the story ends.
 
 ## Controls
 
 - Click or tap the ground to move. WASD and the arrow keys also work. Enter activates the highlighted action, including scent hints, searches and balloon rides. Choose a portrait or use 1–5 to change characters.
-- Tap a dish to feed a dog, a bed or a bench to nap, or a bathtub to wash. The kitchen feeds the human. The shelf opens the journal. Water your garden to grow daisies, sunflowers, carrots, berries and pumpkins.
+- Tap a dish to feed a dog, a bed or a bench to nap, or a bathtub to wash. The kitchen feeds the human. The shelf opens the journal.
+- Tap the garden or press G at home. Choose seeds, then tap a plot to sow, water or harvest. Ask your dog for help to double the crop. Rain waters dry beds. Select a bed with 1–6, change seeds with Q/E and press Enter to work. Use B to make a bouquet from three flowers for the living room.
 - Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the illustrated atlas, J opens the journal and Space pauses.
 - Dogs may bring a ball or ask for a cuddle. Click the speech bubble or press R to grant a wish and earn trust. Enter works too when there is no yellow location action. Two dogs can start a game of tag by themselves, or pick their playmate under **More**. Older dogs prefer a quiet greeting.
 - In the journal, open **Neighbors** to invite someone for a walk. Tap their card under the clock to follow the two stops. Play tag with a guest dog, build friendships and earn a downloadable group portrait. Rescue dogs placed with a neighbor get their own walks, too.
@@ -38,7 +39,7 @@ A WebGL 2 browser runs the entire simulation. Use **My families** to switch betw
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 282,181,307 input tokens (278,697,326 cached) and 928,048 output tokens, totaling 283,109,355 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 290,639,956 input tokens (287,069,937 cached) and 954,357 output tokens, totaling 291,594,313 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

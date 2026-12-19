@@ -1,3 +1,5 @@
+import { type Patch, waterLocal, repairPatch } from './hobbies/garden.ts';
+import { type Hobby, hobbyRound, homeStep } from './hobbies/play.ts';
 import {
   type TripNote,
   bringAlong,
@@ -132,7 +134,7 @@ export const needNames: Record<Need, Phrase> = {
 export const ages = [say('Szczeniak', 'Puppy'), say('Dorosły pies', 'Adult dog'), say('Senior', 'Senior')];
 export type Memory = {
   day: number;
-  what: Act | 'visit' | 'outing' | 'adopt' | 'friend' | 'birthday' | 'trophy' | 'ill';
+  what: keyof typeof memoryNames;
   who: string;
 };
 export type Uniform = 'vet' | 'coach' | 'care' | 'barista' | 'store';
@@ -217,6 +219,8 @@ export type State = {
   awards: string[];
   furnishings: Decor[];
   planted?: number[];
+  patch?: Patch;
+  hobby?: Hobby;
   entry?: Entry;
   room?: Room;
   guests?: Guest[];
@@ -480,6 +484,8 @@ export function mood(a: Actor): [string, Phrase] {
 }
 export const memoryNames = {
   ...actions,
+  bouquet: say('Bukiet do salonu', 'Flowers for the house'),
+  harvest: say('Wspólne zbiory', 'Harvest time'),
   visit: say('Wspólny spacer', 'A walk together'),
   outing: say('Wyprawa z opiekunem', 'Out with my human'),
   adopt: say('Nowy dom', 'New home'),
@@ -529,7 +535,7 @@ export function partnerDistance(a: Actor, act: Act) {
   return nose + 0.753;
 }
 export type Round = {
-  kind: 'race' | 'track' | 'show' | 'swim' | 'outing';
+  kind: 'race' | 'track' | 'show' | 'swim' | 'outing' | 'home';
   hits: number;
   index: number;
   elapsed: number;
@@ -726,6 +732,7 @@ export class Life {
   cancel() {
     const s = this.s;
     delete s.entry;
+    delete s.hobby;
     if (s.meet) dismissPair(this);
     if (s.wish) clearWish(this);
     if (s.task?.romp) clearViewers(this);
@@ -1284,6 +1291,13 @@ export class Life {
     this.s.minutes += amount;
     if (previous !== day(this.s)) this.fullDay();
   }
+  dailyBonus(act: Act) {
+    const s = this.s;
+    if (act !== dailyTask(s) || s.daily) return 0;
+    s.daily = 1;
+    s.streak++;
+    return 40;
+  }
   private advanceStory(a: Actor, act: Act) {
     const chapter = this.story;
     if (
@@ -1545,6 +1559,7 @@ export class Life {
         this.addTime(40);
         break;
       case 'garden':
+        waterLocal(s);
         (s.planted ??= []).push(s.minutes);
         if (s.planted.length > 6) s.planted.splice(0, s.planted.length - 6);
         coins = 16;
@@ -1604,11 +1619,10 @@ export class Life {
       this.mark('wish');
       msg = say(`${a.name} · Spełnione życzenie! ♥`, `${a.name} · Wish granted! ♥`);
     }
-    if (act === dailyTask(s) && !s.daily) {
-      coins += 40;
-      s.daily = 1;
+    const bonus = this.dailyBonus(act);
+    if (bonus) {
+      coins += bonus;
       symbol = 'cup';
-      s.streak++;
     }
     for (const f of s.family) {
       for (const k of needs) f[k] = clamp(f[k]);
@@ -1847,6 +1861,10 @@ export class Life {
       stepRoom(this, dt, steering);
       return;
     }
+    if (r?.kind === 'home' && s.hobby) {
+      homeStep(this, dt);
+      return;
+    }
     if (r?.kind === 'outing' && s.outing) {
       outingStep(this, dt, steering);
       if (!s.outing) this.addTime(11);
@@ -2060,6 +2078,18 @@ export function restore(raw: string | null): Life | null {
         delete s.room;
       else syncPack(game);
     }
+    repairPatch(s);
+    if (
+      s.hobby === 'garden' &&
+      s.patch &&
+      !game.round &&
+      !s.room &&
+      !s.task &&
+      s.travel < 0 &&
+      game.here === 4
+    )
+      game.round = hobbyRound();
+    else delete s.hobby;
     if (s.task?.ball) game.pathBall = s.task.ball;
     return game;
   } catch {

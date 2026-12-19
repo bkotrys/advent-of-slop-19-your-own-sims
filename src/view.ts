@@ -1,5 +1,6 @@
 import { saveFrame } from './album.ts';
 import type { Anchor } from './models/rig.ts';
+import { HomeStage } from './hobbies/stage.ts';
 import { RoomStage } from './rooms/stage.ts';
 import { Planting } from './world/planting.ts';
 import { settling } from './rest.ts';
@@ -131,6 +132,7 @@ export class View {
   private scentMarks = group();
   private sparkles = group();
   private visiting?: RoomStage;
+  private craft?: HomeStage;
   roomMark(a: Actor, mark: Anchor) {
     const p = this.visiting?.mark(a, mark);
     return p ? this.screen(p, p.y) : undefined;
@@ -241,6 +243,8 @@ export class View {
     this.renderer.setSize(innerWidth, innerHeight, false);
   }
   reset() {
+    this.craft?.dispose();
+    this.craft = undefined;
     this.field.dispose();
     this.visiting?.dispose();
     this.visiting = undefined;
@@ -541,6 +545,17 @@ export class View {
       this.visiting.dispose();
       this.visiting = undefined;
       this.initialized = false;
+    }
+    if (this.craft && s.hobby !== this.craft.mode) {
+      this.craft.dispose();
+      this.craft = undefined;
+      this.initialized = false;
+    }
+    if (s.hobby && !this.photo) {
+      this.craft ??= new HomeStage(life);
+      this.scriptYaw = 0;
+      this.craft.draw(life, t, this.renderer, this.cam);
+      return;
     }
     if (s.room && !this.photo) {
       this.visiting ??= new RoomStage(s.room);
