@@ -161,7 +161,7 @@ export const places = [
   },
   {
     name: say('Marina', 'Marina'),
-    desc: say('Odszukaj koła ratunkowe w marinie', 'Find life rings near the boats'),
+    desc: say('Stań na starcie regat z psem', 'Race around the bay with your dog'),
     icon: 'boat',
     p: pt(-61, 67),
     color: '#336e93',
@@ -175,7 +175,7 @@ export const places = [
   },
   {
     name: say('Plaża', 'Beach'),
-    desc: say('Szukaj muszelek na piasku', 'Find shells on the sand'),
+    desc: say('Piaskowe zamki i zakopane muszelki', 'Sandcastles and buried shells'),
     icon: 'shell',
     p: pt(0, 67),
     color: '#cb7629',
@@ -189,7 +189,7 @@ export const places = [
   },
   {
     name: say('Zatoka', 'Cove'),
-    desc: say('Odszukaj perły nad wodą', 'Recover pearls along the shore'),
+    desc: say('Pomóż żółwikom dotrzeć do wody', 'Help baby turtles reach the water'),
     icon: 'turtle',
     p: pt(61, 67),
     color: '#188c87',

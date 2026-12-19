@@ -13,6 +13,9 @@ import { type Stargaze, constellation } from './stargaze.ts';
 import { starlight } from './skylens.ts';
 import { type Flutter, blossoms, flowerTalk, missing, progress, wingScore } from './flutter.ts';
 import { type Relic, cell } from './relic.ts';
+import { type Regatta, gates, checkpoint, coursePos } from './regatta.ts';
+import { type Sand, names as molds, filled, sandStars } from './sand.ts';
+import { type Hatch, baby, litter, turtleNames, shadowLane, flightCount, warningTime } from './hatch.ts';
 import type { Herd } from './herding.ts';
 import './field.css';
 
@@ -48,7 +51,7 @@ export function eventScore(e: Event) {
  <p>${esc(tr(v.detail))}</p>
  <strong>${v.personal ? l('Nowy rekord!', 'Personal best!') + ' · ' : ''}${v.score} ${l('pkt', 'pts')}</strong>
  ${v.paid ? cash(v.paid) : ''}
-   ${['flutter', 'relic'].includes(e.game.kind) ? button('album', icon('camera') + l('Obejrzyj zdjęcia', 'View photos'), 'secondary albumPrize') : ''}
+   ${['flutter', 'relic', 'sand', 'hatch'].includes(e.game.kind) ? button('album', icon('camera') + l('Obejrzyj zdjęcia', 'View photos'), 'secondary albumPrize') : ''}
  <div>${button('cancel', l('Wróć', 'Back'), 'secondary')}${enterButton('again', icon('retry') + l('Jeszcze raz', 'Play again'), 'primary')}</div>
  </section>`;
 }
@@ -576,6 +579,167 @@ function relicBoard(e: Event, m: Relic): Display {
     },
   };
 }
+function regattaBoard(e: Event, m: Regatta): Display {
+  const start = m.step === 'ready',
+    riding = m.step === 'ride';
+  return {
+    key: [m.step, m.pilot, m.passed, m.cool > 0].join('/'),
+    html: () => {
+      const head = headline(
+        e,
+        m.passed - m.bumps + ' / ' + gates,
+        start ? undefined : l('Bramki', 'Gates'),
+        false,
+      );
+      if (!start && !riding) return head;
+      const hint = start
+        ? l(
+            'Przesuwaj palcem lub używaj strzałek. Płyń między bojami.',
+            'Drag or use the arrow keys to pass between the buoys.',
+          )
+        : m.pilot
+          ? l('Autopilot włączony. Steruj, żeby przejąć kurs.', 'Autopilot on. Steer to take over.')
+          : '';
+      const target = riding
+        ? `<div class="rudder"><div class="crossingLine">${timingBar('wheel', (checkpoint(m) + 8) / 16, 0.142)}<b id="leg"></b></div><strong id="knots"></strong></div>`
+        : '';
+      const boost =
+        m.cool > 0
+          ? button(
+              'field:speed',
+              icon('speed') + '<span id="boostWait"></span>',
+              'primary refill',
+              '',
+              'disabled',
+            )
+          : fieldButton(
+              'speed',
+              start ? 'play' : 'speed',
+              start ? l('Start', 'Start') : l('Przyspiesz', 'Boost'),
+              true,
+            );
+      const auto = button(
+        'field:pilot',
+        icon(m.pilot ? 'check' : 'compass') + l('Autopilot', 'Autopilot'),
+        'secondary' + (m.pilot ? ' enabled' : ''),
+        '',
+        `aria-pressed="${m.pilot}"`,
+      );
+      return head + target + instructions(hint, boost + auto, 'raceKeys');
+    },
+    tick: () => {
+      if (!riding) return;
+      const wheel = $('wheel');
+      if (wheel) {
+        wheel.style.left = ((m.lane + 8) * 100) / 16 + '%';
+        $('leg').style.width = 100 * coursePos(m) + '%';
+        txt('knots', Math.round(m.speed * 3.6) + ' km/h');
+      }
+      if (m.cool > 0) txt('boostWait', m.cool.toFixed(1) + ' s');
+    },
+  };
+}
+function sandBoard(e: Event, m: Sand): Display {
+  const n = filled(m),
+    done = n >= 5;
+  return {
+    key: [n, m.brush, m.marker, m.past.length, m.work.theme, m.step, sandStars(m)].join('/'),
+    html: () => {
+      if (m.step === 'photo') return headline(e, n + ' / 12', l('Zdjęcie do albumu', 'Album photo'), false);
+      const r = sandStars(m),
+        mark = done ? '★'.repeat(r) + '☆'.repeat(3 - r) : l('Cel 5', 'Goal 5');
+      const head = headline(e, n + ' / 12', l('Zamek', 'Castle') + ' · ' + mark, false);
+      const tools = [1, 2, 3, 4, 5, 0]
+        .map((k, i) =>
+          button(
+            'field:tool/' + k,
+            icon(['delete', 'castle', 'parcel', 'door', 'flag', 'shell'][k]!) +
+              `<small>${tr(molds[k]!)}</small>`,
+            'mold' + (k === m.brush ? ' chosen' : ''),
+            tr(molds[k]!) + ' (' + (i + 1) + ')',
+            `aria-pressed="${m.brush === k}"`,
+          ),
+        )
+        .join('');
+      const action = done
+        ? fieldButton('done', 'camera', l('Gotowe', 'Finish'), true)
+        : fieldButton('suggest', 'paw', l('Dobuduj', 'Add a piece'), true);
+      const prompt =
+        m.marker >= 0
+          ? l(
+              'Strzałki wybierają pole, spacja stawia element.',
+              'Pick a tile with the arrows and place with Space.',
+            )
+          : done
+            ? l('Zbuduj więcej lub zrób zdjęcie.', 'Add more pieces or take a photo.')
+            : l('Wybierz element i dotknij piasku.', 'Pick a piece and tap the sand.');
+      const dye = circle('field:dye', 'paint', l('Zmień barwy', 'Change colors'), 'shade' + m.work.theme);
+      const undo = button(
+        'field:undo',
+        icon('retry'),
+        'circle',
+        l('Cofnij', 'Undo'),
+        m.past.length ? '' : 'disabled',
+      );
+      const clone = m.hasPrevious && n === 0 ? button('field:copy', l('Wczytaj', 'Load'), 'secondary') : '';
+      return (
+        head +
+        `<div class="fieldKeys sandKeys"><p>${prompt}</p><div class="molds">${tools}</div><div class="sandOps">${undo}${dye}${action}${clone}</div></div>`
+      );
+    },
+  };
+}
+function hatchBoard(e: Event, m: Hatch): Display {
+  const first = m.step === 'clean' || m.step === 'collect',
+    watch = m.step === 'guard',
+    k = shadowLane(m);
+  return {
+    key: [m.step, m.goal, m.swept.join(''), m.wave, m.bark > 0].join('/'),
+    html: () => {
+      if (m.step === 'hatching') return headline(e, '3 / 3', l('Wykluwają się!', 'They’re hatching!'), false);
+      if (m.step === 'sea') return headline(e, '3 / 3', l('Wszystkie w wodzie!', 'All in the water!'), false);
+      const head = headline(
+        e,
+        first ? m.swept.filter(Boolean).length + ' / 3' : m.rescued + ' / ' + flightCount,
+        first ? l('Czysta plaża', 'Beach cleanup') : l('Odpędzone mewy', 'Gulls chased away'),
+        false,
+      );
+      if (m.step !== 'clean' && !watch) return head;
+      const targets = turtleNames
+        .map((name, i) => {
+          if (first && m.swept[i]) return '';
+          const help = first ? l('Posprzątaj', 'Clean up') : tr(name);
+          const cls = 'hatchTarget' + (!first && i === k ? ' danger' : '');
+          return button(
+            'field:protect/' + i,
+            '<b>' + (i + 1) + '</b>' + icon(first ? 'delete' : i === k ? 'wind' : 'turtle'),
+            cls,
+            help,
+            `id="guardLane${i}"`,
+          );
+        })
+        .join('');
+      const hint = first
+        ? l('Wskaż śmieci. Opiekun je zbierze.', 'Point out the litter for your human to pick up.')
+        : l(
+            'Dotknij pomarańczowego znaku lub naciśnij 1, 2 albo 3.',
+            'Tap the orange marker or press 1, 2 or 3.',
+          );
+      const field = fieldButton(
+        'protect',
+        first ? 'delete' : 'dog',
+        first ? l('Posprzątaj', 'Clean up') : l('Odgoń mewę', 'Chase away'),
+        true,
+      );
+      const countdown = watch ? '<div class="gullClock"><i id="gullSpan"></i></div>' : '';
+      return head + targets + instructions(hint, countdown + field, 'hatchKeys');
+    },
+    tick: () => {
+      const q = $('gullSpan');
+      if (q) q.style.width = 100 * Math.max(0, 1 - m.age / warningTime(m)) + '%';
+    },
+  };
+}
 function herdBoard(e: Event, h: Herd): Display {
   return {
     key: [h.tucked, h.lead, h.bark > 0].join(':'),
@@ -627,6 +791,12 @@ function panel(e: Event): Display {
       return flutterBoard(e, m);
     case 'relic':
       return relicBoard(e, m);
+    case 'regatta':
+      return regattaBoard(e, m);
+    case 'sand':
+      return sandBoard(e, m);
+    case 'hatch':
+      return hatchBoard(e, m);
     case 'herd':
       return herdBoard(e, m);
   }
@@ -674,6 +844,16 @@ export function locateTargets(e: Event, view: View) {
       }
       const pos = view.screen(q, 0.232);
       el.style.transform = `translate(${Math.round(pos.x)}px,${Math.round(pos.y)}px) translate(-50%,-50%)`;
+    }
+  }
+
+  if (m.kind === 'hatch' && (m.step === 'clean' || m.step === 'guard')) {
+    for (let i = 0; i < 3; i++) {
+      const el = $('guardLane' + i);
+      if (!el) continue;
+      const q = m.step === 'clean' ? litter[i]! : baby(m, i);
+      const pos = view.screen({ x: q.x, z: q.z + 0.811 }, 0.76);
+      el.style.transform = `translate(${Math.round(pos.x)}px,${Math.round(pos.y)}px) translate(-50%,-100%)`;
     }
   }
   if (m.kind === 'brook' && m.step === 'choose') {

@@ -542,3 +542,138 @@ test('A cornered gem can be freed by undo or Enter help without restarting the b
   assert.equal(m.floor.stone, 17);
   assert.equal(m.floor.dog, 31);
 });
+import { buoy, checkpoint, starboard } from '../src/activities/regatta.ts';
+test('The helmsman and touchscreen sail a full circle with 12 center hits at multiple frame rates', () => {
+  for (let trial = 0; trial < 24; trial++) {
+    let g = start(20, trial),
+      e = g.s.outing,
+      m = e.game;
+    const auto = trial % 2 === 0;
+    if (auto) eventKey(g, 'h');
+    assert.equal(m.angle, 0);
+    eventInput(g, 'speed');
+    let prev = -1,
+      reloaded = false;
+    const hz = [30, 45, 60, 120][trial % 4];
+    for (let n = 0; n < 42 * hz && !e.result; n++) {
+      if (!m.cool) eventKey(g, ' ');
+      if (prev !== m.passed && !auto) {
+        prev = m.passed;
+        pointAt(g, buoy(m.angle, checkpoint(m)), true);
+      }
+      if (m.passed === 6 && !reloaded) {
+        g = restore(JSON.stringify(g.s));
+        e = g.s.outing;
+        m = e.game;
+        reloaded = true;
+      }
+      g.step(1 / hz);
+      assert.ok(Math.abs(m.lane) < 5.531);
+      assert.ok(e.player.z > 73 && e.helper.z > 73);
+      assert.ok(Math.abs(distance(e.player, e.helper) - 2.031) < 0.02);
+    }
+    assert.equal(m.passed, 12);
+    assert.ok(reloaded);
+    assert.equal(m.bumps, 0);
+    assert.ok(m.scores.every((n) => n === 3));
+    assert.equal(e.result.stars, auto ? 2 : 3);
+  }
+});
+test('A turn takes over from the pilot, a missed gate slows but never strands the boat', () => {
+  const g = start(20),
+    e = g.s.outing,
+    m = e.game;
+  eventKey(g, 'h');
+  eventInput(g, 'speed');
+  for (let i = 0; i < 60 * 52 && !e.result; i++) g.step(1 / 60, starboard(m.angle));
+  assert.ok(!m.pilot);
+  assert.ok(m.assisted);
+  assert.ok(m.bumps >= 4);
+  assert.equal(m.passed, 12);
+  assert.ok(e.result.stars);
+  assert.ok(e.result.paid);
+});
+import { plots, filled, forms } from '../src/activities/sand.ts';
+test('The sandcastle survives a save, unfinished edits stay separate from the beach, and only the player can finish it', () => {
+  let g = start(22),
+    m = g.s.outing.game;
+  eventInput(g, 'done');
+  assert.equal(m.step, 'build');
+  for (let i = 0; i < 5; i++) {
+    eventKey(g, String(i + 1));
+    pointAt(g, plots[i]);
+  }
+  assert.equal(forms(m), 5);
+  assert.equal(filled(m), 5);
+  assert.equal(g.s.sandwork, undefined);
+  eventKey(g, '6');
+  pointAt(g, plots[2]);
+  assert.equal(filled(m), 4);
+  eventKey(g, 'z');
+  assert.equal(m.work.tiles[2], 3);
+  eventKey(g, 'c');
+  g = restore(JSON.stringify(g.s));
+  m = g.s.outing.game;
+  assert.equal(m.work.theme, 1);
+  assert.equal(filled(m), 5);
+  for (let i = 0; i < 7; i++) eventInput(g, 'suggest');
+  assert.equal(filled(m), 12);
+  eventInput(g, 'done');
+  tick(g, 4);
+  assert.equal(g.s.outing.result.stars, 3);
+  assert.deepEqual(g.s.outing.snapshot, { slot: 4, stars: 3 });
+  assert.deepEqual(g.s.sandwork, m.work);
+  const saved = JSON.stringify(m.work);
+  g.cancel();
+  g = restore(JSON.stringify(g.s));
+  g.travel(22, true);
+  beginOuting(g, 'event');
+  m = g.s.outing.game;
+  assert.equal(filled(m), 0);
+  assert.ok(m.hasPrevious);
+  eventInput(g, 'copy');
+  eventInput(g, 'tool', 0);
+  eventKey(g, 'arrowup');
+  eventKey(g, ' ');
+  eventKey(g, 'c');
+  assert.equal(filled(m), 11);
+  assert.equal(m.work.theme, 2);
+  assert.equal(saved, JSON.stringify(g.s.sandwork));
+});
+import { baby, litter, shadowLane, guarding } from '../src/activities/hatch.ts';
+test('The dog skirts the nests, guards hatchlings and never needs to touch a baby turtle', () => {
+  for (let trial = 0; trial < 20; trial++) {
+    let g = start(24, trial),
+      e = g.s.outing,
+      m = e.game;
+    const react = trial % 2 === 1;
+    let resume = false;
+    for (let h = 0; h < 45 * 72 && !e.result; h++) {
+      if (m.step === 'clean') {
+        const n = [1, 0, 2].find((i) => !m.swept[i]);
+        pointAt(g, litter[n]);
+      }
+      if (guarding(m) && react && m.age > 0.632) {
+        if (trial % 3) eventInput(g, 'protect');
+        else eventKey(g, String(shadowLane(m) + 1));
+      }
+      if (['hatching', 'guard', 'clear'].includes(m.step)) {
+        for (let i = 0; i < 3; i++) assert.ok(distance(e.player, baby(m, i)) > 1.31);
+      }
+      if (m.wave === 3 && !resume) {
+        g = restore(JSON.stringify(g.s));
+        e = g.s.outing;
+        m = e.game;
+        resume = true;
+      }
+      g.step(1 / 45);
+    }
+    assert.ok(resume);
+    assert.ok(m.swept.every(Boolean));
+    assert.ok(m.line > 74);
+    assert.equal(m.rescued, react ? 6 : 0);
+    assert.equal(e.result.stars, react ? 3 : 1);
+    assert.equal(e.snapshot.slot, 5);
+    assert.ok(e.result.paid);
+  }
+});

@@ -11,6 +11,9 @@ import { beginBeacon, beaconTap, beaconAction, beaconStep } from './beacon.ts';
 import { beginStargaze, stargazeTap, stargazeAction, stargazeStep } from './stargaze.ts';
 import { beginFlutter, flutterTap, flutterAction, flutterStep } from './flutter.ts';
 import { beginRelic, relicTap, relicAction, relicStep } from './relic.ts';
+import { beginRegatta, regattaTap, regattaAction, regattaStep } from './regatta.ts';
+import { beginSand, sandTap, sandAction, sandStep } from './sand.ts';
+import { beginHatch, hatchTap, hatchAction, hatchStep } from './hatch.ts';
 import { beginHerd, herdTap, herdAction, herdStep } from './herding.ts';
 
 export function createEvent(g: Life) {
@@ -35,6 +38,12 @@ export function createEvent(g: Life) {
       return beginFlutter(g);
     case 19:
       return beginRelic(g);
+    case 20:
+      return beginRegatta(g);
+    case 22:
+      return beginSand(g);
+    case 24:
+      return beginHatch(g);
     case 12:
       return beginHerd(g);
   }
@@ -73,6 +82,15 @@ export function eventInput(g: Life, key: string, n = -1) {
       return;
     case 'relic':
       relicAction(g, e, m, key, n);
+      return;
+    case 'regatta':
+      regattaAction(g, e, m, key);
+      return;
+    case 'sand':
+      sandAction(g, e, m, key, n);
+      return;
+    case 'hatch':
+      hatchAction(g, e, m, key, n);
       return;
     case 'herd':
       herdAction(g, e, m, key, n);
@@ -113,6 +131,15 @@ export function eventPoint(g: Life, q: Point, drag = false) {
       return;
     case 'relic':
       relicTap(g, e, m, q, drag);
+      return;
+    case 'regatta':
+      regattaTap(g, e, m, q);
+      return;
+    case 'sand':
+      sandTap(g, e, m, q, drag);
+      return;
+    case 'hatch':
+      hatchTap(g, e, m, q, drag);
       return;
     case 'herd':
       herdTap(e, m, q, drag);
@@ -198,6 +225,29 @@ export function eventKey(g: Life, key: string) {
       eventInput(g, key === 'z' || key === 'backspace' ? 'undo' : 'solve');
       return true;
     }
+  }
+  if (m.kind === 'regatta' && (key === ' ' || key === 'h')) {
+    eventInput(g, key === ' ' ? 'speed' : 'pilot');
+    return true;
+  }
+  if (m.kind === 'sand') {
+    if (/^[1-6]$/.test(key)) {
+      eventInput(g, 'tool', Number(key) % 6);
+      return true;
+    }
+    const d = ['arrowup', 'arrowright', 'arrowdown', 'arrowleft', 'w', 'd', 's', 'a'].indexOf(key);
+    if (d >= 0) {
+      eventInput(g, 'cursor', d % 4);
+      return true;
+    }
+    if ([' ', 'z', 'backspace', 'c'].includes(key)) {
+      eventInput(g, key === ' ' ? 'cast' : key === 'c' ? 'dye' : 'undo');
+      return true;
+    }
+  }
+  if (m.kind === 'hatch' && (key === ' ' || /^[1-3]$/.test(key))) {
+    eventInput(g, 'protect', key === ' ' ? -1 : Number(key) - 1);
+    return true;
   }
   if (m.kind === 'herd') {
     if (key === ' ' || key === 'b') {
@@ -293,6 +343,15 @@ export function eventStep(g: Life, e: Event, dt: number, steer?: Point) {
       break;
     case 'relic':
       relicStep(g, e, m, dt);
+      break;
+    case 'regatta':
+      regattaStep(g, e, m, dt, steer);
+      break;
+    case 'sand':
+      sandStep(g, e, m, dt);
+      break;
+    case 'hatch':
+      hatchStep(g, e, m, dt);
       break;
     case 'herd':
       herdStep(g, e, m, dt, steer);

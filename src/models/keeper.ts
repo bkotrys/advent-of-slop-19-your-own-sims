@@ -1,5 +1,6 @@
 import type { Actor } from '../life.ts';
 import type { shadow } from '../sculpt.ts';
+import { crewVest } from './jackets.ts';
 import { animateKeeper, posture, hands, animateVisage } from './posture.ts';
 import type { Attention } from './motion.ts';
 import { Rig, landmarks } from './rig.ts';
@@ -13,6 +14,7 @@ export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   const d = personPlan(a);
   const rig = new Rig(detail);
   const body = outfit(rig, d);
+  if (a.flotation) crewVest(rig, d, body.torso);
   const face = visage(rig, body.head, d);
   hair(rig, body.head, d);
   staffHead(rig, body.head, d);

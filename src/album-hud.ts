@@ -8,9 +8,13 @@ import './album.css';
 const title = () => l('Album ze spacerów', 'Walks with my dog');
 const cards = (g: Life) => Object.entries(g.s.album ?? {}).filter(([, v]) => v && photoURL(v.data));
 const caption = (c: Postcard, i: number) =>
-  i === 3
-    ? l('Skarb z ruin', 'Treasure of the ruins')
-    : tr(flowerTalk[i] ?? places[c.place]?.name ?? ['Pocztówka', 'Postcard']);
+  i === 5
+    ? l('Wielkie pływanie', 'The big swim')
+    : i === 4
+      ? l('Nasz zamek', 'Our sandcastle')
+      : i === 3
+        ? l('Skarb z ruin', 'Treasure of the ruins')
+        : tr(flowerTalk[i] ?? places[c.place]?.name ?? ['Pocztówka', 'Postcard']);
 const day = (c: Postcard) => l('Dzień ', 'Day ') + c.day;
 const stars = (c: Postcard) =>
   `<span class="albumStars" role="img" aria-label="${c.stars}/3">${[1, 2, 3].map((n) => (n > c.stars ? '☆' : '★')).join('')}</span>`;
@@ -39,7 +43,7 @@ export function album(g: Life) {
      ),
    )
    .join('')}</div>
- ${tip(l('W albumie zostaje najlepsze ujęcie z każdej sceny. Otwórz zdjęcie, żeby je pobrać.', 'The album keeps your best shot from each scene. Open a photo to download it.'))}</div>`
+ ${tip(l('Zachowujesz najlepsze ujęcia i ostatni zamek. Otwórz zdjęcie, żeby je pobrać.', 'The album keeps your best photos and your latest sandcastle. Open a photo to download it.'))}</div>`
   );
 }
 export function postcard(g: Life, i: number) {

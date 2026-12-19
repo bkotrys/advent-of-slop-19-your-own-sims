@@ -13,6 +13,9 @@ import { Band, concertCamera } from './band.ts';
 import { Fleet, portCamera } from './fleet.ts';
 import { PhotoBugs, flutterCamera } from './wings.ts';
 import { Vault, vaultCamera } from './vault.ts';
+import { RegattaScene, raceCamera } from './motor.ts';
+import { Sandpit, beachCamera } from './sandpit.ts';
+import { Hatchery, turtleCamera } from './hatchery.ts';
 import { Flock } from './flock.ts';
 
 function starCamera(aspect: number): Viewpoint {
@@ -54,6 +57,12 @@ export function fieldCamera(e: Event, aspect: number): Viewpoint {
       return flutterCamera(e, m, aspect);
     case 'relic':
       return vaultCamera(m, aspect);
+    case 'regatta':
+      return raceCamera(m, aspect);
+    case 'sand':
+      return beachCamera(m, aspect);
+    case 'hatch':
+      return turtleCamera(m, aspect);
     case 'herd':
       return {
         x: 26,
@@ -83,6 +92,9 @@ export class FieldStage {
 
   private bugs?: PhotoBugs;
   private vault?: Vault;
+  private race?: RegattaScene;
+  private beach?: Sandpit;
+  private nest?: Hatchery;
   private flock?: Flock;
   constructor(private scene: T.Scene) {
     part(this.collar, 'ring', 0xffffd6, 0, 0.133, 0, 1.552, 1.552, 0.372, Math.PI / 2);
@@ -102,6 +114,8 @@ export class FieldStage {
     const e = event(g);
     if (this.current !== e) this.dispose();
     if (!e) {
+      if (g.s.sandwork && sight.covers(-3.847, 1.02, 65.526, 4.619))
+        (this.beach ??= new Sandpit()).display(g.s.sandwork, items);
       if (!g.round && sight.covers(26, 0.9, -60, 10.672)) {
         (this.flock ??= new Flock()).wander(items, t, sight, g.active);
       }
@@ -167,6 +181,20 @@ export class FieldStage {
       }
       case 'relic': {
         support = (this.vault ??= new Vault()).draw(m, dog, t, items);
+        break;
+      }
+      case 'regatta': {
+        support = (this.race ??= new RegattaScene()).draw(m, dog, hand(), t, items);
+        break;
+      }
+      case 'sand': {
+        (this.beach ??= new Sandpit()).draw(m, dog, hand(), t, items);
+        this.touch.feet(e.helper, hand());
+        break;
+      }
+      case 'hatch': {
+        (this.nest ??= new Hatchery()).draw(m, dog, hand(), t, items);
+        this.touch.feet(e.helper, hand());
         break;
       }
       case 'herd': {

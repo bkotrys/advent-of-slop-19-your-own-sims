@@ -1,3 +1,4 @@
+import type {Sandwork} from './activities/sand.ts';
 import type { Postcard } from './album.ts';
 import { type Guest, walkWithOwner } from './rooms/rescue.ts';
 import { type Entry, type Room, enterNow, exitRoom, stepRoom, syncPack, walkInside } from './rooms/inside.ts';
@@ -136,6 +137,7 @@ export type Actor = Point &
     watching?: Point;
     rest?: RestSpot;
     wet?: number;
+    flotation?: boolean;
     drenched?: boolean;
     shake?: number;
     bestShow?: number;
@@ -193,7 +195,7 @@ export type State = {
   wardrobe?: number[];
   outing?: Outing;
   passport?: Passport;
-  album?: Record<number, Postcard>;
+  album?: Record<number, Postcard>;sandwork?:Sandwork;
   task: Task | null;
   travel: number;
   rng: number;

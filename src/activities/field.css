@@ -864,3 +864,269 @@
     0 0 0 3px #a44f15,
     0 1px 9px #46260f89;
 }
+.raceKeys .enabled {
+  background: #1b553d;
+  color: white;
+}
+.raceKeys .refill {
+  min-width: 122px;
+  background: #574634;
+  color: #ffefb9;
+  border-color: #ffc657;
+}
+.rudder {
+  right: 22px;
+  top: calc(var(--top) + 10px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #153647dc;
+  padding: 8px 13px;
+  border-radius: 22px;
+  box-shadow: 0 2px 6px #0821354a;
+  color: white;
+  font-size: 15px;
+}
+.rudder strong {
+  display: inline-block;
+  width: 73px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rudder .fieldMeter {
+  height: 16px;
+  width: clamp(155px, 17vw, 224px);
+  background: #103148;
+}
+.rudder .fieldMeter > b {
+  background: #ffde62;
+  top: -6px;
+  bottom: -6px;
+}
+.crossingLine {
+  position: relative;
+}
+.crossingLine > b {
+  background: #ffaa53;
+  border-radius: 11px;
+  position: absolute;
+  left: 2px;
+  bottom: -6px;
+  height: 3px;
+}
+@media (max-width: 930px) {
+  .rudder {
+    right: 50%;
+    translate: 50% 0;
+    top: calc(var(--top) + 58px);
+    gap: 9px;
+    padding: 8px 11px 11px;
+  }
+}
+@media (max-height: 530px) {
+  .game-regatta .fieldTitle {
+    left: 10px;
+    translate: none;
+  }
+  .rudder {
+    top: var(--top);
+    right: 10px;
+    translate: none;
+    font-size: 13px;
+  }
+  .rudder .fieldMeter {
+    width: 125px;
+  }
+}
+.sandKeys .molds {
+  gap: 4px;
+  padding: 5px;
+  background: #fffbdf;
+  border: 2px solid #fefbf2;
+  border-radius: 20px;
+  box-shadow: 0 3px 4px #40201a46;
+}
+.molds .mold {
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  min-height: 53px;
+  padding: 6px;
+  min-width: 72px;
+  color: #285047;
+  background: #ffefc6;
+}
+.molds .mold svg {
+  width: 26px;
+  height: 26px;
+}
+.molds small {
+  font-size: 14px;
+}
+.mold.chosen small {
+  color: white;
+}
+.mold.chosen {
+  color: white;
+  background: #196553;
+  border-color: #207a5b;
+}
+.sandKeys .sandOps {
+  gap: 8px;
+}
+.sandKeys .circle {
+  border: 2px solid white;
+  border-radius: 50%;
+  width: 46px;
+  min-height: 46px;
+  background: #fff2db;
+  box-shadow: 0 3px 4px #40201a46;
+}
+.sandKeys .circle:disabled {
+  opacity: 0.68;
+}
+.sandKeys .shade0 {
+  background: linear-gradient(45deg, #c5392b 49%, #1c7694 50%);
+  color: white;
+}
+.sandKeys .shade1 {
+  background: linear-gradient(45deg, #2c3876 49%, #189788 50%);
+  color: white;
+}
+.sandKeys .shade2 {
+  background: linear-gradient(45deg, #863997 49%, #c93672 50%);
+  color: white;
+}
+.sandKeys .shade3 {
+  background: linear-gradient(45deg, #157c6b 49%, #e56316 50%);
+  color: white;
+}
+@media (max-width: 550px) {
+  .sandKeys .molds {
+    gap: 1px;
+    padding: 4px;
+  }
+  .molds .mold {
+    min-width: 0;
+    width: min(15.45vw, 69px);
+    padding: 4px 1px;
+  }
+  .molds small {
+    font-size: clamp(10px, 2.88vw, 14px);
+  }
+  .sandKeys .secondary,
+  .sandKeys .primary {
+    padding: 9px 13px;
+  }
+}
+@media (max-height: 544px) {
+  .sandKeys {
+    width: 100%;
+    max-width: 100%;
+    bottom: 8px;
+  }
+  .game-sand .sandKeys .molds,
+  .game-sand .sandKeys .sandOps {
+    position: fixed;
+    bottom: 0;
+    gap: 3px;
+  }
+  .game-sand .sandKeys .molds {
+    left: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .game-sand .sandOps {
+    right: 11px;
+    flex-wrap: wrap;
+    width: 119px;
+  }
+  .game-sand .sandKeys p {
+    margin: 0 auto;
+  }
+  .molds .mold {
+    min-width: 0;
+    width: 54px;
+    padding: 5px 2px;
+    gap: 2px;
+  }
+  .molds .mold svg {
+    width: 22px;
+    height: 22px;
+  }
+  .molds .mold small {
+    font-size: 11px;
+  }
+  .sandKeys .primary,
+  .sandKeys .secondary {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .sandKeys .circle {
+    width: 39px;
+    min-height: 39px;
+    height: 39px;
+  }
+  .sandKeys .enterHint {
+    display: none;
+  }
+}
+.hatchTarget {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  background: #1a5449;
+  color: white;
+  font-size: 18px;
+  border: 3px solid #fff9db;
+  border-radius: 26px;
+  padding: 6px 12px;
+  box-shadow: 0 3px 4px #43231855;
+}
+.hatchTarget.danger {
+  background: #ff993b;
+  color: #532309;
+  box-shadow:
+    0 0 0 4px #ba4617,
+    0 6px 6px #50251e77;
+}
+.gullClock {
+  width: clamp(100px, 18vw, 220px);
+  height: 19px;
+  border: 3px solid #fffdee;
+  background: #4a3428;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.gullClock i {
+  display: block;
+  height: 100%;
+  background: #ff9c40;
+}
+@media (max-width: 500px) {
+  .hatchTarget {
+    padding: 6px 10px;
+    font-size: 16px;
+    gap: 5px;
+  }
+}
+@media (max-height: 500px) {
+  .hatchTarget {
+    min-height: 34px;
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+  .hatchTarget svg {
+    height: 17px;
+    width: 17px;
+  }
+  .gullClock {
+    width: 81px;
+  }
+}

@@ -11,10 +11,26 @@ import type { Beacon } from './beacon.ts';
 import type { Stargaze } from './stargaze.ts';
 import type { Flutter } from './flutter.ts';
 import type { Relic } from './relic.ts';
+import type { Regatta } from './regatta.ts';
+import type { Sand } from './sand.ts';
+import type { Hatch } from './hatch.ts';
 import type { Herd } from './herding.ts';
 
 export type FieldGame =
-  Flutter | Stargaze | Beacon | Concert | Echo | Orchard | Playground | Brook | Disc | Relic | Herd;
+  | Flutter
+  | Stargaze
+  | Beacon
+  | Concert
+  | Echo
+  | Orchard
+  | Playground
+  | Brook
+  | Disc
+  | Relic
+  | Regatta
+  | Sand
+  | Hatch
+  | Herd;
 export type FieldRecord = {
   visits: number;
   day: number;
@@ -135,6 +151,33 @@ export const missions: Partial<Record<number, Mission>> = {
       'Push three crystals onto their paw tiles to open the treasure chest.',
     ),
     icon: 'castle',
+  },
+  20: {
+    name: say('Regaty w marinie', 'Marina regatta'),
+    button: say('Płyń motorówką', 'Race a boat'),
+    hint: say(
+      'Przepłyń przez bramki. Celuj w złote łapki, żeby szybciej odzyskać moc.',
+      'Steer through the gates. Center your boat on golden paws to recharge your boost faster.',
+    ),
+    icon: 'boat',
+  },
+  22: {
+    name: say('Zamek z piasku', 'Sandcastle studio'),
+    button: say('Zbuduj zamek', 'Build a castle'),
+    hint: say(
+      'Układaj wieże, bramy i muszle. Twój zamek zostanie na plaży.',
+      'Add towers, gates and shells. Your finished castle stays on the beach.',
+    ),
+    icon: 'shell',
+  },
+  24: {
+    name: say('Strażnicy zatoki', 'Cove guardians'),
+    button: say('Pomóż żółwikom', 'Help the turtles'),
+    hint: say(
+      'Posprzątaj z psem plażę i odpędzaj mewy, aż żółwiki dopłyną do morza.',
+      'Clean the beach with your dog and chase gulls away as the hatchlings head for the sea.',
+    ),
+    icon: 'turtle',
   },
   12: {
     name: say('Owce pod opieką', 'Shepherd for a day'),

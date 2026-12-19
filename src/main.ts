@@ -519,7 +519,7 @@ function command(key: string) {
         );
       break;
     case 'close':
-      close(false);
+      close(page === 'album' || page === 'postcard');
       break;
     case 'back':
       close(false);

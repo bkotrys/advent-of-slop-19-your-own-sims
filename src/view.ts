@@ -186,6 +186,8 @@ export class View {
             'archway',
             'snowPine',
             'apple',
+            'sandcastle',
+            'turtleNest',
             'beacon',
             'palm',
             'mill',
@@ -486,6 +488,10 @@ export class View {
           (field === 'relic' &&
             f.place === 19 &&
             (f.type === 'lantern' || (f.type === 'tree' && f.z > 28 && Math.abs(f.x - 61) < 9))) ||
+          (f.type === 'sandcastle' && (field === 'sand' || !!life.s.sandwork)) ||
+          (field === 'sand' && f.place === 22 && ['parasol', 'lantern', 'palm'].includes(f.type)) ||
+          (field === 'hatch' && f.place === 24 && ['sailboat', 'turtleNest', 'palm'].includes(f.type)) ||
+          (field === 'regatta' && f.type === 'sailboat') ||
           (field === 'beacon' && f.place === 23 && f.type === 'sailboat') ||
           (field === 'stargaze' && f.place === 11 && ['bench', 'tree'].includes(f.type) && f.z > -63) ||
           (field === 'concert' &&

@@ -1,4 +1,5 @@
 import type { Actor } from '../life.ts';
+import { pupVest } from './jackets.ts';
 import { damp } from './surface.ts';
 import { size, stage } from '../life.ts';
 import type { shadow } from '../sculpt.ts';
@@ -15,6 +16,7 @@ export function canine(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   const rig = new Rig(detail);
   const d = bodyPlan(a);
   const body = torso(rig, d);
+  if (a.flotation) pupVest(rig, d, body);
   const { hips, chest, head } = body;
   const expression = face(rig, head, d);
   const ring = collar(rig, d, body.neck);

@@ -19,6 +19,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - Herd the four sheep at the mill, leap between stones by the waterfall or follow the target for three flying disc throws. Tap a sheep for a guided round, use the arrows to steer by hand or press Space to bark. At the playground, use 1–3 to pick an activity and Enter to time each move. In the orchard, choose Harvest, drag the basket or tap a falling apple, and call your dog with Enter to rescue a miss. Records and unfinished rounds are saved.
 - At Wolf Peak, echo the foxes with 1–3, R to replay and H for a hint. At the bandstand, switch songs with the arrows and press Enter on the beat. Trace the golden stars at the telescope by tapping, dragging or pressing Enter. At the lighthouse, point at the boat, or use the arrows. Flash three times when the signal turns green. Choose Track to follow each boat automatically.
 - Take portraits at the butterfly field. Pick a flower with 1–3 and press Enter when the wings open. At the castle, use arrows to slide each crystal onto the paw. Z undoes a move, Enter helps with the next push. Open the journal to download your best pictures from these walks.
+- Take the family’s motorboat around 12 gates in the marina. Drag or use the arrow keys to steer, H toggles the pilot and Enter starts the engine or boosts. On the beach, select a mold with 1–6, paint the grid by dragging, or move the cursor with the arrow keys and place with Space. C changes colors and Z undoes. Place at least five pieces to keep your castle on the beach. In the cove, tap litter to clean up and use the orange marker or 1–3 to protect hatchlings.
 - Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. While playing fetch, move the pointer to preview the landing spot, tap to throw or let the human aim.
 - At the lake, tap a duckling or steer with the arrow keys. Lead all three to their mother for a reward. Space toggles a guided route and Escape returns to the pier. A swim without collecting the ducklings still counts toward the story.
 - Press P or tap the camera to take a portrait. Choose a pose and the meadow, party, night sky or current location. Drag to turn or reframe, pinch or scroll to zoom, C to reset and Escape to return. Save the finished picture as a high-resolution PNG.
@@ -34,7 +35,7 @@ A WebGL 2 browser runs the entire simulation. One household is saved in this bro
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 235,742,192 input tokens (232,756,571 cached) and 802,907 output tokens, totaling 236,545,099 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 246,000,505 input tokens (242,928,484 cached) and 837,009 output tokens, totaling 246,837,514 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

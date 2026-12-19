@@ -13,7 +13,7 @@ export function saveFrame(g: Life, source: HTMLCanvasElement) {
   const { slot, stars } = e.snapshot;
   delete e.snapshot;
   const prior = g.s.album?.[slot];
-  if (prior && prior.stars > stars && photoURL(prior.data)) return;
+  if (slot!==4 && prior && prior.stars > stars && photoURL(prior.data)) return;
   const { width: w, height: h } = source,
     side = frameSize(w, h);
   if (side < 2) return;
