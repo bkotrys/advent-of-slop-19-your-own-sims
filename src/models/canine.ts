@@ -1,0 +1,47 @@
+import type { Actor } from '../life.ts';
+import { size, stage } from '../life.ts';
+import type { shadow } from '../sculpt.ts';
+import { strideState, stance, type Attention } from './motion.ts';
+import { facePose, wag } from './gesture.ts';
+import { groom } from './coat.ts';
+import { bodyPlan } from './breeds.ts';
+import { Rig } from './rig.ts';
+import { torso, brush, pawAndLeg } from './body.ts';
+import { collar, accessory } from './gear.ts';
+import { face, sides } from './expression.ts';
+
+export function canine(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
+  const rig = new Rig(detail);
+  const d = bodyPlan(a);
+  const body = torso(rig, d);
+  const { hips, chest, head } = body;
+  const expression = face(rig, head, d);
+  const ring = collar(rig, d, body.neck);
+  const angle = ring.rotation.x;
+  accessory(rig, head, a.accessory);
+  const tail = brush(rig, hips, d);
+  const legs = [false, true].flatMap((front) =>
+    sides.map((s) => pawAndLeg(rig, front ? chest : hips, d, front, s)),
+  );
+  const result = rig.finish();
+  if (detail >= 1) groom(result.mesh, d, detail);
+  const { root } = result;
+  root.name = a.name;
+  const footprint = shadowPainter?.(root, 0, 0, d.chest * 5, 2.1);
+  const noseSize = expression.nose.scale.x;
+  const update = strideState(a, d);
+  const pose = (t: number, height = 0, target?: Attention) => {
+    const scale = size(a) * d.scale;
+    root.position.set(a.x, 0.069 + height, a.z);
+    root.scale.setScalar(scale);
+    const frame = update(t, scale, height);
+    root.rotation.y = frame.yaw;
+    if (footprint) footprint.position.y = 0.015 - height / scale;
+    const pup = stage(a) === 0 ? 1.115 : 1;
+    head.scale.set(pup * d.skull, pup * d.cheek, pup * 0.953);
+    const b = stance(body, legs, d, frame);
+    facePose(a, d, body, expression, noseSize, frame, b, target);
+    wag(tail, d, body, ring, angle, frame);
+  };
+  return { ...result, pose };
+}

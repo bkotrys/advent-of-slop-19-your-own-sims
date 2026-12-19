@@ -225,7 +225,9 @@ async function start(g: Life) {
   loading = true;
   const trigger = dialog.open ? dialog.querySelector('footer .primary') : $('titles').querySelector('.big');
   if (trigger) trigger.textContent = l('Wczytywanie…', 'Loading…');
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  // Hidden tabs suspend animation frames. Let the browser paint the label and
+  // start loading the scene without waiting for a visible animation tick.
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
   try {
     if (!view) {
       const module = await import('./view.ts');
@@ -491,6 +493,12 @@ function command(key: string) {
       link.click();
       break;
     }
+    case 'neckwear':
+      g.pup.neckwear = n === 1 ? 1 : 0;
+      save();
+      redraw();
+      dirty = true;
+      break;
     case 'wear':
       if (n === 0 || trail.slice(0, s.chapter).some((c) => c.prize === n)) {
         g.pup.accessory = n;

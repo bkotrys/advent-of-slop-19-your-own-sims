@@ -103,6 +103,7 @@ export type Actor = Point &
     name: string;
     portrait: number;
     accessory: number;
+    neckwear?: 0 | 1;
     trait: number;
     tint: number;
     routine: 'meal' | 'rest' | null;
@@ -179,6 +180,7 @@ function actor(p: Point, name: string, portrait: number, tint: number, age = 0):
     name,
     portrait,
     accessory: 0,
+    neckwear: portrait === 0 ? 1 : 0,
     trait: traitDefault(portrait),
     tint,
     routine: null,
@@ -1487,6 +1489,7 @@ export function restore(raw: string | null): Life | null {
     s.chapter ??= 0;
     for (const a of [...s.family, ...s.town]) {
       a.accessory ??= 0;
+      a.neckwear ??= a.portrait === 0 && !a.tint ? 1 : 0;
       a.trait ??= traitDefault(a.portrait);
       a.routine ??= null;
       a.pack ??= {};

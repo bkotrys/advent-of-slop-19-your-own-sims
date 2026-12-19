@@ -325,7 +325,8 @@ export function market(g: Life) {
     `<div class="body options"><div class="line"><h3>${l('Portfel', 'Wallet')}</h3>${cash(s.cash)}</div>
  ${row('buy:0', 'meal', l('5 porcji karmy', '5 meals'), l('W plecaku', 'In your bag') + ' · ' + s.food, cash(14))}
  ${row('buy:1', 'treat', l('5 smaczków', '5 treats'), l('W plecaku', 'In your bag') + ' · ' + s.snacks, cash(12))}
- <div class="line">${face(a.portrait)}<div><h3>${l('Obroża', 'Collar')} · ${esc(a.name)}</h3>${tip(l('Wybierz nowy kolor', 'Choose a new color'))}</div>${cash(15)}</div>
+ <div class="tabs">${button('neckwear:0', l('Obroża', 'Collar'), a.neckwear === 1 ? '' : 'sel')}${button('neckwear:1', l('Chusta', 'Bandana'), a.neckwear === 1 ? 'sel' : '')}</div>
+ <div class="line">${face(a.portrait)}<div><h3>${a.neckwear === 1 ? l('Chusta', 'Bandana') : l('Obroża', 'Collar')} · ${esc(a.name)}</h3>${tip(l('Wybierz nowy kolor', 'Choose a new color'))}</div>${cash(15)}</div>
  ${swatches('collar', a.tint - 1)}
  <div class="line">${face(g.human.portrait)}<h3>${l('Ubranie', 'Outfit')}</h3>${cash(10)}</div>${swatches('outfit', g.human.tint)}</div>`
   );

@@ -19,14 +19,14 @@ import {
 const color = new T.Color(),
   up = new T.Vector3(0, 1, 0),
   plane = new T.Plane(up, -0.065);
-type Puppet = { skin: number; accessory: number; model: ReturnType<typeof character> };
+type Puppet = { skin: number; accessory: number; neckwear?: number; model: ReturnType<typeof character> };
 export class View {
   private scene = new T.Scene();
   private photo?: { models: ReturnType<typeof character>[]; origin: Point; solo: boolean };
   portrait(g: Life, index: number) {
     this.initialized = false;
+    this.endPortrait();
     if (index < 0) {
-      this.photo = undefined;
       this.follow();
       return;
     }
@@ -37,16 +37,24 @@ export class View {
       const offset = i === 0 ? -0.2 : 1.04 + Math.abs(horizontal) * 0.15;
       const x = origin.x + horizontal,
         z = origin.z + offset;
-      return character({
-        ...a,
-        x,
-        z,
-        yaw: index === 0 ? -horizontal * 0.134 + 0.05 : 0.56,
-        move: 0,
-        pose: 'idle',
-      });
+      return character(
+        {
+          ...a,
+          x,
+          z,
+          yaw: index === 0 ? -horizontal * 0.134 + 0.05 : 0.56,
+          move: 0,
+          pose: 'idle',
+        },
+        index > 0 ? 1.32 : 1.04,
+      );
     });
+    for (const model of models) if (model.direct) this.scene.add(model.root);
     this.photo = { models, origin, solo: index > 0 };
+  }
+  private endPortrait() {
+    for (const model of this.photo?.models ?? []) model.dispose();
+    this.photo = undefined;
   }
   private renderer: T.WebGLRenderer;
   private cam = new T.OrthographicCamera(-12, 12, 8, -8, 0.1, 157);
@@ -207,6 +215,8 @@ export class View {
     this.initialized = false;
     this.angle = this.yaw = 0.51;
     this.scale = this.zoom = 1;
+    this.endPortrait();
+    for (const { model } of this.puppets.values()) model.dispose();
     this.puppets.clear();
     this.follow();
   }
@@ -424,10 +434,11 @@ export class View {
       this.guide.rotation.y = (preview.rot * Math.PI) / 2;
       items.push(this.guide);
     }
+    for (const { model } of this.puppets.values()) if (model.direct) model.root.visible = false;
     if (this.photo) {
       for (const model of this.photo.models) {
         model.pose(t, 0);
-        items.push(model.root);
+        if (!model.direct) items.push(model.root);
       }
       this.animation.update(items);
       this.renderer.render(this.scene, this.cam);
@@ -463,8 +474,20 @@ export class View {
     for (const a of [...s.family, ...s.town]) {
       if (distance(this.focus, a) > 30 / this.scale) continue;
       let puppet = this.puppets.get(a);
-      if (!puppet || puppet.skin !== a.tint || puppet.accessory !== a.accessory) {
-        puppet = { skin: a.tint, accessory: a.accessory, model: character(a) };
+      if (
+        !puppet ||
+        puppet.skin !== a.tint ||
+        puppet.accessory !== a.accessory ||
+        puppet.neckwear !== a.neckwear
+      ) {
+        puppet?.model.dispose();
+        puppet = {
+          skin: a.tint,
+          accessory: a.accessory,
+          neckwear: a.neckwear,
+          model: character(a, s.family.includes(a) ? 0.831 : 0.574),
+        };
+        if (puppet.model.direct) this.scene.add(puppet.model.root);
         this.puppets.set(a, puppet);
       }
       const jump = life.round?.jump || 0;
@@ -511,7 +534,8 @@ export class View {
         });
         items.push(this.ripples);
       }
-      items.push(root);
+      if (puppet.model.direct) root.visible = true;
+      else items.push(root);
       if (a === main && !life.round) {
         this.ring.position.set(root.position.x, 0, root.position.z);
         items.push(this.ring);
