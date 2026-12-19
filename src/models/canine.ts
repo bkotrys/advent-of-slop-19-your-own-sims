@@ -52,6 +52,12 @@ export function canine(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
     head: [head, 0.125, 0.271, 0.204],
     mouth: [head, 0, -0.224, d.snout - 0.064],
     paw: [legs[3]!.foot, 0, -d.paw * 0.689, d.foot * 0.469],
+    otherPaw: [legs[2]!.foot, 0, -d.paw * 0.689, d.foot * 0.469],
+    leftEar: [expression.ears[0]!.tip, -0.044, 0.014, 0.039],
+    rightEar: [expression.ears[1]!.tip, 0.044, 0.014, 0.039],
+    rib: [chest, -d.chest * 0.964, -0.043, -0.119],
+    spine: [chest, 0, d.depth * 0.868, -d.span * 0.372],
+    hip: [hips, 0, d.depth * 0.858, -0.051],
   });
   const feet = () =>
     legs.map((leg) => leg.foot.localToWorld(leg.foot.position.clone().set(0, -leg.sole, 0.023)));

@@ -216,6 +216,14 @@ export function guide() {
       ),
     ],
     [
+      'door',
+      l('Wejdź do środka', 'Step inside'),
+      l(
+        'W pobliżu wejścia naciśnij Enter. Obsługuj stoliki w kawiarni, zbadaj psa w lecznicy albo pomóż zwierzakom w schronisku. W sklepie przymierzysz dodatki i spakujesz zamówienia. Esc kończy zajęcie lub wyprowadza na zewnątrz.',
+        'Press Enter near a door. Wait tables at the café, give your dog a checkup at the clinic or care for shelter dogs. Try on accessories and pack orders at the shop. Esc ends the activity or takes you outside.',
+      ),
+    ],
+    [
       'medal',
       l('Szlak Złotej Łapy', 'The Golden Paw Trail'),
       l(

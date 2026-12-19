@@ -245,7 +245,20 @@ export class Rig {
     };
   }
 }
-export type Anchor = 'head' | 'gaze' | 'mouth' | 'paw' | 'palm' | 'otherHand' | 'fingers';
+export type Anchor =
+  | 'head'
+  | 'gaze'
+  | 'mouth'
+  | 'paw'
+  | 'otherPaw'
+  | 'leftEar'
+  | 'rightEar'
+  | 'rib'
+  | 'spine'
+  | 'hip'
+  | 'palm'
+  | 'otherHand'
+  | 'fingers';
 type Location = [Joint, number, number, number];
 export function landmarks(points: Partial<Record<Anchor, Location>>) {
   return (key: Anchor) => {

@@ -1,3 +1,4 @@
+import { boutique } from './styles.ts';
 import type { DogPlan } from './breeds.ts';
 import { type Rig, type Joint, type Section, mix, tint, tau } from './rig.ts';
 import { surface } from './surface.ts';
@@ -264,4 +265,5 @@ export function accessory(rig: Rig, head: Joint, style: number) {
   if (style === 1) bow(rig, head);
   if (style === 2) wreath(rig, head);
   if (style === 3) crown(rig, head);
+  if (style > 3) boutique(rig, head, style);
 }

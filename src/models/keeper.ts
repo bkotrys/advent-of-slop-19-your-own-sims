@@ -6,6 +6,7 @@ import { Rig, landmarks } from './rig.ts';
 import { visage } from './portrait.ts';
 import { hair } from './hair.ts';
 import { personPlan } from './people.ts';
+import { staffHead } from './uniform.ts';
 import { outfit } from './clothes.ts';
 
 export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
@@ -14,6 +15,7 @@ export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   const body = outfit(rig, d);
   const face = visage(rig, body.head, d);
   hair(rig, body.head, d);
+  staffHead(rig, body.head, d);
   const result = rig.finish();
   const { root } = result;
   root.name = a.name;
@@ -33,6 +35,9 @@ export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   const at = landmarks({
     head: [body.head, 0, 0.678, 0],
     gaze: [body.head, 0, 0.263, 0.26],
+    leftEar: [body.head, -0.398, 0.172, 0.037],
+    rightEar: [body.head, 0.398, 0.172, 0.037],
+    rib: [body.torso, 0, -0.116, 0.397],
     mouth: [body.head, 0, 0.051, 0.343],
     palm: [hand, 0.047, -0.093, 0],
     fingers: [hand, 0.045, -0.156, 0],

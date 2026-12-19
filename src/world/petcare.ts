@@ -64,7 +64,7 @@ export function dishes(g: Group) {
   j.finish(g);
 }
 
-function kibble() {
+export function kibble() {
   const serving = group();
   part(serving, 'ball', 0x8e4525, 0, 0.021, 0, 0.547, 0.126, 0.547);
   for (let i = 0; i < 42; i++) {

@@ -2,7 +2,7 @@
 
 [Zagraj / Play](https://bkotrys.github.io/advent-of-slop-19-your-own-sims/) · [Advent of AI Slop, dzień 19](https://advent-of-slop.quesma.com/day/19/)
 
-Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
+Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Wejdź do kawiarni, sklepu, lecznicy lub schroniska. Żółte przyciski obsłużysz też Enterem. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
 
 Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and temperament for each dog, then pose the whole family together. Eight breeds live here, including a black Siberian husky, Hungarian vizsla, whippet and miniature schnauzer. Explore 25 places from the snowy peaks to the marina, take a balloon ride, adopt dogs, work, furnish a home, make friends and play the 12 chapters of the Golden Paw Trail. Dogs grow from puppies to seniors and stay in the family. The town stays open after the story ends.
 
@@ -12,6 +12,9 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - Tap a dish to feed a dog, a bed or a bench to nap, or a bathtub to wash. The kitchen feeds the human. The shelf opens the journal. Water your garden to grow daisies, sunflowers, carrots, berries and pumpkins.
 - Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the illustrated atlas, J opens the journal and Space pauses.
 - Click the mini-map in the lower right or press N. Choose Walk and point anywhere on the live map to lead the family there. Click again to change direction. Drag to pan, pinch or scroll to zoom, or choose Fast travel for an instant trip. The gold arrow is you, blue dots are your family and purple dots are neighbors.
+- Walk into the café, pet shop, shelter or clinic, or press Enter near the entrance. Tap furniture to approach it, use F to interact nearby and Esc to finish an activity or leave. C changes the view. Room positions and unfinished jobs are saved.
+- At the café, prepare three different orders, stop the meter in the green zone for a tip and match the dish to the right table. At the shop, gather the requested items, return to the packing table, fold both sides and close the box. In the fitting room, drag to rotate, use the arrows to try accessories and confirm a purchase to share it between the family’s dogs.
+- Choose a patient at the clinic, record the weight, follow the heartbeat, check the ears and clean the paws. Open the dog’s profile to see the last visits. At the shelter, brush, feed and play with individual dogs. Adopt one or match it with a neighbor and meet them in town.
 - A passport in the journal tracks 16 adventures. Follow the markers to find souvenirs with your dog. The maze requires steering through the corridors to the red gate. Space gives you a scent hint. From the balloon field you can fly home, steer with the arrows or set a landing spot on the map.
 - Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. While playing fetch, move the pointer to preview the landing spot, tap to throw or let the human aim.
 - At the lake, tap a duckling or steer with the arrow keys. Lead all three to their mother for a reward. Space toggles a guided route and Escape returns to the pier. A swim without collecting the ducklings still counts toward the story.
@@ -28,7 +31,7 @@ A WebGL 2 browser runs the entire simulation. One household is saved in this bro
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 166,639,883 input tokens (164,523,702 cached) and 576,810 output tokens, totaling 167,216,693 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 197,768,833 input tokens (195,231,722 cached) and 686,490 output tokens, totaling 198,455,323 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

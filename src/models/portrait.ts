@@ -223,7 +223,7 @@ export function visage(rig: Rig, h: Joint, f: HumanPlan) {
   const brows = sides.map((s) => brow(rig, h, f, s));
   nose(rig, h, f);
   const smile = mouth(rig, h, f);
-  if (f.roman) {
+  if (f.roman && f.uniform !== 'store') {
     for (const s of sides)
       for (let k = 0; k < 6; k++) {
         const u = k / 5;

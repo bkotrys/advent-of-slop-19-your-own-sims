@@ -1,5 +1,15 @@
 import {
   createElement,
+  CakeSlice,
+  GlassWater,
+  DoorOpen,
+  Brush,
+  HeartPulse,
+  Scale,
+  ShoppingCart,
+  ScanLine,
+  Hand,
+  PackageCheck,
   MountainSnow,
   Telescope,
   Wheat,
@@ -152,6 +162,16 @@ export function clean(s: string) {
     .slice(0, 16);
 }
 const icons: Record<string, IconNode> = {
+  pie: CakeSlice,
+  juice: GlassWater,
+  door: DoorOpen,
+  brush: Brush,
+  pulse: HeartPulse,
+  scale: Scale,
+  cart: ShoppingCart,
+  scan: ScanLine,
+  hand: Hand,
+  parcel: PackageCheck,
   peak: MountainSnow,
   scope: Telescope,
   farm: Wheat,

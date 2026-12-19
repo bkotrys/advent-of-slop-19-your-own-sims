@@ -1,0 +1,399 @@
+.tailor,
+.fitSwatches,
+.fitMoves,
+.fitWrap,
+.fitSelector,
+.fitBuy,
+.fitSelector > span,
+.parcelTop > span,
+.fittingTop > span:last-child,
+.foldControls > span,
+.foldControls > span > i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.fittingTop .face,
+.parcelTop .face {
+  width: 33px;
+}
+.fittingTop b,
+.parcelTop > span {
+  max-width: 192px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fittingTop > span:last-child {
+  font-size: 14px;
+  gap: 5px;
+  color: #78502a;
+}
+.tailor {
+  left: 50%;
+  bottom: var(--safe);
+  translate: -50% 0;
+  width: max-content;
+  max-width: 96vw;
+  padding: 13px 15px 16px;
+  display: grid;
+  grid-template-columns: 296px auto;
+  gap: 12px 19px;
+  pointer-events: auto;
+}
+.tailor .circle,
+.tailor .secondary {
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  background: #fffefa;
+  border: 1px solid #e7dab3;
+  box-shadow: 0 2px 0 #af8757;
+}
+.fitSelector {
+  justify-content: space-between;
+}
+.fitSelector > span {
+  font: 800 17px/1.1 var(--display);
+  text-align: center;
+  gap: 4px;
+}
+.fitSelector > span svg {
+  width: 17px;
+}
+.fitSwatches {
+  gap: 7px;
+}
+.fitWrap {
+  background: #eadab2;
+  border-radius: 20px;
+  gap: 0;
+  padding: 3px;
+  margin-right: 2px;
+}
+.fitWrap button {
+  border-radius: 18px;
+  font-size: 15px;
+  min-height: 29px;
+  padding: 4px 10px;
+}
+.fitWrap [aria-pressed='true'] {
+  color: white;
+  background: #23604c;
+}
+.dye {
+  width: 29px;
+  height: 29px;
+  background: var(--dye);
+  border-radius: 50%;
+  border: 1px solid #59331238;
+  box-shadow:
+    inset 0 2px 0 #ffffff38,
+    inset 0 -3px 1px #5e281334;
+  color: white;
+}
+.dye[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #fff3da,
+    0 0 0 4px #205743;
+}
+.dye svg {
+  stroke-width: 3.5;
+  filter: drop-shadow(0 1px 2px #3021226c);
+}
+.fitMoves .secondary {
+  width: auto;
+  padding: 5px 13px;
+  font-size: 15px;
+  flex: auto;
+}
+.spinBack svg {
+  scale: -1 1;
+}
+.tailor .fitBuy .primary,
+.tailor .fitBuy .secondary {
+  width: 100%;
+  min-height: 41px;
+  padding: 7px 17px;
+}
+.fitBuy .primary .money {
+  padding: 0 7px 0 0;
+  background: none;
+  color: #593411;
+  border-radius: 0;
+  border-right: 1px solid #a36921;
+}
+.fitBuy .coin {
+  width: 23px;
+  height: 23px;
+}
+.tailor ~ .serviceNote {
+  bottom: calc(var(--safe) + 145px);
+}
+.foldHere {
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #67390e;
+  background: #fff2b0ee;
+  border: 3px solid white;
+  box-shadow:
+    0 2px 0 #a6753b,
+    0 0 0 5px #f592183b;
+}
+.foldHere > svg {
+  width: 28px;
+  height: 28px;
+}
+.foldHere:after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+}
+.foldHere:hover {
+  background: #ffe268;
+}
+.foldControls > span {
+  border-radius: 20px;
+  background: #fff6e2;
+  padding: 8px;
+  gap: 5px;
+}
+.foldControls > span > i {
+  background: #f3e4c6;
+  color: #745630;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+}
+.foldControls > span > i.creased {
+  background: #276044;
+  color: white;
+}
+.foldControls > span > i > svg {
+  width: 18px;
+  height: 18px;
+}
+.parcelTop > span {
+  font-weight: 800;
+  font-size: 17px;
+}
+.parcelPick .secondary {
+  color: var(--pine);
+}
+.parcelPick .packed:disabled {
+  opacity: 1;
+  color: #2d6847;
+  background: #d9f3c1;
+}
+.parcelPick .packed > svg {
+  color: #2c6c32;
+  stroke-width: 3.4;
+}
+.parcelPick.filled .packed {
+  min-width: 37px;
+  padding: 0;
+  width: 37px;
+  min-height: 37px;
+  border-radius: 50%;
+}
+.parcelPick.filled .packed > span {
+  display: none;
+}
+@media (max-width: 848px) or (max-height: 556px) {
+  .tailor {
+    grid-template-columns: 1fr;
+    width: min(357px, 96vw);
+    padding: 11px 13px 14px;
+    gap: 11px;
+  }
+  .fitSwatches {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    justify-items: center;
+    gap: 9px 5px;
+  }
+  .fitWrap {
+    width: 100%;
+    grid-column: 1/-1;
+  }
+  .fitWrap > button {
+    flex: auto;
+  }
+  .fitMoves .secondary {
+    font-size: 15px;
+    width: auto;
+    padding-inline: 8px;
+  }
+  .tailor .fitBuy .primary {
+    font-size: 16px;
+  }
+  .tailor ~ .serviceNote {
+    bottom: calc(var(--safe) + 268px);
+  }
+  .parcelPick .primary {
+    font-size: 15px;
+  }
+  .parcelPick .secondary {
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) {
+  .fittingTop b {
+    max-width: 100px;
+  }
+  .fittingTop > span:last-child,
+  .parcelTop small {
+    display: none;
+  }
+  .parcelTop > span {
+    max-width: 89px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .parcelTop .face {
+    width: 24px;
+  }
+  .venue .parcelPick button {
+    min-height: 41px;
+    padding: 6px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .venue .parcelPick.filled .packed {
+    flex: none;
+    padding: 0;
+    height: 31px;
+    width: 31px;
+    min-height: 31px;
+    min-width: 31px;
+  }
+  .parcelPick button svg {
+    width: 17px;
+  }
+}
+@media (max-width: 374px) {
+  .parcelTop > span {
+    display: none;
+  }
+  .venue .parcelPick button {
+    font-size: 13px;
+    padding: 6px 3px;
+  }
+  .parcelPick button:not(.packed) svg {
+    display: none;
+  }
+}
+@media (max-height: 719px) and (max-width: 848px) {
+  .tailor {
+    gap: 8px;
+    padding: 9px 10px 11px;
+  }
+  .tailor .circle,
+  .tailor .secondary {
+    height: 32px;
+  }
+  .tailor .circle {
+    width: 32px;
+  }
+  .fitWrap > button {
+    font-size: 14px;
+    min-height: 26px;
+  }
+  .dye {
+    width: 26px;
+    height: 26px;
+  }
+  .tailor .fitBuy .primary {
+    min-height: 35px;
+    padding: 5px 12px;
+  }
+  .tailor ~ .serviceNote {
+    bottom: calc(var(--safe) + 227px);
+  }
+}
+@media (max-height: 556px) and (orientation: landscape) {
+  .tailor {
+    right: 7px;
+    left: auto;
+    bottom: 9px;
+    translate: none;
+    width: min(301px, 42vw);
+    padding: 9px 9px 12px;
+    gap: 8px;
+    max-height: calc(100dvh - 57px);
+    overflow: auto;
+  }
+  .tailor .fitSelector > span {
+    font-size: 14px;
+  }
+  .tailor .fitBuy .primary {
+    min-height: 35px;
+    padding: 5px 10px;
+  }
+  .tailor .circle,
+  .tailor .secondary {
+    height: 32px;
+  }
+  .tailor .circle {
+    width: 32px;
+  }
+  .tailor .fitMoves {
+    gap: 5px;
+  }
+  .tailor .fitMoves .secondary {
+    font-size: 13px;
+  }
+  .tailor .fitMoves .secondary > svg {
+    display: none;
+  }
+  .tailor .fitMoves .secondary,
+  .tailor .fitBuy .primary {
+    padding-inline: 6px;
+  }
+  .tailor .fitWrap > button {
+    font-size: 14px;
+    min-height: 24px;
+  }
+  .tailor .dye {
+    width: 24px;
+    height: 24px;
+  }
+  .tailor ~ .serviceNote {
+    bottom: 12px;
+    max-width: 49vw;
+    left: 8px;
+    translate: none;
+  }
+  .venue:has(.tailor) .roomTools {
+    left: 6px;
+    right: auto;
+    top: 70px;
+  }
+  .venue:has(.tailor) .fittingTop {
+    top: 29px;
+    padding: 4px 9px;
+  }
+  .fittingTop .face,
+  .parcelTop .face {
+    width: 23px;
+  }
+  .fittingTop > span:last-child {
+    display: none;
+  }
+  .foldHere {
+    width: 33px;
+    height: 33px;
+  }
+  .foldControls > span {
+    padding: 4px;
+  }
+  .venue .foldControls .primary {
+    min-height: 36px;
+    font-size: 15px;
+  }
+}

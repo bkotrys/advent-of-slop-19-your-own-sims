@@ -1,0 +1,376 @@
+.venue > .rescueWallet {
+  top: var(--top);
+  right: var(--edge);
+  padding: 4px 11px 4px 5px;
+}
+.placingPup > svg {
+  width: 47px;
+  height: 40px;
+  color: #ea6343;
+  fill: #ffbea0;
+}
+.placingPup .money {
+  margin: 0;
+}
+.placingPup .primary {
+  padding: 9px 16px;
+}
+.cardLeft,
+.cardRight {
+  top: 39%;
+  translate: 0 -50%;
+}
+.cardLeft {
+  left: max(3%, 50% - 33dvh);
+}
+.cardRight {
+  right: max(3%, 50% - 33dvh);
+}
+.fosterCard {
+  width: max-content;
+  max-width: min(674px, calc(100vw - 24px));
+  min-width: min(472px, calc(100vw - 24px));
+  bottom: var(--safe);
+  left: 50%;
+  translate: -50% 0;
+  padding: 16px 21px;
+}
+.fosterCard header,
+.fosterCard h2,
+.fosterKeys,
+.rescueTrust,
+.fosterToy,
+.fosterReward,
+.fosterReward b,
+.fosterReward > span,
+.toys > div,
+.rescueTrust i {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fosterCard header {
+  justify-content: space-between;
+}
+.fosterCard h2 {
+  font: 800 30px/0.993 var(--display);
+  color: var(--pine);
+  margin: 0 0 3px;
+  flex-wrap: wrap;
+}
+.fosterCard small,
+.fosterCard h2 small {
+  font-size: 15px;
+  line-height: 1.13;
+  color: #866030;
+}
+.fosterCard h2 small {
+  color: #176856;
+  font-weight: 800;
+}
+.fosterCard p {
+  margin: 9px 0 6px;
+  font-size: 16px;
+}
+.rescueTrust {
+  gap: 6px;
+  flex-shrink: 0;
+}
+.rescueTrust .bar {
+  margin: 4px 0 0;
+}
+.rescueTrust i {
+  color: #cb4244;
+}
+.rescueTrust i svg {
+  fill: #e25a45;
+}
+.fosterCard > .fosterToy {
+  color: #13604f;
+  gap: 5px;
+}
+.fosterKeys,
+.fosterReward,
+.toys > div {
+  justify-content: center;
+}
+.fosterKeys {
+  margin: 13px 0 0;
+}
+.fosterKeys > button {
+  padding: 8px 14px;
+  min-height: 44px;
+  font-size: 16px;
+}
+.fosterKeys > button .money,
+.placingPup button .money {
+  padding: 0;
+  background: transparent;
+  font-size: 16px;
+}
+.fosterKeys .coin,
+.placingPup .coin {
+  width: 23px;
+  height: 23px;
+}
+.fosterKeys + small {
+  display: block;
+  text-align: center;
+  margin: 10px auto 0;
+}
+.fosterReward {
+  margin: 7px auto;
+  border-radius: 17px;
+  padding: 4px 11px;
+  color: #174e42;
+  background: #ebeed0;
+}
+.fosterReward b {
+  font: 800 19px/1.2 var(--display);
+  gap: 3px;
+  margin-right: auto;
+}
+.fosterReward b > svg {
+  width: 23px;
+  height: 23px;
+  fill: #ffca30;
+  color: #d47d0c;
+}
+.fosterReward span:not(.money) {
+  font-size: 18px;
+}
+.bodySpot.sweepTarget {
+  background: #eeb83e;
+  color: #503418;
+  touch-action: none;
+  width: 36px;
+  height: 36px;
+}
+.sweepTarget > svg {
+  fill: #f4d781;
+  width: 20px;
+  height: 20px;
+}
+.sweepTarget:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: 13px;
+  width: 3px;
+  background: white;
+}
+.toys > div button {
+  font-size: 15px;
+  padding: 9px 13px;
+}
+.toys > div button svg:nth-child(2) {
+  color: #e35748;
+  fill: #e35748;
+  width: 16px;
+}
+.toys > div .chosenToy {
+  box-shadow: 0 0 0 3px #187756;
+  background: #d4f3d9;
+}
+.toys .primary {
+  font-size: 16px;
+}
+.feedingLine b#fillPoint {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 10px;
+  translate: -50% 0;
+  border-radius: 20px;
+  border: 2px solid #fff9dc;
+  background: #1a5449;
+}
+@media (max-width: 820px) {
+  .cardLeft,
+  .cardRight {
+    top: 46%;
+  }
+  .fosterKeys button {
+    padding: 8px 11px;
+  }
+  .fosterCard h2 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 680px) {
+  .cardLeft {
+    left: 10px;
+  }
+  .cardRight {
+    right: 10px;
+  }
+  .cardLeft,
+  .cardRight {
+    top: 41%;
+  }
+  .fosterCard {
+    min-width: 0;
+    width: min(410px, 95vw);
+    padding: 12px 14px;
+  }
+  .fosterCard h2 {
+    display: grid;
+    gap: 2px;
+  }
+  .fosterCard h2 small,
+  .fosterCard small,
+  .rescueTrust small {
+    font-size: 13px;
+  }
+  .fosterCard p {
+    font-size: 14px;
+    line-height: 1.19;
+    margin: 6px 0;
+  }
+  .fosterKeys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .fosterKeys button,
+  .fosterKeys .primary {
+    flex: auto;
+    min-height: 41px;
+    padding: 6px 8px;
+    font-size: 15px;
+  }
+  .fosterKeys .primary:nth-child(3) {
+    width: 100%;
+  }
+  .toys > div {
+    width: 100%;
+  }
+  .toys > div button {
+    flex: auto;
+    font-size: 14px;
+    padding: 8px;
+    gap: 5px;
+  }
+  .toys > div button > svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fosterReward b {
+    font-size: 16px;
+  }
+  .rescueTrust i {
+    display: none;
+  }
+}
+@media (max-height: 634px) {
+  .fosterCard {
+    font-size: 13px;
+  }
+  .fosterCard,
+  .fosterCard .primary {
+    padding: 7px 12px;
+  }
+  .fosterCard h2 {
+    font-size: 20px;
+  }
+  .fosterCard small,
+  .fosterCard h2 small,
+  .fosterCard p {
+    font-size: 13px;
+  }
+  .fosterCard p {
+    margin: 3px 0;
+  }
+  .fosterKeys {
+    margin: 6px 0 0;
+  }
+  .fosterReward {
+    margin: 3px 0;
+  }
+  .fosterKeys > button,
+  .fosterKeys > .primary {
+    font-size: 14px;
+    min-height: 37px;
+  }
+  .fosterCard .coin {
+    width: 19px;
+    height: 19px;
+  }
+  .bodySpot.sweepTarget {
+    width: 28px;
+    height: 28px;
+  }
+  .sweepTarget > svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .fosterCard {
+    left: auto;
+    max-height: calc(100dvh - 60px);
+    overflow: auto;
+    pointer-events: auto;
+    right: 10px;
+    translate: none;
+    width: min(293px, 41vw);
+    min-width: 0;
+    bottom: 10px;
+  }
+  .cardLeft {
+    left: 9%;
+  }
+  .cardRight {
+    right: 46%;
+  }
+  .fosterCard h2 {
+    display: grid;
+    gap: 2px;
+    font-size: 22px;
+  }
+  .fosterKeys {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fosterCard .fosterKeys > button {
+    flex: auto;
+    padding: 6px 9px;
+  }
+  .fosterCard h2 small {
+    font-size: 12px;
+  }
+  .rescueTrust i {
+    display: none;
+  }
+  .fosterCard p {
+    font-size: 13px;
+    line-height: 1.12;
+  }
+  .fosterCard .fosterToy,
+  .fosterCard header > div:first-child > small {
+    font-size: 12px;
+  }
+  .fosterCard header > div:first-child > small {
+    display: none;
+  }
+  .fosterCard .fosterReward > span {
+    font-size: 14px;
+  }
+  .fosterCard .fosterReward svg {
+    width: 15px;
+    height: 15px;
+  }
+  .fosterCard .fosterReward {
+    gap: 4px;
+  }
+  .toys > div button {
+    min-height: 32px;
+    padding: 6px 9px;
+  }
+  .venue > .rescueWallet {
+    left: 7px;
+    top: 66px;
+    right: auto;
+  }
+}

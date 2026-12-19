@@ -71,10 +71,23 @@ const features = [
 export function personPlan(a: Actor) {
   const id = a.portrait - 8;
   const f = features[id]!;
-  const top = shirt[a.tint] ?? shirt[0]!;
+  const uniform = a.uniform;
+  const looks = {
+    vet: { top: 0xedfffc, denim: 0x148b8a, sole: 0x44a9a1, hair: 0xa74729, shine: 0xdf8d42 },
+    coach: { top: 0xe5472c, denim: 0x303443, sole: 0xdee4dd, hair: 0x39211b, shine: 0x9a4f26 },
+    care: { top: 0xffae33, denim: 0x257469, sole: 0xdb4533, hair: 0x351523, shine: 0x844044 },
+    barista: { top: 0xe26648, denim: 0x49302a, sole: 0x864532, hair: 0xc9c3ac, shine: 0xffefcf },
+    store: { top: 0x745395, denim: 0x32485e, sole: 0x513627, hair: 0x4d3023, shine: 0x955222 },
+  };
+  const top = uniform ? looks[uniform].top : (shirt[a.tint] ?? shirt[0]!);
   const trim = mix(top, 0xffebc3, 0.58);
   return {
     ...f,
+    ...(uniform ? looks[uniform] : {}),
+    ...(uniform === 'store'
+      ? { brows: 0x503225, iris: 0x49453a, wide: 0.951, scale: 1.101, broad: 0.392 }
+      : {}),
+    uniform,
     id,
     top,
     trim,

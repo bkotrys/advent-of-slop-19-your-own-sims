@@ -34,6 +34,7 @@ function expression(a: Actor) {
     work: +(p === 'work'),
     help: +(p === 'volunteer'),
     carry: +(p === 'delivery'),
+    listen: +(p === 'vet'),
     tired: smooth(26, 7, a.energy),
     joy: smooth(37, 71, a.joy),
   };
@@ -335,6 +336,23 @@ export function hands(a: Actor, d: HumanPlan, body: HumanBody, r: HumanMotion) {
       z = lerp(z, 0.452 + 0.042 * s, lower);
       wrist = lerp(wrist, -1.537, lower);
       twist = lerp(twist, s * 1.47, lower);
+    }
+    if (m.listen > 0.001 && s > 0) {
+      u = lerp(u, 0.276, m.listen);
+      v = lerp(v, base - 0.116 + 0.012 * sin(time * 2.628), m.listen);
+      z = lerp(z, 0.578, m.listen);
+      wrist = lerp(wrist, -1.712, m.listen);
+      twist = lerp(twist, 0.034, m.listen);
+      curl = lerp(curl, 0.887, m.listen);
+    }
+    if (m.carry > 0.001) {
+      // Hold a level tray in front of the chest, even in mid-stride.
+      u = lerp(u, s * 0.284, m.carry);
+      v = lerp(v, base - 0.289 + 0.012 * sin(time * 2.63), m.carry);
+      z = lerp(z, 0.601, m.carry);
+      wrist = lerp(wrist, -1.47, m.carry);
+      twist = lerp(twist, s * 1.52, m.carry);
+      curl = lerp(curl, 0.266, m.carry);
     }
     u += m.seated * 0.014 * s;
     v -= 0.097 * m.seated;

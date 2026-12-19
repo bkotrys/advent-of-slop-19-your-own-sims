@@ -1,3 +1,5 @@
+import type { Anchor } from './models/rig.ts';
+import { RoomStage } from './rooms/stage.ts';
 import { Planting } from './world/planting.ts';
 import { settling } from './rest.ts';
 import { bathMotion, bathtub } from './home.ts';
@@ -125,6 +127,14 @@ export class View {
   private scenery: { root: Group; high: { f: Fixture; node: Group }[] }[] = [];
   private scentMarks = group();
   private sparkles = group();
+  private visiting?: RoomStage;
+  roomMark(a: Actor, mark: Anchor) {
+    const p = this.visiting?.mark(a, mark);
+    return p ? this.screen(p, p.y) : undefined;
+  }
+  pickRoom(x: number, y: number) {
+    return this.visiting?.select(x, y, this.cam);
+  }
   private lake = new Lake(this.scene);
   private plants = new Planting(this.scene);
   private clues = new Clues(this.scene);
@@ -221,6 +231,8 @@ export class View {
     this.renderer.setSize(innerWidth, innerHeight, false);
   }
   reset() {
+    this.visiting?.dispose();
+    this.visiting = undefined;
     this.showGuide = '';
     this.wet.reset();
     this.initialized = false;
@@ -479,6 +491,16 @@ export class View {
     const t = this.stageTime,
       s = life.s,
       items: Group[] = [];
+    if (this.visiting && this.visiting.session !== s.room) {
+      this.visiting.dispose();
+      this.visiting = undefined;
+      this.initialized = false;
+    }
+    if (s.room && !this.photo) {
+      this.visiting ??= new RoomStage(s.room);
+      this.scriptYaw = this.visiting.draw(life, dt, this.renderer, this.cam);
+      return;
+    }
     this.camera(life, dt);
     if (this.photo?.set) {
       this.drawPortrait(t, this.studio!.scene);

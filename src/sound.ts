@@ -46,7 +46,10 @@ export class Sound {
     o.stop(t + len + 0.01);
   }
   play(name: SoundName, portrait = 0) {
-    if (name === 'woof' || name === 'howl') {
+    if (name === 'pulse') {
+      this.tone(140, 0.235, 0.293, 0, 'sine', 52);
+      this.tone(163, 0.172, 0.143, 0.122, 'sine', 67);
+    } else if (name === 'woof' || name === 'howl') {
       const howl = name === 'howl';
       const pitch = [0.93, 0.99, 1.12, 1.57, 0.82, 1.39, 1.04, 1.27][portrait] ?? 1;
       for (let j = 0; j < (howl ? 1 : 2); j++) {

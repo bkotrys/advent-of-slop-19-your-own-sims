@@ -1,3 +1,5 @@
+import { styleNames, closet } from './rooms/wardrobe.ts';
+import { venueOption } from './rooms/hud.ts';
 import { mainOuting, passportLink } from './outings/hud.ts';
 import { coats } from './coats.ts';
 import { l, tr, button, icon, languages, face, esc, header, tip, cash, percent, actIcons } from './common.ts';
@@ -16,6 +18,7 @@ import {
   badge,
   ages,
   residents,
+  biography,
   memoryNames,
   tricks,
   type Act,
@@ -67,6 +70,12 @@ export function details(g: Life, i: number) {
  ${p ? `<section><h4>${l('Poznane sztuczki', 'Tricks learned')}</h4><div class="badges">${tricks.map((name, j) => `<span class="${a.skill >= [1, 3, 6, 10][j]! ? 'done' : ''}">${icon(a.skill >= [1, 3, 6, 10][j]! ? 'star' : 'lock')} ${tr(name)}</span>`).join('')}</div></section>` : ''}
  ${p && a.bestShow !== undefined ? tip(l('Rekord pokazu sztuczek', 'Best trick show') + ' · ' + a.bestShow + '/6') : ''}
  ${friends.length ? `<section><h4>${l('Znajomości', 'Friendships')}</h4>${friends.map(([key, n]) => stat(esc(key), n, '#2fb988')).join('')}</section>` : ''}
+ ${
+   a.checkups?.length
+     ? `<section><h4>${icon('book')} ${l('Książeczka zdrowia', 'Pet health book')}</h4>
+ ${a.checkups.map((v) => `<p class="memory"><small>${l('Dzień', 'Day')} ${v.day}</small> ${v.ill ? l('Powrót do zdrowia', 'Recovered') : l('Badanie', 'Checkup')} · ${String(v.weight).replace('.', l(',', '.'))} kg</p>`).join('')}</section>`
+     : ''
+ }
  <section><h4>${l('Wspomnienia', 'Memories')}</h4>
  ${a.memories.length ? a.memories.map((m) => `<p class="memory"><small>${l('Dzień', 'Day')} ${m.day}</small>${tr(memoryNames[m.what])} ${esc(m.who)}</p>`).join('') : tip(l('Pierwsze wspomnienie czeka na waszą wspólną przygodę.', 'Your first adventure will make a memory here.'))}</section></div>
  <footer>${button('select:' + i, icon('paw') + l('Steruj', 'Take control') + ' · ' + esc(a.name), 'primary')}</footer>`
@@ -136,7 +145,15 @@ export function placePanel(g: Life) {
             'checkup:' + (j + 1),
             face(f.portrait),
             esc(f.name),
-            f.sick ? l('Wylecz przeziębienie', 'Treat a cold') : l('Badanie kontrolne', 'Routine checkup'),
+            f.sick
+              ? l('Wylecz przeziębienie', 'Treat a cold')
+              : f.checkups?.[0]
+                ? l('Ostatnia wizyta · Dzień ', 'Last checkup · Day ') +
+                  f.checkups[0].day +
+                  ' · ' +
+                  String(f.checkups[0].weight).replace('.', l(',', '.')) +
+                  ' kg'
+                : l('Badanie kontrolne', 'Routine checkup'),
             `<small>${l('Gratis', 'Free')}</small>`,
           ),
         )
@@ -229,6 +246,7 @@ export function placePanel(g: Life) {
           cash(14),
         );
   }
+  if (!s.room) options = venueOption(i) + options;
   if (i === s.delivery)
     options = act('delivery', l('Przekaż przesyłkę', 'Hand over the parcel'), cash(58)) + options;
   return (
@@ -242,20 +260,22 @@ export function placePanel(g: Life) {
 function nearby(g: Life) {
   const list = g.s.town
     .map((n, i) =>
-      distance(g.active, n) < 13 ? row('neighbor:' + i, face(n.portrait), n.name, tr(residents[i]!.job)) : '',
+      distance(g.active, n) < 13
+        ? row('neighbor:' + i, face(n.portrait), esc(n.name), tr(biography(g.s, i).job))
+        : '',
     )
     .join('');
   return list ? `<h4>${l('W pobliżu', 'Nearby')}</h4>${list}` : '';
 }
 export function neighbor(g: Life, i: number) {
   const n = g.s.town[i]!,
-    r = residents[i]!,
+    r = biography(g.s, i)!,
     near = distance(g.active, n) < 13,
     bond = g.active.friends[n.name] || 0;
   return (
-    header('people', n.name) +
+    header('people', esc(n.name)) +
     `<div class="body rows"><div class="heroFace">${face(n.portrait)}<div><h3>${tr(r.job)}</h3>${tip(tr(places[district(n)]!.name))}</div></div>
- <div class="bubble">${tr(r.line)}</div>${stat(l('Znajomość', 'Friendship') + ' · ' + esc(g.active.name), bond, '#50b78f')}
+ <div class="bubble">${esc(tr(r.line))}</div>${stat(l('Znajomość', 'Friendship') + ' · ' + esc(g.active.name), bond, '#50b78f')}
  ${tip(bond >= 60 ? l('To już prawdziwa przyjaźń!', 'You’re good friends now!') : l('Przyjaźń zaczyna się przy 60%.', 'Become friends at 60%.'))}
  </div><footer>${near ? button('hello:' + i, icon('friend') + tr(actions.social), 'primary') : button('dest:' + district(n), icon('map') + l('Znajdź na mapie', 'Show on map'), 'primary')}</footer>`
   );
@@ -289,7 +309,7 @@ export function journal(g: Life, tab: number) {
           'neighbor:' + i,
           face(a.portrait),
           esc(a.name),
-          tr(residents[i]!.job) + ' · ' + tr(places[district(a)]!.name),
+          tr(biography(g.s, i).job) + ' · ' + tr(places[district(a)]!.name),
           `<small>${g.active.friends[a.name] || 0}%</small>`,
         ),
       )
@@ -389,11 +409,12 @@ function storyBook(g: Life) {
     } else content += button('act:' + c.act, icon(actIcons[c.act]!) + tr(actions[c.act]), 'primary');
   } else content += `<div class="bubble">${tr(epilogue)}</div>`;
   content += `<h4>${l('Pamiątki', 'Keepsakes')} · ${esc(who.name)}</h4>`;
-  for (const [i, name] of gifts.entries()) {
-    const locked = i > 0 && !trail.slice(0, s.chapter).some((k) => k.prize === i);
+  for (const [i, name] of styleNames.entries()) {
+    if (i >= gifts.length && !closet(s, i)) continue;
+    const locked = !closet(s, i);
     content += row(
       'wear:' + i,
-      i === 0 ? 'paw' : i === 1 ? 'heart' : i === 2 ? 'flower' : 'cup',
+      i === 0 ? 'paw' : i === 1 ? 'heart' : i === 2 ? 'flower' : i === 3 ? 'cup' : 'shirt',
       tr(name),
       locked ? l('Ukończ rozdział ', 'Complete chapter ') + (trail.findIndex((k) => k.prize === i) + 1) : '',
       icon(locked ? 'lock' : who.accessory === i ? 'check' : 'right'),

@@ -11,9 +11,9 @@ import {
   dog,
   dailyTask,
   type Act,
-  residents,
   tricks,
 } from './life.ts';
+import { entrance, roomPad, roomProject } from './rooms/hud.ts';
 import { hikeMarkers, startKey, outingPad } from './outings/hud.ts';
 import { minimap, radar } from './radar.ts';
 import type { View } from './view.ts';
@@ -77,11 +77,16 @@ export function buildHud(g: Life) {
     `<div id="marker"></div><div id="target"></div><div id="locals"></div><div id="thoughts"></div>`;
   $('arrange').innerHTML = '';
   $('minigame').innerHTML = '';
+  $('minigame').dataset.key = '';
 }
 function move(el: HTMLElement, v: { x: number; y: number }) {
   el.style.transform = `translate(${Math.round(v.x)}px,${Math.round(v.y)}px) translate(-50%,-100%)`;
 }
 export function project(g: Life, view: View, placement?: Decor) {
+  if (g.s.room) {
+    roomProject(g, view);
+    return;
+  }
   if (g.s.outing) hikeMarkers(g, view);
   const hide = !!g.round || !!placement;
   const a = g.active,
@@ -138,7 +143,7 @@ export function project(g: Life, view: View, placement?: Decor) {
       town.dataset.key = label;
       town.innerHTML = indices
         .map((i) =>
-          button('neighbor:' + i, icon('heart') + residents[i]!.name, 'neighbor', '', `id="npc${i}"`),
+          button('neighbor:' + i, icon('heart') + esc(g.s.town[i]!.name), 'neighbor', '', `id="npc${i}"`),
         )
         .join('');
     }
@@ -153,6 +158,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
     a = g.active,
     h = g.here,
     d = day(s);
+  if (s.room) return;
   if (!g.round) radar(g);
   txt('time', time(s.minutes));
   txt('day', l('Dzień ', 'Day ') + d);
@@ -238,6 +244,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
     );
   }
   if (!text && h >= 9 && !task && !a.path.length && s.travel === -1 && !g.round) text = startKey(g);
+  if (!text && !task && !a.path.length && s.travel === -1 && !g.round) text = entrance(h);
   set($('scent'), text);
   const activity = task
     ? tr(actions[task.act]) +
@@ -260,6 +267,10 @@ export function hud(g: Life, speed: number, paused: boolean) {
 export function gamepad(g: Life) {
   const r = g.round,
     el = $('minigame');
+  if (g.s.room) {
+    roomPad(g, el);
+    return;
+  }
   if (!r) {
     if (el.childElementCount) el.replaceChildren();
     el.dataset.key = '';

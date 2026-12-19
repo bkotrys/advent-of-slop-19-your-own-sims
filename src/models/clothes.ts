@@ -1,3 +1,4 @@
+import { workwear } from './uniform.ts';
 import type { HumanPlan } from './people.ts';
 import { type Rig, type Joint, tint, mix, chainWeights, smooth } from './rig.ts';
 import { surface } from './surface.ts';
@@ -152,7 +153,7 @@ function overalls(rig: Rig, torso: Joint, pelvis: Joint, d: HumanPlan, k: number
     shape: 0.483,
     material: surface.twill,
   });
-  patch(rig, torso, 0xd66d2e, 0.011, -0.251, k * 1.152);
+  if (d.uniform !== 'care') patch(rig, torso, 0xd66d2e, 0.011, -0.251, k * 1.152);
   for (const s of sides) {
     rig.loft(
       torso,
@@ -261,9 +262,11 @@ export function outfit(rig: Rig, d: HumanPlan) {
     (_x, _, z, t) => tint(mix(d.skin, d.shadow, smooth(0.178, 0.627, t) * 0.441), 0.816 + 0.096 * z),
     { axis: 'y', sides: 18, steps: 12, skin: chainWeights([torso, head], [0.231, 0.861]) },
   );
-  if (d.maja) overalls(rig, torso, hips, d, k);
+  if (d.uniform === 'vet' || d.uniform === 'store') workwear(rig, torso, hips, d, k);
+  else if (d.maja) overalls(rig, torso, hips, d, k);
   else if (d.roman) workshirt(rig, torso, d, k);
   else pullover(rig, torso, d, k);
+  if (d.uniform !== 'vet' && d.uniform !== 'store') workwear(rig, torso, hips, d, k);
   return { hips, spine, torso, head, ...limbs(rig, hips, torso, d) };
 }
 export type HumanBody = ReturnType<typeof outfit>;

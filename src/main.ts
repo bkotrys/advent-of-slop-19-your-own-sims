@@ -1,4 +1,28 @@
 import './style.css';
+import { tryOn, checkout, styleNames, closet } from './rooms/wardrobe.ts';
+import { fold, shelves } from './rooms/orders.ts';
+import { brushHere } from './rooms/foster-hud.ts';
+import { invite, sweep, pour, chooseToy, toss, askHome, moveIn, pageDog } from './rooms/foster.ts';
+import { tend } from './rooms/exam.ts';
+import {
+  enterRequest,
+  chooseMember,
+  exitRoom,
+  syncPack,
+  walkInside,
+  closestStation,
+} from './rooms/inside.ts';
+import { hasDoor } from './rooms/layout.ts';
+import {
+  startJob,
+  standDown,
+  approach,
+  finishRecipe,
+  menuIds,
+  servings,
+  serviceBusy,
+} from './rooms/service.ts';
+
 import { passport, pointSpot } from './outings/hud.ts';
 import { beginOuting, chooseLanding, pointAt, suggest } from './outings/play.ts';
 import { exit as mazeExit } from './outings/hike.ts';
@@ -14,7 +38,6 @@ import { Creation, menu, guide } from './start.ts';
 import { care, placePanel, details, neighbor, market, pausePanel, journal, decorator } from './panels.ts';
 import { Photo } from './photos.ts';
 import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
-import { trail, gifts } from './trail.ts';
 import { Sound } from './sound.ts';
 import type { View } from './view.ts';
 import type { Turntable } from './turntable.ts';
@@ -116,6 +139,11 @@ function drawPanel() {
     case 'care':
       html = care(g);
       break;
+    case 'tea':
+      html =
+        header('pie', l('Podwieczorek', 'Afternoon snack')) +
+        `<div class="body">${tip(l('Szarlotka dla opiekuna, psie ciasteczka i świeża woda dla psów. Cała rodzina znów będzie najedzona.', 'Apple pie for you, dog biscuits and fresh water for your dogs. Everyone will be full.'))}</div><footer>${button('picnic', icon('food') + l('Zamów · 14 monet', 'Order · 14 coins'), 'primary')}</footer>`;
+      break;
     case 'market':
       html = market(g);
       break;
@@ -154,7 +182,9 @@ function drawPanel() {
             save();
             return;
           }
+          const inside = !!g.s.room;
           g.navigate(p, instant);
+          if (inside) setMode();
           view?.follow();
           dirty = true;
           save();
@@ -245,6 +275,8 @@ function handleNews(g: Life) {
   const last = list.at(-1)!;
   audio.play(last.sound, g.s.family[last.who]?.portrait);
   if (page === 'survey') return;
+  if (g.s.room && (g.s.room.working || g.s.room.report || g.s.room.last || g.s.room.welcome > 2.65) && !page)
+    return;
   if (page) {
     message(tr(last.msg));
     return;
@@ -315,7 +347,7 @@ async function start(g: Life) {
   hud(g, speed, false);
   audio.play('start');
   save();
-  if (!g.round && !g.s.count.pet && !g.s.task && g.s.travel < 0)
+  if (!g.s.room && !g.round && !g.s.count.pet && !g.s.task && g.s.travel < 0)
     notify(
       l(
         'Kliknij ziemię, by iść. Wybierz serce, by przytulić psa.',
@@ -336,7 +368,8 @@ function exit() {
 function select(i: number) {
   if (!game) return;
   close();
-  game.select(i);
+  if (game.s.room) chooseMember(game, i);
+  else game.select(i);
   view?.follow();
   audio.play(i ? 'woof' : 'click', game.active.portrait);
 }
@@ -345,6 +378,19 @@ function action(act: Act, other = -1, where?: Point) {
   close();
   view!.follow();
   $('notice').hidden = true;
+  if (
+    hasDoor(g.here) &&
+    ((g.here === 7 && act === 'work') ||
+      (g.here === 6 && act === 'volunteer') ||
+      (g.here === 3 && act === 'vet'))
+  ) {
+    const first = act === 'work' ? 'coffee' : act === 'vet' ? 'exam' : 'bed0';
+    if (g.s.room) approach(g, first);
+    else enterRequest(g, first);
+    save();
+    return;
+  }
+  if (g.s.room) exitRoom(g);
   if (g.begin(act, other, where)) {
     const j = g.s.task;
     if (j && distance(g.active, j.to) > 8)
@@ -354,7 +400,7 @@ function action(act: Act, other = -1, where?: Point) {
 }
 function setMode() {
   if (photo) return;
-  $('hud').hidden = !!game?.round || !!preview;
+  $('hud').hidden = !!game?.round || !!preview || !!game?.s.room;
   $('pins').hidden = $('hud').hidden;
   $('arrange').hidden = !preview;
   if (preview) placing(game!, preview, moving);
@@ -395,6 +441,7 @@ function buy(type: string, n: number) {
     }
     if (type === 'collar') g.pup.tint = n + 1;
     if (type === 'outfit') g.human.tint = n;
+    syncPack(g);
     audio.play('coin');
     save();
     redraw();
@@ -406,7 +453,7 @@ function cameraMode(index: number) {
   close();
   pointers.clear();
   photo = index >= 0 ? new Photo(g, index, photo) : undefined;
-  $('hud').hidden = $('pins').hidden = !!photo;
+  $('hud').hidden = $('pins').hidden = $('minigame').hidden = !!photo;
   $('notice').hidden = true;
   view!.portrait(photo);
   if (photo) photoTools(g, photo);
@@ -503,6 +550,7 @@ function command(key: string) {
       break;
     case 'help':
     case 'place':
+    case 'tea':
     case 'care':
     case 'decor':
     case 'market':
@@ -577,6 +625,112 @@ function command(key: string) {
       select(n);
       action('vet');
       break;
+    case 'enter':
+      close();
+      view?.follow();
+      $('notice').hidden = true;
+      enterRequest(g);
+      save();
+      break;
+    case 'leaveRoom':
+      close();
+      keys.clear();
+      pointers.clear();
+      exitRoom(g);
+      view?.follow();
+      save();
+      break;
+    case 'insideSelect':
+      chooseMember(g, n);
+      break;
+    case 'insideZoom':
+      if (s.room) {
+        s.room.zoomed = false;
+        s.room.zoom = clamp(s.room.zoom * (n > 0 ? 1.237 : 1 / 1.237), 0.862, 2.369);
+      }
+      break;
+    case 'roomFrame':
+      if (s.room) {
+        s.room.zoomed = !s.room.zoomed;
+        s.room.zoom = 1;
+      }
+      break;
+    case 'station':
+      if (value) approach(g, value);
+      break;
+    case 'job':
+      close();
+      if (value) startJob(g, value);
+      save();
+      break;
+    case 'greetHost':
+      if (s.room) {
+        const id = ({ 7: 'barista', 3: 'doctor', 5: 'clerk', 6: 'host' } as const)[s.room.place];
+        approach(g, id);
+      }
+      break;
+    case 'finishJob':
+      if (s.room) standDown(g);
+      keys.clear();
+      save();
+      break;
+    case 'dish':
+      finishRecipe(g);
+      save();
+      break;
+    case 'fabric':
+    case 'wrap':
+    case 'look':
+    case 'fitPose':
+    case 'original':
+    case 'twirl':
+      if (s.room) tryOn(g, cmd, n);
+      break;
+    case 'saveFit':
+      if (s.room) checkout(g);
+      save();
+      break;
+    case 'fold':
+      if (s.room) fold(g, value === undefined ? -1 : n);
+      break;
+    case 'familyAds':
+      show('place');
+      break;
+    case 'candidates':
+      if (s.room) pageDog(g, n);
+      break;
+    case 'invite':
+      if (s.room) invite(g);
+      break;
+    case 'sweep':
+      if (s.room) sweep(g, value === undefined ? -1 : n);
+      break;
+    case 'pour':
+      if (s.room) pour(g);
+      break;
+    case 'toy':
+      if (s.room) chooseToy(g, n);
+      break;
+    case 'toss':
+      if (s.room) toss(g);
+      break;
+    case 'caregiver':
+      askHome(g, value === undefined ? undefined : n);
+      break;
+    case 'welcome':
+      moveIn(g);
+      save();
+      break;
+    case 'tend':
+      if (s.room) {
+        tend(g, value === undefined ? -1 : n);
+        save();
+      }
+      break;
+    case 'patients':
+      if (s.room?.report) standDown(g);
+      show('place');
+      break;
     case 'outing':
       close();
       if (beginOuting(g, value ?? '')) {
@@ -630,16 +784,18 @@ function command(key: string) {
       break;
     case 'neckwear':
       g.pup.neckwear = n === 1 ? 1 : 0;
+      syncPack(g);
       save();
       redraw();
       dirty = true;
       break;
     case 'wear':
-      if (n === 0 || trail.slice(0, s.chapter).some((c) => c.prize === n)) {
+      if (closet(s, n) && styleNames[n]) {
         g.pup.accessory = n;
         save();
         redraw();
-        message(tr(gifts[n]!));
+        message(tr(styleNames[n]!));
+        syncPack(g);
         dirty = true;
       }
       break;
@@ -679,11 +835,22 @@ function command(key: string) {
           f.joy = clamp(f.joy + 18);
         }
         close();
+        syncPack(g);
+        save();
         audio.play('happy');
         notify(l('Cała rodzina najedzona!', 'Everyone is full!'), 'food');
       }
       break;
     case 'newdog':
+      if (s.family.length >= 5) {
+        message(
+          l(
+            'W domu są już cztery psy. Możesz zostać wolontariuszem.',
+            'Your home has four dogs. You can still volunteer.',
+          ),
+        );
+        break;
+      }
       creator = new Creation();
       creator.breed = Math.max(
         0,
@@ -774,6 +941,35 @@ function clickWorld(x: number, y: number) {
     setMode();
     return;
   }
+  if (g.s.room) {
+    const r = g.s.room;
+    if (r.working?.kind === 'foster' && r.working.stage === 'play') {
+      toss(g, p);
+      return;
+    }
+    if (r.working?.kind === 'foster' && r.working.stage === 'brush') {
+      brushHere(g, v, x, y);
+      return;
+    }
+    if (serviceBusy(r)) return;
+    const id = v.pickRoom(x, y);
+    if (id) {
+      command('station:' + id);
+      return;
+    }
+    if (!r.working) {
+      const k = r.pack.findIndex((a) => {
+        const m = v.screen(a, dog(a) ? 0.679 : 1.55);
+        return Math.hypot(m.x - x, m.y - y) < 31;
+      });
+      if (k >= 0) {
+        command('insideSelect:' + k);
+        return;
+      }
+    }
+    walkInside(g, p);
+    return;
+  }
   if (g.aiming) {
     g.throwBall(p);
     handleNews(g);
@@ -804,6 +1000,10 @@ function clickWorld(x: number, y: number) {
   const hit = v.pickProp(x, y, g.here);
   if (hit) {
     const type = hit.type;
+    if (type === 'building') {
+      command('enter');
+      return;
+    }
     if (type === 'stand') show('market');
     else if (type === 'kennel' && g.s.family.length < 5) command('newdog');
     else if (type === 'ball') action('fetch');
@@ -853,6 +1053,10 @@ function guideOuting(e: PointerEvent) {
   const q = view!.projectDown(e.clientX, e.clientY, o.kind === 'balloon' ? flightHeight(o) : 0.087);
   pointAt(g, pointSpot(g, q));
 }
+document.addEventListener('pointermove', (e) => {
+  if (!page && game?.s.room?.working?.kind === 'foster' && view && e.buttons === 1 && pointers.size < 2)
+    brushHere(game, view, e.clientX, e.clientY);
+});
 let dragged = false;
 canvas.onpointerdown = (e) => {
   if (!game || (game.round && !game.dip && !game.s.outing) || page || e.button !== 0) return;
@@ -894,11 +1098,20 @@ canvas.onpointermove = (e) => {
   const next = pt(e.clientX, e.clientY);
   if (pointers.size >= 2) {
     const other = [...pointers.values()].find((p) => p !== q)!;
-    if (distance(other, q) > 4) (photo ?? view).magnify(distance(next, other) / distance(q, other));
+    if (distance(other, q) > 4) {
+      const factor = distance(next, other) / distance(q, other);
+      if (game?.s.room) {
+        game.s.room.zoomed = false;
+        game.s.room.zoom = clamp(game.s.room.zoom * factor, 0.824, 2.369);
+      } else (photo ?? view).magnify(factor);
+    }
     dragged = true;
   } else if (dragged || distance(q, next) > 6) {
     if (photo) photo.drag(next.x - q.x, next.z - q.z);
-    else view.panBy(next.x - q.x, next.z - q.z);
+    else if (game?.s.room) {
+      if (game.s.room.working?.kind === 'fit') tryOn(game, 'twirl', (next.x - q.x) * 0.019);
+      else if (!serviceBusy(game.s.room)) walkInside(game, view.projectDown(e.clientX, e.clientY));
+    } else view.panBy(next.x - q.x, next.z - q.z);
     dragged = true;
   } else return;
   pointers.set(e.pointerId, next);
@@ -911,6 +1124,12 @@ canvas.onpointerup = (e) => {
 canvas.onpointercancel = (e) => pointers.delete(e.pointerId);
 canvas.onwheel = (e) => {
   e.preventDefault();
+  if (!page && game?.s.room) {
+    const r = game.s.room;
+    r.zoomed = false;
+    r.zoom = clamp(r.zoom * Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022), 0.824, 2.369);
+    return;
+  }
   if (!page && !game?.round) (photo ?? view)?.magnify(Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022));
 };
 let tabFocus = false;
@@ -1003,6 +1222,48 @@ document.onkeydown = (e) => {
         e.preventDefault();
         command(keys[key]!);
       }
+    }
+    return;
+  }
+  if (game.s.room) {
+    const r = game.s.room,
+      j = r.working;
+    if (j?.kind === 'fit' && ['a', 'd', 'arrowleft', 'arrowright'].includes(key)) {
+      e.preventDefault();
+      if (key.startsWith('arrow')) command('look:' + (key === 'arrowleft' ? -1 : 1));
+      else command('twirl:' + (key === 'a' ? -0.814 : 0.814));
+    } else if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowright', 'arrowleft'].includes(key)) {
+      e.preventDefault();
+      keys.add(key);
+    } else if (key === 'escape')
+      command(
+        j?.kind === 'foster' && j.confirm !== undefined
+          ? 'caregiver'
+          : j || r.report
+            ? 'finishJob'
+            : 'leaveRoom',
+      );
+    else if (e.code === 'Space') {
+      e.preventDefault();
+      command('pause');
+    } else if (key === 'f') {
+      const f = closestStation(game);
+      if (f) command('station:' + f.id);
+    } else if (key === 'm' && !j) command('map');
+    else if (key === 'n' && !j) command('survey');
+    else if (key === 'c') command('roomFrame');
+    else if (key === '+' || key === '=') command('insideZoom:1');
+    else if (key === '-') command('insideZoom:-1');
+    else if (/^[1-5]$/.test(key)) {
+      const k = Number(key) - 1;
+      if (j?.kind === 'cafe' && k < 3) command('station:' + (j.held < 0 ? menuIds : servings)[k]);
+      else if (j?.kind === 'pack' && k < 5)
+        command(j.step === 'fold' ? 'fold:' + k : 'station:' + shelves[k]);
+      else if (j?.kind === 'fit') command('fabric:' + (k + 1));
+      else if (j?.kind === 'foster' && k < 3)
+        command((j.stage === 'play' ? 'toy:' : j.stage === 'brush' ? 'sweep:' : 'candidates:') + k);
+      else if (j?.kind === 'clinic' && k < 2) command('tend:' + k);
+      else if (!j) command('insideSelect:' + k);
     }
     return;
   }
@@ -1125,13 +1386,16 @@ function loop(now: number) {
       z = pressed('s', 'down') - pressed('w', 'up');
     const d = Math.hypot(x, z);
     const v = d ? view.direction(x / d, z / d) : undefined;
-    const was = g.round;
-    let remaining = dt * (g.round || g.aiming ? 1 : speed);
+    const was = g.round,
+      priorRoom = g.s.room;
+    const activity = priorRoom?.working,
+      balance = g.s.cash;
+    let remaining = dt * (g.round || g.aiming || priorRoom ? 1 : speed);
     while (remaining > 0) {
       const n = Math.min(remaining, 1 / 45);
       g.step(n, v);
       remaining -= n;
-      if (was !== g.round) {
+      if (was !== g.round || priorRoom !== g.s.room) {
         save();
         pointers.clear();
         $('notice').hidden = true;
@@ -1140,11 +1404,17 @@ function loop(now: number) {
         break;
       }
     }
-    if (g.round) gamepad(g);
-    audio.update(!!g.active.move, g.s.minutes % 1440 > 1150);
+    if (g.round || g.s.room) gamepad(g);
+    if (g.s.room?.panel) {
+      const cmd = g.s.room.panel;
+      delete g.s.room.panel;
+      command(cmd);
+    }
+    if (g.s.room?.working?.kind !== 'clinic' || g.s.room.working.stage !== 'heart')
+      audio.update(!!(g.s.room?.pack[g.s.active]?.move ?? g.active.move), g.s.minutes % 1440 > 1150);
     handleNews(g);
     saveTime += dt;
-    if (saveTime >= 4) save();
+    if (saveTime >= 4 || (g.s.room && (activity !== g.s.room.working || balance !== g.s.cash))) save();
   }
   view.draw(g, dt, preview, moving);
   project(g, view, preview);

@@ -402,6 +402,7 @@ function sweptBack(rig: Rig, h: Joint, f: HumanPlan) {
 }
 export function hair(rig: Rig, h: Joint, f: HumanPlan) {
   base(rig, h, f);
+  if (f.uniform === 'coach' || f.uniform === 'barista') return;
   if (f.ola) looseBun(rig, h, f);
   else if (f.leon) quiff(rig, h, f);
   else if (f.maja) puffs(rig, h, f);

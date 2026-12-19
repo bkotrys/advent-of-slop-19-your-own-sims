@@ -402,3 +402,12 @@ export function survey(g: Life, go: (p: Point, instant: boolean) => void) {
   }
   return { action, update };
 }
+let redrawRoom = 0;
+export function indoorRadar(g: Life) {
+  if (!mini.src) mini.src = thumb;
+  const c = $<HTMLCanvasElement>('indoormap');
+  const t = performance.now();
+  if (!c || (c.width !== 300 && t < redrawRoom)) return;
+  paint(c, g, localMap(g.active), false, t);
+  redrawRoom = t + 250;
+}

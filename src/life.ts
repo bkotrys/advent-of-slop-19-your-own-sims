@@ -1,3 +1,6 @@
+import { type Guest, walkWithOwner } from './rooms/rescue.ts';
+import { type Entry, type Room, enterNow, exitRoom, stepRoom, syncPack, walkInside } from './rooms/inside.ts';
+import { hasDoor, nearDoor } from './rooms/layout.ts';
 import { type Outing, type Passport, outingStep, openRound } from './outings/play.ts';
 import { groupAt } from './locator.ts';
 import { meetingPoints } from './outdoors.ts';
@@ -107,9 +110,13 @@ export type Memory = {
   what: Act | 'outing' | 'adopt' | 'friend' | 'birthday' | 'trophy' | 'ill';
   who: string;
 };
+export type Uniform = 'vet' | 'coach' | 'care' | 'barista' | 'store';
+const uniforms: (Uniform | undefined)[] = ['vet', 'coach', 'care', 'barista', undefined, undefined, 'store'];
 export type Actor = Point &
   Record<Need, number> & {
     name: string;
+    uniform?: Uniform;
+    owner?: number;
     portrait: number;
     accessory: number;
     neckwear?: 0 | 1;
@@ -144,6 +151,7 @@ export type Actor = Point &
     friends: Record<string, number>;
     pack: Record<number, number>;
     lastCare: number;
+    checkups?: { day: number; weight: number; stars: number; ill: boolean }[];
   };
 type Task = {
   act: Act;
@@ -159,7 +167,7 @@ type Task = {
   to: Point;
 };
 export type SoundName =
-  'bell' | 'click' | 'happy' | 'coin' | 'woof' | 'howl' | 'water' | 'jump' | 'sleep' | 'start';
+  'bell' | 'click' | 'happy' | 'coin' | 'woof' | 'howl' | 'water' | 'jump' | 'sleep' | 'start' | 'pulse';
 export type News = { msg: Phrase; sound: SoundName; who: number; symbol: string };
 export type State = {
   version: 1;
@@ -178,6 +186,10 @@ export type State = {
   awards: string[];
   furnishings: Decor[];
   planted?: number[];
+  entry?: Entry;
+  room?: Room;
+  guests?: Guest[];
+  wardrobe?: number[];
   outing?: Outing;
   passport?: Passport;
   task: Task | null;
@@ -305,6 +317,21 @@ export const residents = [
     ),
   },
 ] as const;
+export function biography(s: State, i: number) {
+  const n = s.town[i]!;
+  if (residents[i]) return residents[i]!;
+  const caregiver = s.town[n.owner ?? 0]!;
+  return {
+    name: n.name,
+    portrait: n.portrait,
+    home: district(caregiver),
+    job: say('Nowy dom · ' + caregiver.name, 'New home · ' + caregiver.name),
+    line: say(
+      `${n.name} poznaje cię po zapachu i merda ogonem. Wspólne chwile w schronisku zostają w pamięci!`,
+      `${n.name} remembers your scent from the shelter. Look at that tail go!`,
+    ),
+  };
+}
 export const goals = [
   { key: 'pet', n: 1, title: say('Przytul psa', 'Cuddle your dog'), pay: 20 },
   { key: 'fetch', n: 1, title: say('Pobawcie się w aport', 'Play fetch'), pay: 25 },
@@ -371,7 +398,7 @@ export function fresh(
     family,
     town: residents.map((r, i) => {
       const a = places[r.home]!.p;
-      return actor(nearest(pt(a.x - 2, a.z + 1)), r.name, r.portrait, i % 6, 5);
+      return { ...actor(nearest(pt(a.x - 2, a.z + 1)), r.name, r.portrait, i % 6, 5), uniform: uniforms[i] };
     }),
     active: 0,
     buddy: 1,
@@ -554,6 +581,7 @@ export class Life {
     a.trait = trait;
     a.lastCare = s.minutes;
     s.family.push(a);
+    syncPack(this);
     this.remember(a, 'adopt', this.human.name);
     this.select(s.family.length - 1);
     this.reward();
@@ -645,6 +673,7 @@ export class Life {
   }
   cancel() {
     const s = this.s;
+    delete s.entry;
     if (s.outing) {
       this.stop(this.pup);
       delete s.outing;
@@ -664,12 +693,17 @@ export class Life {
   }
   walk(p: Point) {
     if (this.round) return;
+    if (this.s.room) {
+      walkInside(this, p);
+      return;
+    }
     this.cancel();
     this.go(this.active, p);
   }
   travel(i: number, instant = false) {
     const dest = places[i]?.p;
     if (!dest || this.round) return;
+    exitRoom(this);
     this.cancel();
     this.s.travel = i;
     const group = i >= 9 ? meetingPoints(i, this.s.family.length, this.s.active, this.nav) : undefined;
@@ -690,6 +724,7 @@ export class Life {
   }
   navigate(target: Point, instant = false) {
     if (this.round) return;
+    exitRoom(this);
     const s = this.s;
     const group = groupAt(target, this.nav, s.active, s.family.length);
     const i = district(group[s.active]!);
@@ -710,6 +745,10 @@ export class Life {
       s.visited.push(place);
       this.reward();
     }
+    if (s.entry?.place === place) {
+      enterNow(this);
+      return;
+    }
     this.emit(places[place]!.name, 'bell', -1, places[place]!.icon);
   }
   steer(dx: number, dz: number, dt: number) {
@@ -728,6 +767,10 @@ export class Life {
     a.move = v;
     a.pose = 'walk';
     a.auto = 0.22;
+    const i = this.here;
+    if (hasDoor(i) && dz < -0.59 && nearDoor(a, i) && a.z < places[i].p.z - 1.602) {
+      this.s.entry = { place: i };
+    }
   }
   speedOf(a: Actor) {
     return (
@@ -759,7 +802,7 @@ export class Life {
   }
   begin(act: Act, other = -1, where?: Point) {
     const s = this.s;
-    if (this.round) return false;
+    if (this.round || s.room) return false;
     const pair = paired.includes(act);
     if (
       act === 'hunt' &&
@@ -1141,7 +1184,7 @@ export class Life {
       }
     }
   }
-  private addTime(amount: number) {
+  addTime(amount: number) {
     const previous = day(this.s);
     this.s.minutes += amount;
     if (previous !== day(this.s)) this.fullDay();
@@ -1163,6 +1206,15 @@ export class Life {
       ? gifts[chapter.prize]!
       : say('Nowy rozdział w dzienniku', 'New chapter in the journal');
     this.emit(say(prize[0] + ' · +' + coins, prize[1] + ' · +' + coins), 'coin', this.s.buddy, 'medal');
+  }
+  // Mini-games have already animated the action. Settle the same rewards,
+  // needs, story chapters and daily goals as the shorter outdoor actions.
+  finishService(act: 'work' | 'vet' | 'volunteer' | 'social' | 'pet' | 'treat', who = 0, partner = -1) {
+    const s = this.s;
+    if (!s.room || s.task || this.round || !s.family[who]) return;
+    s.task = { act, who, partner, time: 1, duration: 1, to: s.family[who]!, started: true };
+    this.complete();
+    syncPack(this);
   }
   private complete() {
     const s = this.s,
@@ -1510,7 +1562,8 @@ export class Life {
     a.auto = 1.5 + this.random() * 2.2;
     if (town) {
       if (this.s.task?.partner === -2 - i) return;
-      const home = residents[i]!.home;
+      if (walkWithOwner(this, a, i)) return;
+      const home = residents[i]?.home ?? 1;
       const hour = (this.s.minutes / 60) % 24;
       const zone =
         hour >= 16 && hour < 19 && i % 2 === 0 ? 1 : hour >= 12 && hour < 13 && i % 2 === 1 ? 7 : home;
@@ -1654,6 +1707,24 @@ export class Life {
     const s = this.s,
       r = this.round,
       j = s.task;
+    if (s.room) {
+      this.addTime(dt * 1.72);
+      this.second += dt;
+      for (const [k, a] of s.family.entries()) {
+        if (dog(a)) rainCoat(a, false, dt);
+        if (this.second >= 1) {
+          a.food = clamp(a.food - 0.116);
+          a.energy = clamp(a.energy - (s.room.pack[k]?.move ? 0.133 : 0.049));
+          a.jealous = Math.max(0, a.jealous - 1);
+        }
+      }
+      if (this.second >= 1) {
+        this.second -= 1;
+        syncPack(this);
+      }
+      stepRoom(this, dt, steering);
+      return;
+    }
     if (r?.kind === 'outing' && s.outing) {
       outingStep(this, dt, steering);
       if (!s.outing) this.addTime(11);
@@ -1744,6 +1815,10 @@ export class Life {
       if (dog(a)) rainCoat(a, raining, dt);
       this.free(a, i, dt, true);
     }
+    if (s.entry && s.travel < 0) {
+      enterNow(this);
+      return;
+    }
     if (s.travel < 0) this.spacing(dt);
     if (j && s.task === j) {
       const a = s.family[j.who]!;
@@ -1804,6 +1879,7 @@ export function restore(raw: string | null): Life | null {
       a.routine ??= null;
       a.pack ??= {};
     }
+    s.town.forEach((a, i) => (a.uniform = uniforms[i]));
     const game = new Life(s);
     // Migrate actions saved between the last stride and the first pose.
     if (s.task?.started && !s.task.flight) {
@@ -1822,6 +1898,23 @@ export function restore(raw: string | null): Life | null {
       if (s.outing.kind === 'hike' || s.outing.kind === 'balloon') game.round = openRound();
       else delete s.outing;
     } else delete s.outing;
+    if (s.entry && (!hasDoor(s.entry.place) || s.task || s.travel !== s.entry.place)) delete s.entry;
+    if (s.room) {
+      const r = s.room;
+      if (
+        s.task ||
+        s.travel >= 0 ||
+        s.outing ||
+        r.place !== game.here ||
+        !hasDoor(r.place) ||
+        !Array.isArray(r.pack) ||
+        r.pack.length !== s.family.length ||
+        !r.residents?.length ||
+        r.pack.some((a) => !Number.isFinite(a.x) || !Number.isFinite(a.z) || !Array.isArray(a.path))
+      )
+        delete s.room;
+      else syncPack(game);
+    }
     if (s.task?.ball) game.pathBall = s.task.ball;
     return game;
   } catch {

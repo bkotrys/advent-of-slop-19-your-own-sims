@@ -9,7 +9,7 @@ import { frames } from './anatomy.ts';
 
 type Lookup = (a: Actor) => Character | undefined;
 
-function tennis() {
+export function tennis() {
   const ball = group();
   part(ball, 'ball', 0xffb915, 0, 0, 0, 0.257, 0.257, 0.257);
   for (const sign of [-1, 1]) {
