@@ -1,22 +1,46 @@
 <!doctype html>
-<html lang="en">
+<html lang="pl">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Psia Przystań · Your own Sims</title>
+    <meta name="theme-color" content="#fff3cf" />
+    <meta
+      name="description"
+      content="Załóż psią rodzinę, steruj opiekunem i psami, poznaj sąsiadów i odkrywaj miasteczko w grze 3D."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Psia Przystań · Your own Sims" />
+    <meta
+      property="og:description"
+      content="Osiem ras, dziewięć miejsc i własny dom. Jaką przygodę przeżyjecie razem?"
+    />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./paw.svg" />
+    <link rel="preload" href="./src/meadow.webp" as="image" />
     <script type="module" src="./src/badge.ts"></script>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="19" name="Your own Sims"></advent-badge>
-    <main id="app"></main>
+    <main id="app">
+      <section id="menu">
+        <div id="cover"></div>
+        <div id="titles"></div>
+        <div id="prefs"></div>
+      </section>
+      <section id="play" hidden>
+        <canvas id="scene"></canvas>
+        <div id="pins"></div>
+        <div id="hud"></div>
+        <div id="gamepad"></div>
+        <div id="minigame"></div>
+        <div id="arrange"></div>
+        <div id="notice" role="status" hidden></div>
+      </section>
+      <dialog id="dialog" aria-labelledby="heading"></dialog>
+    </main>
   </body>
 </html>

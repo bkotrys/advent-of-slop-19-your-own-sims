@@ -1,4 +1,840 @@
-// The page starts here. This line only shows that it is published.
-const app = document.querySelector<HTMLElement>('#app');
-if (app === null) throw new Error('Missing #app in index.html');
-app.textContent = 'Nothing here yet.';
+import './style.css';
+import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
+import { pt, clamp, distance, decor, fixtures, type Point, type Decor } from './town.ts';
+import {
+  $,
+  read,
+  write,
+  tr,
+  l,
+  button,
+  icon,
+  esc,
+  header,
+  tip,
+  lang,
+  setLanguage,
+  circle,
+} from './common.ts';
+import { Creation, menu, guide } from './start.ts';
+import {
+  mapPanel,
+  care,
+  placePanel,
+  details,
+  neighbor,
+  market,
+  pausePanel,
+  journal,
+  decorator,
+} from './panels.ts';
+import { buildHud, hud, gamepad, placing, project } from './hud.ts';
+import { trail, gifts } from './trail.ts';
+import { Sound } from './sound.ts';
+import type { View } from './view.ts';
+const dialog = $<HTMLDialogElement>('dialog'),
+  canvas = $<HTMLCanvasElement>('scene');
+const audio = new Sound(),
+  keys = new Set<string>();
+let photo = false;
+let saved = restore(read('save')),
+  game: Life | undefined,
+  view: View | undefined;
+let creator = new Creation(),
+  page = '',
+  arg = 0,
+  history: { page: string; arg: number }[] = [];
+let speed = 1,
+  previous = 0,
+  uiTime = 0,
+  saveTime = 0,
+  loading = false,
+  dirty = false;
+let noticeTimer = 0,
+  saveFailed = false,
+  preview: Decor | undefined,
+  moving = -1;
+const pointers = new Map<number, Point>();
+function language() {
+  document.documentElement.lang = lang;
+  document.querySelector<HTMLElement>('advent-badge')!.lang = lang;
+  const desc = l(
+    'Załóż psią rodzinę, steruj opiekunem i psami, poznaj sąsiadów i odkrywaj miasteczko w grze 3D.',
+    'Create your dog family, play as the human or any dog, make friends and explore a 3D town.',
+  );
+  document.title = l('Psia Przystań', 'Paw Haven') + ' · Your own Sims';
+  document.querySelector<HTMLMetaElement>('meta[name=description]')!.content = desc;
+  document.querySelector<HTMLMetaElement>('meta[property="og:title"]')!.content = document.title;
+  document.querySelector<HTMLMetaElement>('meta[property="og:description"]')!.content = desc;
+  if (!game) menu(saved, audio.on);
+  else {
+    buildHud(game);
+    hud(game, speed, false);
+    if (preview) placing(game, preview, moving);
+  }
+}
+language();
+function drawPanel() {
+  let html = '',
+    wide = false;
+  const g = game!;
+  switch (page) {
+    case 'help':
+      html = guide();
+      break;
+    case 'create':
+      html = creator.render();
+      wide = true;
+      break;
+    case 'adopt':
+      html = creator.render(true);
+      break;
+    case 'settings':
+      html = pausePanel(game || null, audio.on, audio.music);
+      break;
+    case 'map':
+      html = mapPanel(g, arg);
+      wide = true;
+      break;
+    case 'place':
+      html = placePanel(g);
+      break;
+    case 'profile':
+      html = details(g, arg);
+      break;
+    case 'care':
+      html = care(g);
+      break;
+    case 'market':
+      html = market(g);
+      break;
+    case 'decor':
+      html = decorator(g);
+      wide = true;
+      break;
+    case 'journal':
+      html = journal(g, arg);
+      break;
+    case 'neighbor':
+      html = neighbor(g, arg);
+      break;
+    case 'overwrite':
+      html =
+        header('save', l('Nowa rodzina', 'New family')) +
+        `<div class="body">${tip(l('Po wprowadzeniu nowej rodziny zastąpisz zapis poprzedniej.', 'Moving in a new family will replace your previous save.'))}</div><footer>${button('close', l('Anuluj', 'Cancel'), 'secondary')}${button('make', l('Dalej', 'Continue'), 'primary')}</footer>`;
+      break;
+    case 'error':
+      html =
+        header('warning', l('Nie udało się uruchomić gry', 'Couldn’t load the game')) +
+        `<div class="body">${tip(l('Sprawdź połączenie i obsługę WebGL 2 w przeglądarce.', 'Check your connection and WebGL 2 support in your browser.'))}</div>`;
+      break;
+  }
+  dialog.classList.toggle('wide', wide);
+  dialog.innerHTML = html;
+}
+function show(next: string, n = 0, replace = false) {
+  if (page && !replace) history.push({ page, arg });
+  page = next;
+  arg = n;
+  keys.clear();
+  pointers.clear();
+  drawPanel();
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  dialog.querySelector<HTMLButtonElement>('header button')?.focus({ preventScroll: true });
+}
+function redraw() {
+  const scroll = dialog.scrollTop;
+  drawPanel();
+  dialog.scrollTop = scroll;
+}
+function close(all = true) {
+  if (!all && history.length) {
+    const prior = history.pop()!;
+    show(prior.page, prior.arg, true);
+    return;
+  }
+  dialog.close();
+  history = [];
+  page = '';
+  keys.clear();
+  previous = performance.now();
+  dirty = true;
+  uiTime = 0;
+}
+function notify(text: string, symbol = 'star') {
+  const el = $('notice');
+  el.innerHTML = icon(symbol) + `<span>${esc(text)}</span>`;
+  el.hidden = false;
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => (el.hidden = true), 3200);
+}
+function message(text: string) {
+  if (!page) {
+    notify(text, 'bell');
+    return;
+  }
+  let msg = dialog.querySelector('.inlineNotice');
+  if (!msg) {
+    msg = document.createElement('p');
+    msg.className = 'inlineNotice';
+    dialog.querySelector('header')?.after(msg);
+  }
+  msg.textContent = text;
+  dialog.scrollTop = 0;
+}
+function handleNews(g: Life) {
+  if (!g.news.length) return;
+  const list = g.news.splice(0);
+  const last = list.at(-1)!;
+  audio.play(last.sound, g.s.family[last.who]?.portrait);
+  if (page) {
+    message(tr(last.msg));
+    return;
+  }
+  const visible = list.filter(
+    (q) => q.sound !== 'click' && !(g.round && ['jump', 'happy'].includes(q.sound)),
+  );
+  if (visible.length) {
+    const n = visible.at(-1)!;
+    notify(
+      visible
+        .slice(-2)
+        .map((item) => tr(item.msg))
+        .join('  ·  '),
+      n.symbol,
+    );
+  }
+  uiTime = 0;
+}
+function save() {
+  if (!game) return;
+  saved = game;
+  const ok = write('save', JSON.stringify(game.s));
+  if (!ok && !saveFailed) {
+    notify(
+      l('Zapis dostępny tylko do zamknięcia strony.', 'Progress only lasts until you close this tab.'),
+      'warning',
+    );
+    saveFailed = true;
+  }
+  saveTime = 0;
+}
+async function start(g: Life) {
+  if (loading) return;
+  loading = true;
+  const trigger = dialog.open ? dialog.querySelector('footer .primary') : $('titles').querySelector('.big');
+  if (trigger) trigger.textContent = l('Wczytywanie…', 'Loading…');
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  try {
+    if (!view) {
+      const module = await import('./view.ts');
+      view = new module.View(canvas);
+    }
+    view.reset();
+    view.draw(g, 0.01);
+  } catch (error) {
+    console.error(error);
+    loading = false;
+    menu(saved, audio.on);
+    show('error');
+    return;
+  }
+  loading = false;
+  game = g;
+  speed = 1;
+  preview = undefined;
+  $('play').hidden = false;
+  $('menu').hidden = true;
+  $('notice').hidden = true;
+  close();
+  buildHud(g);
+  hud(g, speed, false);
+  audio.play('start');
+  save();
+  if (!g.s.count.pet && !g.s.task)
+    notify(
+      l(
+        'Kliknij ziemię, by iść. Wybierz serce, by przytulić psa.',
+        'Tap the ground to move. Choose the heart to cuddle your dog.',
+      ),
+      'paw',
+    );
+}
+function exit() {
+  if (game?.round) game.cancel();
+  save();
+  game = undefined;
+  close();
+  $('play').hidden = true;
+  $('menu').hidden = false;
+  menu(saved, audio.on);
+}
+function select(i: number) {
+  if (!game) return;
+  close();
+  game.select(i);
+  view?.follow();
+  audio.play(i ? 'woof' : 'click', game.active.portrait);
+}
+function action(act: Act, other = -1, where?: Point) {
+  const g = game!;
+  close();
+  view!.follow();
+  $('notice').hidden = true;
+  if (g.begin(act, other, where)) {
+    const j = g.s.task;
+    if (j && distance(g.active, j.to) > 8)
+      notify(l('W drodze', 'On the way') + ' · ' + tr(actions[act]), 'walk');
+  }
+  handleNews(g);
+}
+function setMode() {
+  if (photo) return;
+  $('hud').hidden = !!game?.round || !!preview;
+  $('pins').hidden = $('hud').hidden;
+  $('arrange').hidden = !preview;
+  if (preview) placing(game!, preview, moving);
+  gamepad(game!);
+  dirty = true;
+  uiTime = 0;
+}
+function arrange(kind: number, index = -1) {
+  const g = game!,
+    s = g.s;
+  if (index < 0 && s.cash < decor[kind]!.price) {
+    message(l('Za mało monet. Zarób w kawiarni.', 'Earn more coins at the café.'));
+    return;
+  }
+  close();
+  moving = index;
+  $('notice').hidden = true;
+  preview = index < 0 ? { kind, rot: 0, tint: 0, x: 0, z: 2 } : { ...s.furnishings[index]! };
+  view!.centerAt(pt(0, 1.3));
+  setMode();
+}
+function finishPlacement() {
+  preview = undefined;
+  moving = -1;
+  view!.follow();
+  setMode();
+  save();
+}
+function buy(type: string, n: number) {
+  const g = game!,
+    s = g.s;
+  const cost = type === 'buy' ? (n === 0 ? 14 : 12) : type === 'collar' ? 15 : 10;
+  if ((type === 'collar' && g.pup.tint === n + 1) || (type === 'outfit' && g.human.tint === n)) return;
+  if (g.pay(cost)) {
+    if (type === 'buy') {
+      if (n === 0) s.food += 5;
+      else s.snacks += 5;
+    }
+    if (type === 'collar') g.pup.tint = n + 1;
+    if (type === 'outfit') g.human.tint = n;
+    audio.play('coin');
+    save();
+    redraw();
+    dirty = true;
+  } else handleNews(g);
+}
+function cameraMode(index: number) {
+  const g = game!;
+  close();
+  photo = index >= 0;
+  $('hud').hidden = $('pins').hidden = photo;
+  $('notice').hidden = true;
+  $('gamepad').innerHTML = photo
+    ? `<div class="photoControls box">
+   ${circle('endphoto', 'close', l('Wróć', 'Return'))}
+   ${circle('shot:' + ((index + g.s.family.length - 1) % g.s.family.length), 'left', l('Poprzednie', 'Previous'))}
+   <b>${index === 0 ? l('Rodzina', 'Family') : esc(g.s.family[index]!.name)}</b>
+   ${circle('shot:' + ((index + 1) % g.s.family.length), 'right', l('Następne', 'Next'))}
+   ${button('download', icon('camera') + l('Zapisz', 'Save'), 'primary', 'PNG')}
+   </div>`
+    : '';
+  view!.portrait(g, index);
+  if (!photo) setMode();
+}
+function command(key: string) {
+  if (loading) return;
+  audio.start();
+  const [cmd, value] = key.split(':'),
+    n = Number(value) || 0;
+  const g = game!,
+    s = g?.s;
+  if (key !== 'jump' && cmd !== 'guess') audio.play('click');
+  switch (cmd) {
+    case 'lang':
+      setLanguage(value === 'en' ? 'en' : 'pl');
+      language();
+      if (page) redraw();
+      break;
+    case 'sound':
+      audio.toggle();
+      if (page) redraw();
+      else menu(saved, audio.on);
+      break;
+    case 'music':
+      audio.toggleMusic();
+      redraw();
+      break;
+    case 'full':
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else if (document.fullscreenEnabled) void document.documentElement.requestFullscreen().catch(() => {});
+      else
+        message(
+          l('Pełny ekran niedostępny w tej przeglądarce.', 'Full screen is unavailable in this browser.'),
+        );
+      break;
+    case 'close':
+      close(false);
+      break;
+    case 'back':
+      close(false);
+      break;
+    case 'new':
+      if (saved) {
+        show('overwrite');
+        break;
+      }
+    case 'make':
+      creator = new Creation();
+      show('create', 0, true);
+      break;
+    case 'person':
+    case 'breed':
+    case 'tint':
+    case 'morepet':
+    case 'include':
+      creator.choose(cmd, n, page === 'adopt');
+      redraw();
+      break;
+    case 'continue':
+      if (saved) void start(saved);
+      break;
+    case 'create':
+      void start(new World(creator.create()));
+      break;
+    case 'pause':
+    case 'settings':
+      show('settings');
+      break;
+    case 'leave':
+      exit();
+      break;
+    case 'help':
+    case 'place':
+    case 'care':
+    case 'decor':
+    case 'market':
+    case 'neighbor':
+    case 'profile':
+      show(cmd, n);
+      break;
+    case 'journal':
+      show('journal', n, page === 'journal');
+      break;
+    case 'wallet':
+      show('journal', 2);
+      break;
+    case 'current':
+      show('profile', s.active);
+      break;
+    case 'select':
+      select(n);
+      break;
+    case 'speed':
+      speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+      break;
+    case 'map':
+      show('map', g.here);
+      break;
+    case 'dest':
+      show('map', n, page === 'map');
+      break;
+    case 'goto':
+    case 'walkto':
+      close();
+      g.travel(n, cmd === 'goto');
+      view!.follow();
+      save();
+      break;
+    case 'hello':
+      action('social', n);
+      break;
+    case 'playmate':
+      action('play', n);
+      break;
+    case 'act':
+      action(value as Act);
+      break;
+    case 'checkup':
+      select(n);
+      action('vet');
+      break;
+    case 'cancel':
+      g.cancel();
+      setMode();
+      break;
+    case 'shot':
+      cameraMode(n);
+      break;
+    case 'endphoto':
+      cameraMode(-1);
+      break;
+    case 'download': {
+      view!.draw(g, 0);
+      const link = document.createElement('a');
+      link.download = 'paw-haven.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      break;
+    }
+    case 'wear':
+      if (n === 0 || trail.slice(0, s.chapter).some((c) => c.prize === n)) {
+        g.pup.accessory = n;
+        save();
+        redraw();
+        message(tr(gifts[n]!));
+        dirty = true;
+      }
+      break;
+    case 'scent':
+      if (!dog(g.active)) select(s.buddy);
+      else if (g.scent && distance(g.scent, g.active) <= g.range) action('hunt');
+      else show('journal', 3);
+      break;
+    case 'jump':
+      g.input();
+      break;
+    case 'guess':
+      g.input(n);
+      break;
+    case 'collar':
+    case 'outfit':
+    case 'buy':
+      buy(cmd, n);
+      break;
+    case 'picnic':
+      if (g.pay(14)) {
+        for (const f of s.family) {
+          f.food = 100;
+          f.joy = clamp(f.joy + 18);
+        }
+        close();
+        audio.play('happy');
+        notify(l('Cała rodzina najedzona!', 'Everyone is full!'), 'food');
+      }
+      break;
+    case 'newdog':
+      creator = new Creation();
+      creator.breed = Math.max(
+        0,
+        Array.from({ length: 8 }, (_, k) => k).find((k) => !s.family.some((f) => f.portrait === k)) ?? 0,
+      );
+      show('adopt');
+      break;
+    case 'adopt':
+      creator.sync();
+      if (g.adopt(creator.names[creator.breed]!, creator.breed, creator.traits[creator.breed])) {
+        close();
+        view!.follow();
+        save();
+      }
+      break;
+    case 'rotate':
+      view!.turn(n);
+      break;
+    case 'zoom':
+      view!.magnify(n > 0 ? 1.26 : 1 / 1.26);
+      break;
+    case 'follow':
+      view!.follow();
+      break;
+    case 'floor':
+      s.floor = n;
+      redraw();
+      save();
+      dirty = true;
+      break;
+    case 'placeitem':
+      arrange(n);
+      break;
+    case 'moveitem':
+      arrange(s.furnishings[n]!.kind, n);
+      break;
+    case 'color':
+      preview!.tint = n;
+      setMode();
+      break;
+    case 'pivot':
+      preview!.rot = (preview!.rot + 1) % 4;
+      setMode();
+      break;
+    case 'sell':
+      if (moving >= 0) g.sell(moving);
+      finishPlacement();
+      break;
+    case 'abort':
+      finishPlacement();
+      break;
+    case 'confirm':
+      if (preview && g.place(preview, moving)) finishPlacement();
+      break;
+  }
+  if (game) {
+    setMode();
+    handleNews(game);
+  }
+}
+document.addEventListener('click', (e) => {
+  const target = (e.target as Element).closest<HTMLElement>('[data-do]');
+  if (target && !target.hasAttribute('disabled')) command(target.dataset.do!);
+});
+dialog.oncancel = (e) => {
+  e.preventDefault();
+  close(false);
+};
+dialog.onclick = (e) => {
+  if (e.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close(false);
+};
+function clickWorld(x: number, y: number) {
+  const g = game!,
+    v = view!,
+    p = v.projectDown(x, y);
+  if (preview) {
+    preview.x = Math.round(p.x * 4) / 4;
+    preview.z = Math.round(p.z * 4) / 4;
+    setMode();
+    return;
+  }
+  if (g.aiming) {
+    g.throwBall(p);
+    handleNews(g);
+    return;
+  }
+  const under = (q: Point, height: number, r: number) => {
+    const a = v.screen(q),
+      b = v.screen(q, height);
+    return Math.abs(a.x - x) < r && y >= b.y - r * 0.5 && y <= a.y + r * 0.5;
+  };
+  const actor = g.s.family.findIndex((a) => under(a, dog(a) ? 1.45 : 2.4, 22));
+  if (actor >= 0) {
+    if (actor === g.s.active) show('profile', actor);
+    else select(actor);
+    return;
+  }
+  const resident = g.s.town.findIndex((a) => under(a, dog(a) ? 1.45 : 2.4, 24));
+  if (resident >= 0) {
+    show('neighbor', resident);
+    return;
+  }
+  for (const piece of g.s.furnishings) {
+    if (!under(piece, 1, 29)) continue;
+    if (piece.kind === 2 || piece.kind === 4 || piece.kind === 6) {
+      action('rest', -1, piece);
+      return;
+    }
+    if (piece.kind === 7) {
+      action('fetch');
+      return;
+    }
+  }
+  for (const f of fixtures) {
+    if (f.place !== g.here) continue;
+    if (f.place === 4 && under(f, f.type === 'mail' ? 1.8 : 1.04, f.type === 'tub' ? 38 : 28)) {
+      if (f.type === 'bowl') {
+        if (!g.s.active) g.select(g.s.buddy);
+        action('meal');
+        return;
+      }
+      if (f.type === 'tub') {
+        action('wash');
+        return;
+      }
+      if (f.type === 'cushion' || f.type === 'sofa' || f.type === 'kennelyard') {
+        action('rest', -1, pt(f.x, f.z));
+        return;
+      }
+      if (f.type === 'garden') {
+        action('garden');
+        return;
+      }
+      if (f.type === 'kitchen') {
+        select(0);
+        action('meal');
+        return;
+      }
+      if (f.type === 'mail' || f.type === 'desk') {
+        show('place');
+        return;
+      }
+    }
+    if (
+      (f.type === 'building' && Math.abs(f.x - p.x) < 5 && Math.abs(f.z - p.z) < 4.4) ||
+      (f.type === 'pond' && Math.abs(p.x - f.x) < 7 && Math.abs(p.z - f.z) < 4.5) ||
+      (['hurdle', 'tent', 'fountain'].includes(f.type) && under(f, 1.86, 39))
+    ) {
+      show('place');
+      return;
+    }
+  }
+  view!.follow();
+  g.walk(p);
+  audio.play('click');
+}
+let dragged = false;
+canvas.onpointerdown = (e) => {
+  if (!game || game.round || page || photo || e.button !== 0) return;
+  if (!pointers.size) dragged = false;
+  pointers.set(e.pointerId, pt(e.clientX, e.clientY));
+  canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove = (e) => {
+  const q = pointers.get(e.pointerId);
+  if (!q || !view) return;
+  const next = pt(e.clientX, e.clientY);
+  if (pointers.size >= 2) {
+    const other = [...pointers.values()].find((p) => p !== q)!;
+    if (distance(other, q) > 4) view.magnify(distance(next, other) / distance(q, other));
+    dragged = true;
+  } else if (dragged || distance(q, next) > 6) {
+    view.panBy(next.x - q.x, next.z - q.z);
+    dragged = true;
+  } else return;
+  pointers.set(e.pointerId, next);
+};
+canvas.onpointerup = (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (!dragged) clickWorld(e.clientX, e.clientY);
+};
+canvas.onpointercancel = (e) => pointers.delete(e.pointerId);
+canvas.onwheel = (e) => {
+  e.preventDefault();
+  if (!page && !game?.round && !photo) view?.magnify(Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022));
+};
+document.onkeydown = (e) => {
+  if (
+    !game ||
+    page ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.altKey ||
+    (e.target instanceof Element && e.target.closest('advent-badge,input'))
+  )
+    return;
+  if (e.repeat) return;
+  const key = e.key.toLowerCase();
+  if (photo) {
+    if (key === 'escape') cameraMode(-1);
+    return;
+  }
+  if (game.round) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (game.round.kind === 'race') command('jump');
+    }
+    if (key === 'escape') command('cancel');
+    if ((game.round?.kind === 'track' || game.round?.kind === 'show') && /^[1-4]$/.test(key))
+      command('guess:' + (Number(key) - 1));
+    return;
+  }
+  if (preview) {
+    if (key === 'escape') command('abort');
+    if (key === 'r') command('pivot');
+    return;
+  }
+  const bindings: Record<string, string> = {
+    escape: 'pause',
+    ' ': 'pause',
+    m: 'map',
+    q: 'rotate:-1',
+    e: 'rotate:1',
+    '+': 'zoom:1',
+    '-': 'zoom:-1',
+    c: 'follow',
+    j: 'journal:0',
+  };
+  if (bindings[key]) {
+    e.preventDefault();
+    command(bindings[key]!);
+    return;
+  }
+  if (/^[1-5]$/.test(key)) {
+    select(Number(key) - 1);
+    return;
+  }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowright', 'arrowleft'].includes(key)) {
+    e.preventDefault();
+    keys.add(key);
+    view?.follow();
+    if (game.s.task || game.s.travel >= 0) game.cancel();
+  }
+};
+document.onkeyup = (e) => keys.delete(e.key.toLowerCase());
+window.onblur = () => keys.clear();
+window.addEventListener('resize', () => {
+  view?.resize();
+  dirty = true;
+});
+document.onfullscreenchange = () => {
+  if (!game) menu(saved, audio.on);
+};
+document.onvisibilitychange = () => {
+  if (document.hidden && game) {
+    save();
+    if (!photo && !page && !game.round && !preview) show('settings');
+  }
+  previous = performance.now();
+};
+window.addEventListener('pagehide', save);
+const pressed = (letter: string, direction: string) =>
+  Number(keys.has(letter) || keys.has('arrow' + direction));
+function loop(now: number) {
+  requestAnimationFrame(loop);
+  const dt = clamp((now - previous) / 1000, 0, 0.2);
+  previous = now;
+  if (!game || !view || document.hidden || (page && !dirty)) return;
+  const g = game;
+  if (photo) {
+    view.draw(g, dt);
+    return;
+  }
+  if (!preview && !page) {
+    const x = pressed('d', 'right') - pressed('a', 'left'),
+      z = pressed('s', 'down') - pressed('w', 'up');
+    const d = Math.hypot(x, z);
+    const v = d ? view.direction(x / d, z / d) : undefined;
+    const was = g.round;
+    let remaining = dt * (g.round || g.aiming ? 1 : speed);
+    while (remaining > 0) {
+      const n = Math.min(remaining, 1 / 45);
+      g.step(n, v);
+      remaining -= n;
+      if (was !== g.round) {
+        $('notice').hidden = true;
+        setMode();
+        keys.clear();
+        break;
+      }
+    }
+    if (g.round) gamepad(g);
+    audio.update(!!g.active.move, g.s.minutes % 1440 > 1150);
+    handleNews(g);
+    saveTime += dt;
+    if (saveTime >= 4) save();
+  }
+  view.draw(g, dt, preview, moving);
+  project(g, view, preview);
+  uiTime -= dt;
+  if (uiTime <= 0) {
+    hud(g, speed, false);
+    uiTime = 0.1;
+  }
+  dirty = false;
+}
+requestAnimationFrame(loop);

@@ -1,0 +1,578 @@
+import { T, Batch, group, part, type Group } from './sculpt.ts';
+import { ground, lot, interior, furniture } from './scenery.ts';
+import { character } from './cast.ts';
+import { type Life, type Actor, day, weather, dog } from './life.ts';
+import {
+  places,
+  fixtures,
+  pt,
+  distance,
+  decor,
+  clamp,
+  shirt,
+  seeded,
+  type Point,
+  type Decor,
+  type Fixture,
+} from './town.ts';
+
+const color = new T.Color(),
+  up = new T.Vector3(0, 1, 0),
+  plane = new T.Plane(up, -0.065);
+type Puppet = { skin: number; accessory: number; model: ReturnType<typeof character> };
+export class View {
+  private scene = new T.Scene();
+  private photo?: { models: ReturnType<typeof character>[]; origin: Point; solo: boolean };
+  portrait(g: Life, index: number) {
+    this.initialized = false;
+    if (index < 0) {
+      this.photo = undefined;
+      this.follow();
+      return;
+    }
+    const group = index === 0 ? g.s.family : [g.s.family[index]!];
+    const origin = places[g.here]!.p;
+    const models = group.map((a, i) => {
+      const horizontal = i === 0 ? 0 : (i - group.length * 0.5) * 1.23;
+      const offset = i === 0 ? -0.2 : 1.04 + Math.abs(horizontal) * 0.15;
+      const x = origin.x + horizontal,
+        z = origin.z + offset;
+      return character({
+        ...a,
+        x,
+        z,
+        yaw: index === 0 ? -horizontal * 0.134 + 0.05 : 0.56,
+        move: 0,
+        pose: 'idle',
+      });
+    });
+    this.photo = { models, origin, solo: index > 0 };
+  }
+  private renderer: T.WebGLRenderer;
+  private cam = new T.OrthographicCamera(-12, 12, 8, -8, 0.1, 157);
+  private sun = new T.DirectionalLight(0xffefd0, 1.94);
+  private sky = new T.HemisphereLight(0xfffaff, 0xffddb5, 1.73);
+  private pointer = new T.Raycaster();
+  private puppets = new Map<Actor, Puppet>();
+  private land = new Batch(this.scene);
+  private lots = places.map(() => new Batch(this.scene));
+  private room = new Batch(this.scene);
+  private animation = new Batch(this.scene);
+  private focus = pt(0, 0);
+  private ring = group();
+
+  private tennis = group();
+  private rain = group();
+  private moths = group();
+  private lights = Array.from({ length: 3 }, () => new T.PointLight(0xffb54c, 0, 9, 1.66));
+  private lampSites = fixtures
+    .filter((f) => f.type === 'lantern' || f.type === 'lamp')
+    .map((f) => ({ x: f.x, z: f.z, y: f.type === 'lamp' ? 1.77 : 2.88 }));
+  private splash = group();
+  private trail = group();
+  private guide = group();
+  private furnKey = '';
+  private rainSeed = seeded(1919);
+  private initialized = false;
+  private yaw = 0.51;
+  private angle = 0.51;
+  private scale = 1;
+  private zoom = 1;
+  private pan = pt(0, 0);
+  private snapped = true;
+  private showGuide = '';
+  private stageTime = 0;
+  private scenery: { root: Group; high: { f: Fixture; node: Group }[] }[] = [];
+  private scentMarks = group();
+  private sparkles = group();
+  private ripples = group();
+  private race = false;
+  constructor(readonly canvas: HTMLCanvasElement) {
+    const r = (this.renderer = new T.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+    }));
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = T.PCFShadowMap;
+    this.scene.background = new T.Color(0xfde5b5);
+    this.scene.fog = new T.Fog(0xffedc6, 59, 86);
+    this.sun.castShadow = true;
+    const res = innerWidth < 700 ? 1024 : 2048;
+    this.sun.shadow.mapSize.set(res, res);
+    this.sun.shadow.bias = -0.00032;
+    this.sun.shadow.normalBias = 0.026;
+    Object.assign(this.sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 0.1, far: 91 });
+    this.sun.shadow.camera.updateProjectionMatrix();
+    this.sun.shadow.radius = 2;
+    this.scene.add(this.sky, this.sun, this.sun.target, ...this.lights);
+    for (let i = 0; i < 36; i++) {
+      const moth = group(this.moths);
+      for (const s of [-1, 1]) {
+        const wing = group(moth);
+        part(
+          wing,
+          'ball',
+          [0xffcf33, 0xea6434, 0xffeee0, 0x68a6ff][i % 4]!,
+          s * 0.11,
+          0,
+          0,
+          0.224,
+          0.036,
+          0.298,
+        );
+        part(wing, 'ball', 0xfff8cf, s * 0.11, 0, -0.139, 0.152, 0.04, 0.16);
+      }
+    }
+    const fill = new T.DirectionalLight(0xfffbde, 0.5);
+    fill.position.set(6, 5, -11);
+    this.scene.add(fill);
+    this.land.update([ground()]);
+    for (let i = 0; i < places.length; i++) {
+      const g = lot(i);
+      const high = [];
+      for (const node of g.children) {
+        const f = node.userData.fixture as Fixture | undefined;
+        if (
+          f &&
+          [
+            'back',
+            'building',
+            'pine',
+            'tree',
+            'stand',
+            'tent',
+            'lantern',
+            'mail',
+            'cafeTable',
+            'shelf',
+            'kitchen',
+          ].includes(f.type)
+        )
+          high.push({ f, node: node as Group });
+      }
+      this.scenery.push({ root: g, high });
+      this.lots[i]!.update([g]);
+    }
+    for (const [w, c, y] of [
+      [1.968, 0xfffdea, 0.129],
+      [1.878, 0x24bd93, 0.143],
+    ] as const)
+      part(this.ring, 'ring', c, 0, y, 0, w, w, 0.44, -Math.PI / 2);
+
+    part(this.tennis, 'ball', 0xffcb25, 0, 0, 0, 0.414, 0.414, 0.414);
+    part(this.tennis, 'ring', 0xffffff, 0, 0, 0, 0.436, 0.436, 0.52, 0.9);
+    for (let i = 0; i < 6; i++) {
+      const paw = group(this.scentMarks);
+      part(paw, 'cylinder', 0xff9f0b, 0, 0, -0.055, 0.33, 0.06, 0.24);
+      for (const toe of [-1, 0, 1])
+        part(paw, 'cylinder', 0xffd132, toe * 0.147, 0.01, 0.16 - Math.abs(toe) * 0.059, 0.121, 0.07, 0.131);
+    }
+    for (let j = 0; j < 12; j++)
+      part(this.sparkles, 'bud', j % 3 === 0 ? 0xff9c16 : 0xfff9a9, 0, 0, 0, 0.1, 0.19, 0.1);
+    for (let j = 0; j < 3; j++)
+      part(this.ripples, 'ring', j % 2 ? 0x8bf6f5 : 0xedffff, 0, 0, 0, 1, 1, 1, -Math.PI / 2);
+    for (let i = 0; i < 38; i++) part(this.trail, 'ball', 0xfff3bd, 0, 0.163, 0, 0.125, 0.095, 0.125);
+    for (let i = 0; i < 480; i++) {
+      const rand = this.rainSeed;
+      part(
+        this.rain,
+        'box',
+        0xc7e6f4,
+        rand() * 34 - 17,
+        rand() * 16,
+        rand() * 34 - 17,
+        0.018,
+        0.407,
+        0.018,
+        0,
+        0,
+        0.214,
+      );
+    }
+    for (let i = 0; i < 28; i++)
+      part(this.splash, 'ball', i % 2 ? 0xa9eded : 0xffffff, 0, 0, 0, 0.183, 0.192, 0.182);
+    this.resize();
+  }
+  resize() {
+    const ratio = Math.max(
+      0.65,
+      Math.min(devicePixelRatio, 1.9, Math.sqrt(2350000 / (innerWidth * innerHeight))),
+    );
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(innerWidth, innerHeight, false);
+  }
+  reset() {
+    this.showGuide = '';
+    this.initialized = false;
+    this.angle = this.yaw = 0.51;
+    this.scale = this.zoom = 1;
+    this.puppets.clear();
+    this.follow();
+  }
+  follow() {
+    this.snapped = true;
+    this.pan = pt(0, 0);
+  }
+  turn(sign: number) {
+    this.yaw += (sign * Math.PI) / 2;
+  }
+  magnify(m: number) {
+    this.zoom = clamp(this.zoom * m, 0.52, 2.38);
+  }
+  centerAt(q: Point) {
+    this.snapped = false;
+    this.pan = pt(q.x, q.z);
+  }
+  panBy(dx: number, dy: number) {
+    const a = this.projectDown(innerWidth / 2, innerHeight / 2),
+      b = this.projectDown(innerWidth / 2 + dx, innerHeight / 2 + dy);
+    const old = this.snapped ? this.focus : this.pan;
+    this.centerAt(pt(clamp(old.x + a.x - b.x, -39, 39), clamp(old.z + a.z - b.z, -39, 39)));
+  }
+  direction(x: number, y: number) {
+    const a = this.angle;
+    return pt(Math.cos(a) * x + Math.sin(a) * y, Math.cos(a) * y - Math.sin(a) * x);
+  }
+  projectDown(x: number, y: number) {
+    this.pointer.setFromCamera(new T.Vector2((x * 2) / innerWidth - 1, 1 - (y * 2) / innerHeight), this.cam);
+    const v = this.pointer.ray.intersectPlane(plane, new T.Vector3())!;
+    return pt(v.x, v.z);
+  }
+  actorPosition(a: Actor) {
+    return this.puppets.get(a)?.model.root.position ?? a;
+  }
+  screen(q: Point, height = 0) {
+    const v = new T.Vector3(q.x, height, q.z).project(this.cam);
+    return { x: ((1 + v.x) * innerWidth) / 2, y: ((1 - v.y) * innerHeight) / 2 };
+  }
+  private camera(life: Life, dt: number) {
+    const race = life.round?.kind === 'race';
+    const show = life.round?.kind === 'show';
+    const focus = life.s.task?.started ? life.s.family[life.s.task.who]! : life.active;
+    const target = this.photo?.origin ?? (this.snapped ? focus : this.pan);
+    const m = 1 - Math.exp(-dt * 8.6);
+    if (!this.initialized || this.race !== race || distance(this.focus, target) > 16) {
+      this.focus = pt(target.x, target.z);
+      this.initialized = true;
+    }
+    this.race = race;
+    this.focus.x += (target.x - this.focus.x) * m;
+    this.focus.z += (target.z - this.focus.z) * m;
+    this.angle += ((race ? Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2 : this.yaw) - this.angle) * m;
+    const closeup =
+      life.s.task?.started &&
+      ['train', 'pet', 'play', 'treat', 'bark', 'social', 'wash'].includes(life.s.task.act);
+    this.scale +=
+      ((race ? 1.13 : closeup && this.snapped ? Math.max(1.58, this.zoom) : this.zoom) - this.scale) * m;
+    const single = this.photo?.solo;
+    const h = show
+        ? Math.max(innerHeight < 490 ? 6.73 : 5.7, (4.32 * innerHeight) / innerWidth)
+        : this.photo
+          ? Math.max(
+              single ? 2.89 : 5.38,
+              ((single ? 2.42 : Math.max(3, 1.43 * (this.photo.models.length - 1))) * innerHeight) /
+                innerWidth,
+            )
+          : Math.max(13.45, (9.25 * innerHeight) / innerWidth) / this.scale,
+      w = (h * innerWidth) / innerHeight;
+    const x = this.focus.x,
+      z = this.focus.z;
+    const alpha = this.photo || show ? 0 : this.angle;
+    const elevation = show
+      ? 0.235
+      : this.photo?.solo
+        ? 0.197
+        : this.photo
+          ? 0.303
+          : race
+            ? 0.456
+            : this.scale > 1
+              ? 0.75 - (this.scale - 1) * 0.178
+              : 0.75;
+    const eye = show ? -0.155 : this.photo ? (single ? 0.7 : 0.97) : 0.65;
+    this.cam.position.set(
+      x + Math.sin(alpha) * 52 * Math.cos(elevation),
+      eye + 52 * Math.sin(elevation),
+      z + Math.cos(alpha) * 52 * Math.cos(elevation),
+    );
+    this.cam.lookAt(x, eye, z);
+    Object.assign(this.cam, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
+    this.cam.updateProjectionMatrix();
+    this.cam.updateMatrixWorld();
+    // Cut away only scenery that intersects the line of sight to the character.
+    const dx = Math.sin(alpha),
+      dz = Math.cos(alpha);
+    for (const [i, l] of this.lots.entries()) {
+      l.root.visible = distance(this.focus, places[i]!.p) < Math.max(h, w) * 0.72 + 17;
+      if (!l.root.visible) continue;
+      const lot = this.scenery[i]!;
+      let change = false;
+      for (const { f, node } of lot.high) {
+        const tree = f.type === 'pine' || f.type === 'tree';
+        const length = (tree ? 5.5 : f.type === 'building' ? 7.9 : 3.1) / Math.tan(elevation);
+        const halfW = tree ? 1.95 : f.w * 0.5 + 0.35,
+          halfD = tree ? 1.95 : f.d * 0.5 + 0.29;
+        let occluded = false;
+        for (let step = 0.1; step < length; step += 0.42) {
+          if (Math.abs(x + step * dx - f.x) < halfW && Math.abs(z + step * dz - f.z) < halfD) {
+            occluded = true;
+            break;
+          }
+        }
+        if ((this.photo || show) && ['lantern', 'mail'].includes(f.type) && f.z > z && Math.abs(f.x - x) < 4)
+          occluded = true;
+        const scale = occluded ? (tree ? 0.125 : 0.09) : node.scale.x;
+        if (node.scale.y !== scale) {
+          node.scale.y = scale;
+          change = true;
+        }
+      }
+      if (change) l.update([lot.root]);
+    }
+    const sx = Math.round(x),
+      sz = Math.round(z);
+    this.sun.position.set(sx - 11, 23, sz + 10);
+    this.sun.target.position.set(sx, 0, sz);
+  }
+  private light(life: Life, nodes: Group[]) {
+    const hour = (life.s.minutes / 60) % 24,
+      overcast = weather(day(life.s));
+    const shine = clamp(Math.sin(((hour - 6.1) * Math.PI) / 13.12) * 2, 0, 1);
+    this.sky.color.setHex(0x99a9f3).lerp(color.setHex(0xfffaff), shine);
+    this.sky.intensity = 1.016 + 0.63 * shine;
+    this.sun.intensity = (0.32 + 1.73 * shine) * (1 - overcast * 0.216);
+    this.sun.color.setHex(0xff9958).lerp(color.setHex(0xffefd0), shine);
+    const lamps = this.lampSites.concat(
+      life.s.furnishings.filter((p) => p.kind === 3).map((p) => ({ x: p.x, z: p.z, y: 1.75 })),
+    );
+    lamps.sort((a, b) => distance(a, this.focus) - distance(b, this.focus));
+    this.lights.forEach((lamp, i) => {
+      const q = lamps[i]!;
+      lamp.position.set(q.x, q.y, q.z);
+      lamp.intensity = (1 - shine) * clamp(17 - distance(this.focus, q), 0, 1) * 18;
+    });
+    if (overcast !== 2 && !this.photo && shine > 0.43) {
+      const t = this.stageTime;
+      this.moths.children.forEach((m, i) => {
+        const p = places[i % 9]!.p,
+          offset = i * 1.76;
+        m.position.set(
+          p.x + 5 * Math.sin(offset + 0.47 * t),
+          1.01 + 0.44 * Math.sin(offset + t * 1.92),
+          p.z + 5.68 + 2.36 * Math.cos(offset + t * 0.636),
+        );
+        m.rotation.y = Math.atan2(2.35 * Math.cos(offset + 0.47 * t), -1.5 * Math.sin(offset + t * 0.636));
+        m.visible = distance(m.position, this.focus) < 16 && !(i % 9 === 4 && m.position.z < 5);
+        const wing = 0.7 + Math.sin(t * 21 + i) * 0.76;
+        m.children[0]!.rotation.z = -wing;
+        m.children[1]!.rotation.z = wing;
+      });
+      nodes.push(this.moths);
+    }
+    if (overcast === 2) {
+      this.rain.position.set(this.focus.x, -1, this.focus.z);
+      const indoors = Math.abs(this.focus.x) < 7 && this.focus.z < 4 && this.focus.z > -6;
+      if (!indoors) {
+        for (const [i, drop] of this.rain.children.entries())
+          drop.position.y = 16 - ((this.stageTime * 13 + i * 5.726) % 16);
+        nodes.push(this.rain);
+      }
+    }
+  }
+  draw(life: Life, dt: number, preview?: Decor, moving = -1) {
+    this.stageTime += dt;
+    const t = this.stageTime,
+      s = life.s,
+      items: Group[] = [];
+    this.camera(life, dt);
+    this.light(life, items);
+    const key = s.floor + ':' + !!this.photo + ':' + moving + JSON.stringify(s.furnishings);
+    if (this.furnKey !== key) {
+      this.room.update([
+        interior(
+          s.floor,
+          s.furnishings.filter(
+            (p, i) =>
+              i !== moving &&
+              (!this.photo || this.photo.origin.x || this.photo.origin.z || Math.abs(p.x) > 3 || p.z < -1),
+          ),
+        ),
+      ]);
+      this.furnKey = key;
+    }
+    if (preview) {
+      const id = [preview.kind, preview.tint, preview.rot, preview.x, preview.z, moving, key].join('.');
+      if (id !== this.showGuide) {
+        this.guide = group();
+        furniture(decor[preview.kind]!.type, this.guide, shirt[preview.tint]);
+        this.showGuide = id;
+        part(
+          this.guide,
+          'ring',
+          life.canPlace(preview, moving) ? 0x14824c : 0xed3a2f,
+          0,
+          0.114,
+          0,
+          2.48,
+          2.48,
+          0.8,
+          -Math.PI / 2,
+        );
+      }
+      this.guide.position.set(preview.x, 0.14, preview.z);
+      this.guide.rotation.y = (preview.rot * Math.PI) / 2;
+      items.push(this.guide);
+    }
+    if (this.photo) {
+      for (const model of this.photo.models) {
+        model.pose(t, 0);
+        items.push(model.root);
+      }
+      this.animation.update(items);
+      this.renderer.render(this.scene, this.cam);
+      return;
+    }
+    const main = life.round ? life.pup : life.active;
+    const clue = life.scent;
+    if (clue && dog(main) && !preview && !life.round && !s.task) {
+      const angle = Math.atan2(clue.x - main.x, clue.z - main.z),
+        d = distance(main, clue);
+      for (const [j, mark] of this.scentMarks.children.entries()) {
+        const u = j * 0.71 + 1.24;
+        mark.visible = d > u;
+        mark.position.set(
+          main.x + u * Math.sin(angle) + 0.144 * Math.cos(angle) * (-1) ** j,
+          0.115,
+          main.z + u * Math.cos(angle) - 0.144 * Math.sin(angle) * (-1) ** j,
+        );
+        mark.rotation.y = angle;
+        mark.scale.setScalar(0.93 + Math.sin(j * 1.6 - t * 5) * 0.24);
+      }
+      for (const [j, spark] of this.sparkles.children.entries()) {
+        const u = (t * 0.76 + j * 0.618) % 1;
+        spark.position.set(
+          clue.x + 0.48 * Math.cos(j * 2.7),
+          0.12 + u * 1.37,
+          clue.z + 0.42 * Math.sin(j * 2.7),
+        );
+        spark.scale.set(0.137, 0.25, 0.137).multiplyScalar(Math.sin(u * Math.PI));
+      }
+      items.push(this.scentMarks, this.sparkles);
+    }
+    for (const a of [...s.family, ...s.town]) {
+      if (distance(this.focus, a) > 30 / this.scale) continue;
+      let puppet = this.puppets.get(a);
+      if (!puppet || puppet.skin !== a.tint || puppet.accessory !== a.accessory) {
+        puppet = { skin: a.tint, accessory: a.accessory, model: character(a) };
+        this.puppets.set(a, puppet);
+      }
+      const jump = life.round?.jump || 0;
+      let height = 0;
+      if (a === main && life.round?.kind === 'race') height = 1.396 * Math.sin((Math.PI * jump) / 0.65);
+      puppet.model.pose(t, height);
+      const root = puppet.model.root;
+      if (
+        s.task?.started &&
+        s.task.act === 'play' &&
+        a.pose === 'play' &&
+        (a === s.family[s.task.who] || a === s.family[s.task.partner])
+      ) {
+        const pal = s.family[s.task.partner]!,
+          buddy = s.family[s.task.who]!;
+        const phi =
+          Math.atan2(a.x - (pal.x + buddy.x) / 2, a.z - (pal.z + buddy.z) / 2) +
+          (s.task.time * Math.PI * 4) / s.task.duration;
+        root.position.x = (buddy.x + pal.x) * 0.5 + Math.sin(phi) * 0.81;
+        root.position.z = (buddy.z + pal.z) * 0.5 + Math.cos(phi) * 0.81;
+        root.rotation.y = phi + Math.PI * 0.78;
+      }
+      if (a.pose === 'wash' && dog(a)) {
+        root.position.set(6, 0.612, -1.92);
+        root.rotation.y = Math.PI;
+      }
+      if (a.pose === 'rest' || a.pose === 'sleep') {
+        if (
+          distance(a, pt(4.5, 2.4)) < 0.7 ||
+          s.furnishings.some((p) => p.kind === 2 && distance(a, p) < 0.65)
+        )
+          root.position.y += 0.31;
+      }
+      if (a.pose === 'swim' && s.task) {
+        const phase = (Math.PI * s.task.time) / s.task.duration;
+        root.position.x += 2.9 * Math.sin(phase * 2);
+        root.position.z -= 5.01 * Math.sin(phase);
+        root.rotation.y = Math.atan2(5.8 * Math.cos(phase * 2), -5.01 * Math.cos(phase));
+        root.position.y = 0.2 - Math.min(1, Math.sin(phase) * 4) * 0.52 + Math.sin(t * 7) * 0.065;
+        this.ripples.position.set(root.position.x, 0.223, root.position.z);
+        this.ripples.children.forEach((v, i) => {
+          const u = (t * 0.78 + i / 3) % 1;
+          v.scale.set(1 + u * 2, 1 + u * 1.81, 0.08 * (1 - u));
+        });
+        items.push(this.ripples);
+      }
+      items.push(root);
+      if (a === main && !life.round) {
+        this.ring.position.set(root.position.x, 0, root.position.z);
+        items.push(this.ring);
+        if (a.path.length && a.pose !== 'fetch') {
+          let prev: Point = a,
+            k = 0;
+          for (const q of a.path) {
+            const d = distance(prev, q),
+              n = Math.ceil(d / 0.493);
+            for (let j = 1; j <= n && k < this.trail.children.length; j++, k++) {
+              this.trail.children[k]!.position.set(
+                prev.x + ((q.x - prev.x) * j) / n,
+                0.191,
+                prev.z + ((q.z - prev.z) * j) / n,
+              );
+            }
+            prev = q;
+            if (k === this.trail.children.length) break;
+          }
+          this.trail.children.forEach((v, i) => (v.visible = i < k));
+          items.push(this.trail);
+        }
+      }
+      if (a.pose === 'wash' || a.pose === 'swim') {
+        this.splash.position.set(root.position.x, 0, root.position.z);
+        for (const [i, p] of this.splash.children.entries()) {
+          const n = (t * 1.3 + i * 0.482) % 1;
+          p.position.set(
+            Math.sin(i * 12) * (0.47 + n),
+            0.36 + Math.sin(n * Math.PI) * 0.95,
+            Math.cos(i * 12) * (0.47 + n),
+          );
+          p.scale.setScalar(0.12 * (1 - n) + 0.07);
+        }
+        items.push(this.splash);
+      }
+    }
+    if (life.aiming) {
+      const h = life.human;
+      this.tennis.position.set(
+        h.x + 0.57 * Math.sin(h.yaw),
+        1.44 + Math.sin(t * 8) * 0.11,
+        h.z + 0.57 * Math.cos(h.yaw),
+      );
+      items.push(this.tennis);
+    }
+    if (life.pathBall && s.task) {
+      const u = clamp(s.task.time / 0.574, 0, 1),
+        p = life.pathBall,
+        o = life.human;
+      const a = s.family[s.task.who]!;
+      if (a.path.length > 1)
+        this.tennis.position.set(
+          o.x + (p.x - o.x) * u,
+          1.422 * (1 - u) + 0.255 + Math.sin(u * Math.PI) * 1.473,
+          o.z + (p.z - o.z) * u,
+        );
+      else this.tennis.position.set(a.x + 0.85 * Math.sin(a.yaw), 0.956, a.z + 0.85 * Math.cos(a.yaw));
+      items.push(this.tennis);
+    }
+    this.animation.update(items);
+    this.renderer.render(this.scene, this.cam);
+  }
+}

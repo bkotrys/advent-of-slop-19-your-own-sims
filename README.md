@@ -1,32 +1,40 @@
-# My Advent of AI Slop entry
+# Psia Przystań · Paw Haven
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+[Zagraj / Play](https://bkotrys.github.io/advent-of-slop-19-your-own-sims/) · [Advent of AI Slop, dzień 19](https://advent-of-slop.quesma.com/day/19/)
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
 
-## Publishing
+Choose a human, up to four dogs, and an individual temperament for each dog. Eight breeds live here, including a black Siberian husky, Hungarian vizsla, whippet and miniature schnauzer. Explore nine districts, adopt dogs, work, furnish a home, make friends and play the 12 chapters of the Golden Paw Trail. Dogs grow from puppies to seniors and stay in the family. The town stays open after the story ends.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Controls
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+- Click or tap the ground to move. WASD and the arrow keys also work. Choose a portrait or use 1–5 to change characters.
+- Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the map, J opens the journal and Space pauses.
+- Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. Choose where to throw the ball during fetch or let the human aim.
+- Open **Journal → Family** for a family photo. Open a dog’s profile to save a portrait.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+A WebGL 2 browser runs the entire simulation. One household is saved in this browser’s local storage. Starting a new family replaces it after confirmation. Clearing site data removes it. Photos are generated locally.
 
-## More
+## Sources and production
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+- The [Advent template](https://github.com/QuesmaOrg/advent-of-slop-template) supplies the calendar badge and publishing workflow.
+- The 3D models, map geometry, procedural animation, navigation and game logic are original TypeScript using [Three.js](https://threejs.org/). Sound effects and music are synthesized with [Web Audio](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API).
+- The opening scene, portraits and illustrated map were generated for this game with the built-in OpenAI ImageGen tool. [Asset names and prompts](./artwork.txt) are included. The share image is a screenshot of the running game.
+- [Lucide](https://lucide.dev/) supplies interface icons. [Baloo 2](https://fontsource.org/fonts/baloo-2) and [Nunito](https://fontsource.org/fonts/nunito) are bundled through Fontsource.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## How it was made
+
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 25,427,733 input tokens (25,024,275 cached) and 112,938 output tokens, totaling 25,540,671 tokens. The counts include repeated context reads.
+
+Use the Node version in `.nvmrc` and pnpm.
 
 ```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm test
+pnpm stress
 pnpm build
+pnpm preview
 ```
+
+Tests cover routes, animal behavior, relationships, adoption, spending, story progression, competitions, aging and recovery of saved games. The stress run plays 1,000 seeded commands and checks movement and needs. GitHub Actions runs tests and builds the site on every push to `main`, then deploys `dist/` to Pages.

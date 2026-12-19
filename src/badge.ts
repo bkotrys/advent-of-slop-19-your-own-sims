@@ -1,6 +1,7 @@
 const site = 'https://advent-of-slop.quesma.com';
 
 const css = `
+  @media(max-width:370px){nav a,nav .share{font-size:11px;padding:.375rem .383rem}}
   nav {
     position: fixed;
     top: 0;
@@ -82,7 +83,8 @@ const css = `
 // Where the page can be shared. `icon` is the path of the network's mark, in a 24 by 24 box.
 type Network = { name: string; icon: string; href: (address: string, title: string) => string };
 
-const query = (base: string, values: Record<string, string>): string => `${base}?${new URLSearchParams(values)}`;
+const query = (base: string, values: Record<string, string>): string =>
+  `${base}?${new URLSearchParams(values)}`;
 
 const networks: Network[] = [
   {
@@ -127,6 +129,7 @@ const button = (text: string): HTMLButtonElement => {
 // "Share", at the right end of the label: a click opens a list of the networks and "Copy link" under it. What is
 // shared is this page, under its own title.
 const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
+  const copyText = () => (host.lang === 'pl' ? 'Kopiuj link' : 'Copy link');
   const opener = button('Share');
   opener.className = 'share';
   opener.setAttribute('aria-expanded', 'false');
@@ -141,7 +144,7 @@ const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
     anchor.append(mark(icon), name);
     return { anchor, href };
   });
-  const copy = button('Copy link');
+  const copy = button(copyText());
   menu.append(...links.map(({ anchor }) => anchor), copy);
 
   const address = (): string => location.origin + location.pathname;
@@ -150,7 +153,7 @@ const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
     shown = next;
     menu.hidden = !shown;
     opener.setAttribute('aria-expanded', String(shown));
-    copy.textContent = 'Copy link';
+    copy.textContent = copyText();
     // The page may have set its title since it loaded.
     if (shown) for (const { anchor, href } of links) anchor.href = href(address(), document.title);
   };
@@ -158,7 +161,7 @@ const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
   opener.addEventListener('click', () => open(!shown));
   copy.addEventListener('click', async () => {
     await navigator.clipboard.writeText(address());
-    copy.textContent = 'Link copied';
+    copy.textContent = host.lang === 'pl' ? 'Skopiowano' : 'Link copied';
   });
   document.addEventListener('click', (event) => {
     if (!event.composedPath().includes(host)) open(false);
@@ -178,6 +181,14 @@ const link = (part: 'site' | 'day' | 'name', href: string, text: string): HTMLAn
 };
 
 class AdventBadge extends HTMLElement {
+  static observedAttributes = ['lang'];
+  attributeChangedCallback(): void {
+    const pl = this.lang === 'pl';
+    const shareButton = this.shadowRoot?.querySelector('.share');
+    const door = this.shadowRoot?.querySelector('.day');
+    if (shareButton) shareButton.textContent = pl ? 'Udostępnij' : 'Share';
+    door?.setAttribute('aria-label', (pl ? 'Dzień ' : 'Day ') + door.textContent);
+  }
   connectedCallback(): void {
     const day = Number(this.getAttribute('day'));
     if (!Number.isInteger(day) || day < 1 || day > 24) {
@@ -185,7 +196,9 @@ class AdventBadge extends HTMLElement {
     }
     const name = this.getAttribute('name');
     if (name === null || name.trim() === '') {
-      throw new Error('<advent-badge> needs name="...", the title of its day, such as name="Living fishtank"');
+      throw new Error(
+        '<advent-badge> needs name="...", the title of its day, such as name="Living fishtank"',
+      );
     }
     const style = document.createElement('style');
     style.textContent = css;
@@ -199,6 +212,7 @@ class AdventBadge extends HTMLElement {
       ...share(this),
     );
     this.attachShadow({ mode: 'open' }).append(style, label);
+    this.attributeChangedCallback();
   }
 }
 

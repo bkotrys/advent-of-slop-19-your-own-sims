@@ -1,15 +1,24 @@
 {
-  "name": "advent-of-slop-entry",
+  "name": "advent-of-slop-19-your-own-sims",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "stress": "node tests/stress.mjs"
   },
   "packageManager": "pnpm@11.5.2",
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
+  },
+  "dependencies": {
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "lucide": "^1.91.0",
+    "three": "^0.187.0"
   }
 }
