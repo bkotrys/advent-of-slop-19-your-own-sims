@@ -1,0 +1,581 @@
+#scent:has(.houseCookie) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.houseCookie,
+.craftHead .swapHobby {
+  color: #8e421f;
+  background: #ffe08b;
+  border-color: #fff8cc;
+}
+.craftHead {
+  padding-right: 6px;
+  max-width: 97vw;
+}
+.bakery .craftHead {
+  left: var(--edge);
+  transform: none;
+  top: max(env(safe-area-inset-top), 17px);
+}
+.cookTray {
+  gap: 9px;
+}
+.cookTray .toolStrip {
+  gap: 11px;
+}
+.bookCards,
+.recipeStars,
+.recipeNote,
+.recipeNote > span,
+.recipeStars i,
+.cutters,
+.rainbow,
+.chefPrize {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bookCards {
+  padding: 8px 11px 10px;
+  gap: 8px;
+  border-radius: 24px;
+}
+.recipeCard {
+  width: 103px;
+  padding: 3px 4px 5px;
+}
+.recipeCard > svg:not(.seedIcon) {
+  color: #ba651d;
+  width: 39px;
+  height: 43px;
+}
+.recipeStars {
+  gap: 2px;
+  color: #ceab74;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.recipeStars .lit {
+  color: #a96007;
+}
+.recipeStars .lit svg {
+  fill: #ffbf26;
+}
+.recipeStars i svg {
+  width: 1em;
+  height: 1em;
+}
+.rainbow {
+  width: 59px;
+  height: 43px;
+}
+.rainbow .seedIcon {
+  margin: -11px;
+  width: 33px;
+  flex-shrink: 0;
+}
+.rainbow .seedIcon:nth-child(2) {
+  transform: translateY(-6px);
+}
+.recipeNote {
+  min-height: 36px;
+  font-size: 16px;
+  gap: 8px;
+  max-width: 95vw;
+  flex-wrap: wrap;
+}
+.recipeNote span {
+  gap: 3px;
+}
+.recipeNote .seedIcon {
+  width: 1.75em;
+  height: 1.75em;
+  margin-block: -5px;
+}
+.recipeNote > svg,
+.recipeNote > span > svg {
+  width: 1.15em;
+  height: 1.15em;
+  color: #ffda87;
+}
+.recipeNote .recipeStars {
+  font-size: 23px;
+  margin-top: 0;
+}
+.recipeNote .recipeStars .lit {
+  color: #ffdc76;
+}
+.recipeNote .money {
+  color: #ffe49e;
+  font-size: 16px;
+}
+.recipeNote .recipeStars i:not(.lit) {
+  color: #799276;
+}
+.chefPrize {
+  background: #ffdf71;
+  font: 800 16px/1.1 var(--display);
+  border: 2px solid #fff3ad;
+  gap: 7px;
+  border-radius: 24px;
+  padding: 7px 12px;
+  color: #722e18;
+  box-shadow: 0 3px 0 #b1702a;
+}
+.addScoop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #ffdd6c;
+  color: #633917;
+  border-radius: 19px;
+  padding: 7px 14px 7px 9px;
+  min-height: 36px;
+  box-shadow:
+    0 2px 0 #b45c2f,
+    0 5px 8px #5023004d;
+  font-size: 15px;
+  gap: 4px;
+}
+.addScoop svg {
+  width: 18px;
+  height: 18px;
+}
+.addScoop:hover {
+  filter: brightness(1.09);
+}
+.cookMeter {
+  width: min(72vw, 375px);
+  height: 23px;
+  border: 4px solid #fff9e4;
+  border-radius: 19px;
+  position: relative;
+  background: #693f2ce6;
+  box-shadow: 0 3px 0 #6632195c;
+}
+.cookMeter span {
+  display: block;
+  background: linear-gradient(to bottom, #86ea86, #4cba68);
+  height: 100%;
+  border-radius: 11px;
+}
+.cookMeter.oven {
+  background: linear-gradient(
+    to right,
+    #c78755 0 42%,
+    #ffd267 42% 63.2%,
+    #51be6c 63.2% 89.6%,
+    #e68449 89.6% 100%
+  );
+}
+.cookMeter.oven::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 63.2%;
+  width: 26.4%;
+  box-shadow:
+    inset 2px 0 #fff,
+    inset -2px 0 #fff;
+}
+.cookMeter.oven span {
+  position: absolute;
+  top: -9px;
+  transform: translateX(-50%);
+  height: 33px;
+  width: 10px;
+  border: 2px solid white;
+  background: #443433;
+  box-shadow: 0 2px 3px #854b189c;
+  z-index: 1;
+}
+.cutters {
+  padding: 3px;
+  gap: 4px;
+  border-radius: 25px;
+}
+.stampKey {
+  color: #6e4928;
+  min-height: 38px;
+  border-radius: 22px;
+  gap: 5px;
+  padding: 6px 11px;
+  font-size: 15px;
+}
+.stampKey svg {
+  width: 22px;
+  height: 22px;
+}
+.stampKey[aria-pressed='true'] {
+  background: #ffdb6c;
+  box-shadow: inset 0 -2px #db962c;
+}
+.stampKey[aria-pressed='true'] svg {
+  fill: #eba84d;
+}
+@media (min-height: 670px) and (min-width: 1000px) {
+  .bakery .craftHead {
+    left: 26px;
+    top: 25px;
+  }
+  .cookTray.choose {
+    gap: 8px;
+  }
+  .cookTray.choose .bookCards {
+    order: 3;
+  }
+}
+@media (max-width: 890px) and (orientation: landscape) {
+  .bakery .craftHead {
+    gap: 9px;
+    max-width: 35vw;
+    top: max(9px, env(safe-area-inset-top));
+  }
+  .bakery .craftHead .money,
+  .bakery .craftHead b svg {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  .bakery .craftHead {
+    left: 50%;
+    transform: translateX(-50%);
+    top: max(41px, env(safe-area-inset-top));
+  }
+}
+@media (max-width: 650px) {
+  .craftHead {
+    gap: 9px;
+    font-size: 16px;
+  }
+  .craftHead .money {
+    font-size: 14px;
+  }
+  .craftHead b {
+    gap: 4px;
+  }
+  .cookTray {
+    gap: 9px;
+    bottom: calc(var(--safe) + 4px);
+  }
+  .bookCards {
+    width: min(97vw, 530px);
+    gap: 4px;
+    padding: 6px 6px 8px;
+    border-radius: 17px;
+  }
+  .recipeCard {
+    width: 100%;
+    height: 72px;
+    padding: 1px 0 4px;
+  }
+  .recipeCard .seedIcon,
+  .recipeCard > svg:not(.seedIcon) {
+    width: 34px;
+    height: 34px;
+  }
+  .recipeCard small {
+    font-size: min(2.42vw, 13px);
+  }
+  .recipeCard .rainbow {
+    width: 45px;
+    height: 34px;
+  }
+  .rainbow .seedIcon {
+    width: 26px;
+    margin: -8px;
+  }
+  .recipeStars {
+    font-size: 11px;
+  }
+  .recipeNote {
+    font-size: 14px;
+    gap: 5px;
+    padding: 6px 9px;
+    min-height: 32px;
+  }
+  .recipeNote .recipeStars {
+    font-size: 19px;
+  }
+  .recipeNote .money {
+    font-size: 14px;
+  }
+  .cookTray .toolStrip {
+    gap: 6px;
+  }
+  .cookTray .toolStrip button {
+    font-size: 14px;
+    min-height: 42px;
+  }
+  .stampKey {
+    padding: 5px 10px;
+  }
+  .stampKey span {
+    display: none;
+  }
+  .addScoop {
+    padding: 5px 8px;
+    gap: 3px;
+    font-size: 13px;
+  }
+  .serve .toolStrip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 344px;
+    gap: 9px;
+  }
+  .serve .cookMain {
+    grid-column: span 2;
+  }
+  .chefPrize {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .craftHead .money {
+    display: none;
+  }
+  .recipeNote {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .recipeNote .recipeStars {
+    font-size: 16px;
+  }
+  .addScoop svg {
+    display: none;
+  }
+  .cookTray .toolStrip button {
+    font-size: 13px;
+  }
+}
+@media (max-height: 695px) and (orientation: landscape) {
+  .bakery .craftHead {
+    font-size: 15px;
+    top: max(env(safe-area-inset-top), 11px);
+    left: 11px;
+    gap: 8px;
+  }
+  .bakery .craftHead .circle {
+    width: 32px;
+    height: 32px;
+  }
+  .cookTray {
+    gap: 7px;
+    bottom: 9px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .cookTray .toolStrip {
+    padding: 0;
+    gap: 7px;
+  }
+  .serve .toolStrip {
+    display: flex;
+    max-width: none;
+    flex-wrap: wrap;
+  }
+  .serve .cookMain {
+    white-space: nowrap;
+  }
+  .cookTray .toolStrip .primary,
+  .cookTray .toolStrip .secondary {
+    min-height: 35px;
+    font-size: 14px;
+  }
+  .recipeNote {
+    font-size: 13px;
+    gap: 6px;
+    padding: 5px 11px;
+    min-height: 28px;
+  }
+  .recipeNote .recipeStars {
+    font-size: 18px;
+  }
+  .recipeNote .money {
+    font-size: 13px;
+  }
+  .bookCards {
+    width: auto;
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: 0;
+    padding: 5px 5px 8px;
+    gap: 5px;
+    flex-direction: column;
+    border-radius: 18px;
+  }
+  .recipeCard {
+    flex-direction: row;
+    width: 143px;
+    height: 49px;
+    align-items: start;
+    justify-content: flex-start;
+    padding: 0 3px 4px;
+    gap: 3px;
+  }
+  .recipeCard .seedIcon,
+  .recipeCard > svg:not(.seedIcon),
+  .recipeCard .rainbow {
+    width: 34px;
+    height: 44px;
+  }
+  .recipeCard .rainbow .seedIcon {
+    width: 21px;
+    margin: -6px;
+  }
+  .recipeCard small {
+    font-size: 12px;
+    margin-top: 5px;
+    font-weight: 900;
+  }
+  .recipeStars {
+    font-size: 12px;
+  }
+  .recipeCard .recipeStars {
+    position: absolute;
+    bottom: 6px;
+    left: 43px;
+  }
+  .recipeCard b {
+    bottom: 4px;
+    right: 5px;
+    top: auto;
+    font-size: 10px;
+    height: 15px;
+    min-width: 15px;
+  }
+  .recipeCard .seedIcon {
+    width: 35px;
+    height: 43px;
+  }
+  .recipeCard .rainbow {
+    margin-right: 2px;
+  }
+  .stampKey {
+    min-height: 30px;
+    font-size: 13px;
+  }
+  .stampKey svg {
+    width: 18px;
+    height: 18px;
+  }
+  .cutters {
+    padding: 1px;
+    gap: 3px;
+  }
+  .chefPrize {
+    font-size: 14px;
+    padding-block: 4px;
+  }
+  .cookMeter {
+    height: 17px;
+    border-width: 2px;
+    width: min(51vw, 355px);
+  }
+  .cookMeter.oven span {
+    height: 28px;
+    top: -7px;
+  }
+  .addScoop {
+    font-size: 13px;
+    min-height: 31px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .bakery .craftHead b {
+    font-size: 14px;
+  }
+  .bakery .craftHead .money {
+    display: none;
+  }
+  .recipeCard {
+    width: 112px;
+    height: 41px;
+    gap: 2px;
+  }
+  .recipeCard small {
+    font-size: 10px;
+  }
+  .recipeCard .seedIcon,
+  .recipeCard > svg:not(.seedIcon),
+  .recipeCard .rainbow {
+    width: 26px;
+    height: 35px;
+  }
+  .recipeCard .rainbow .seedIcon {
+    width: 18px;
+    margin: -6px;
+  }
+  .recipeCard .recipeStars {
+    font-size: 10px;
+    left: 32px;
+  }
+  .bookCards {
+    gap: 4px;
+    bottom: 17px;
+  }
+  .cookTray.choose .toolStrip {
+    gap: 7px;
+  }
+  .cookTray.choose .toolStrip button {
+    font-size: 13px;
+    min-height: 35px;
+    padding: 4px 10px;
+  }
+  .cookTray .toolStrip .stampKey {
+    min-height: 31px;
+  }
+  .cookTray .toolStrip button {
+    font-size: 13px;
+  }
+  .recipeNote {
+    font-size: 12px;
+  }
+  .cookTray {
+    gap: 6px;
+  }
+  .stampKey span {
+    display: none;
+  }
+}
+@media (max-width: 630px) and (orientation: landscape) {
+  .bakery .craftHead {
+    padding: 2px;
+    max-width: 36vw;
+  }
+  .bakery .craftHead b {
+    font-size: 13px;
+  }
+  .cookTray .toolStrip .primary,
+  .cookTray .toolStrip .secondary {
+    font-size: 12px;
+    min-height: 32px;
+    padding: 3px 8px;
+  }
+  .cookTray.choose .toolStrip,
+  .cookTray.choose .recipeNote {
+    transform: translateX(-28px);
+  }
+  .bookCards {
+    right: 6px;
+    bottom: 9px;
+  }
+  .cookTray.serve .chefPrize {
+    position: fixed;
+    left: 8px;
+    bottom: 81px;
+    max-width: 23vw;
+    text-align: center;
+    line-height: 1.04;
+    font-size: 12px;
+    padding: 7px 8px;
+    flex-direction: column;
+  }
+  .cookTray.serve .chefPrize svg {
+    width: 21px;
+    height: 21px;
+  }
+}

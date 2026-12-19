@@ -4,12 +4,22 @@ import type { View } from '../view.ts';
 import { plants, ripe, actionFor, flowers, seedOrder, soil, plotProgress } from './garden.ts';
 import { seedIcon } from './icons.ts';
 import './cottage.css';
+import { cookingProject, cookingUi } from './bake-hud.ts';
+import { readyToBake } from './bakery.ts';
 const toolIcon = { seed: 'add', water: 'drop', sniff: 'paw', wait: 'clock', pick: 'basket' };
 export function homeKey(g: Life) {
   const ready = plotProgress(g);
-  return enterButton(
-    'hobby:garden',
-    icon('flower') + (ready ? l('Zbiory', 'Harvest') + ' · ' + ready : l('Ogródek', 'Garden')),
+  if (g.s.kitchen && g.s.kitchen.step !== 'choose') {
+    return enterButton('hobby:bake', icon('treat') + l('Dokończ pieczenie', 'Resume baking'));
+  }
+  return (
+    enterButton(
+      'hobby:garden',
+      icon('flower') + (ready ? l('Zbiory', 'Harvest') + ' · ' + ready : l('Ogródek', 'Garden')),
+    ) +
+    (readyToBake(g.s)
+      ? circle('hobby:bake', 'treat', l('Psia cukiernia', 'Biscuit kitchen'), 'houseCookie')
+      : '')
   );
 }
 function gardenUi(g: Life, el: HTMLElement) {
@@ -91,7 +101,7 @@ function gardenUi(g: Life, el: HTMLElement) {
       'primary tendAction',
     );
     el.innerHTML = `<section class="craftScreen">
-   <div class="craftHead box">${circle('cancel', 'close', l('Wróć do domu', 'Return home'))}<b>${icon('flower')}${title}</b>${cash(s.cash)}</div>
+   <div class="craftHead box">${circle('cancel', 'close', l('Wróć do domu', 'Return home'))}<b>${icon('flower')}${title}</b>${cash(s.cash)}${circle('hobby:bake', 'treat', l('Psia cukiernia', 'Biscuit kitchen'), 'swapHobby')}</div>
    <div class="gardenMarkers">${buttons}</div>
    <div class="patchTray"><div class="bedNote" role="status">${esc(p.note ? tr(p.note.msg) : advice)}</div>
    <div class="toolStrip">
@@ -113,8 +123,10 @@ function gardenUi(g: Life, el: HTMLElement) {
 }
 export function homeUi(g: Life, el: HTMLElement) {
   if (g.s.hobby === 'garden') gardenUi(g, el);
+  else if (g.s.hobby === 'bake') cookingUi(g, el);
 }
 export function homeProject(g: Life, view: View) {
+  if (g.s.hobby === 'bake') cookingProject(g, view);
   if (g.s.hobby === 'garden') {
     for (let i = 0; i < 6; i++) {
       const target = soil(i);

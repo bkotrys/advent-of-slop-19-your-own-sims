@@ -219,8 +219,8 @@ export function guide() {
       'chair',
       l('Rozejrzyj się po domu', 'Look around the house'),
       l(
-        'Kliknij miskę, żeby nakarmić psa, wannę, żeby go wykąpać, albo kanapę, żeby odpocząć. Przy regale otworzysz dziennik. Kliknij grządkę lub naciśnij G w domu. Posiej nasiona i podlej je. Pies pomoże uzyskać podwójny plon.',
-        'Tap the bowl to feed a dog, the tub for a bath or the sofa for a nap. The bookshelf opens the journal. Tap the garden or press G at home. Sow seeds and water the beds. Ask your dog to help for double the harvest.',
+        'Kliknij miskę, żeby nakarmić psa, wannę, żeby go wykąpać, albo kanapę, żeby odpocząć. Przy regale otworzysz dziennik. Kliknij grządkę lub naciśnij G w domu. Posiej nasiona i podlej je. Pies pomoże uzyskać podwójny plon. W kuchni (K) upiecz ciastka dla swoich psów albo dla schroniska.',
+        'Tap the bowl to feed a dog, the tub for a bath or the sofa for a nap. The bookshelf opens the journal. Tap the garden or press G at home. Sow seeds and water the beds. Ask your dog to help for double the harvest. In the kitchen (K), bake biscuits for your dogs or the shelter.',
       ),
     ],
     [

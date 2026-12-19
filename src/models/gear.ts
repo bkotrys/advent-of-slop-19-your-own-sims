@@ -261,7 +261,55 @@ function crown(rig: Rig, head: Joint) {
     });
   }
 }
+function toque(rig: Rig, head: Joint) {
+  const base = rig.joint(head, -0.042, 0.305, 0.046, 'baker');
+  base.rotation.z = 0.146;
+  const linen = 0xfffaeb;
+  const red = 0xdf4334;
+  rig.loft(
+    base,
+    [
+      [0, -0.071, 0, 0.138],
+      [0, -0.042, 0, 0.201],
+      [0, -0.008, 0, 0.214],
+      [0, 0.087, 0, 0.219],
+      [0, 0.177, 0, 0.241],
+      [0, 0.22, 0, 0.228],
+    ],
+    (x, y, z, t) => tint(linen, 0.919 + 0.07 * Math.cos(t * 23) + 0.011 * (x + y + z)),
+    { axis: 'y', sides: 44, steps: 14, material: surface.linen },
+  );
+  rig.loft(
+    base,
+    [
+      [0, -0.036, 0, 0.204],
+      [0, -0.023, 0, 0.221],
+      [0, 0.023, 0, 0.224],
+      [0, 0.032, 0, 0.215],
+    ],
+    red,
+    { axis: 'y', sides: 29, steps: 8, material: surface.linen },
+  );
+  rig.oval(base, [0, 0.28, -0.022], [0.281, 0.199, 0.269], linen, { ...thread, sides: 21, steps: 13 });
+  for (let i = 0; i < 8; i++) {
+    const a = (tau * i) / 8;
+    rig.oval(
+      base,
+      [0.184 * Math.cos(a), 0.253 + 0.017 * Math.sin(3 * a), 0.173 * Math.sin(a)],
+      [0.152, 0.152, 0.151],
+      i % 3 ? linen : 0xfff3db,
+      { ...thread, sides: 15, steps: 11 },
+    );
+  }
+  rig.oval(base, [0, 0, 0.228], [0.042, 0.042, 0.013], brass, metal);
+  rig.oval(base, [0, 0, 0.239], [0.026, 0.026, 0.008], enamel, metal);
+  for (const s of sides) rig.oval(base, [s * 0.065, 0.001, 0.207], [0.021, 0.021, 0.022], enamel, metal);
+}
 export function accessory(rig: Rig, head: Joint, style: number) {
+  if (style === 9) {
+    toque(rig, head);
+    return;
+  }
   if (style === 1) bow(rig, head);
   if (style === 2) wreath(rig, head);
   if (style === 3) crown(rig, head);

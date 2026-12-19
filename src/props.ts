@@ -1,3 +1,4 @@
+import { biscuit as homemade } from './hobbies/biscuit.ts';
 import type { Sight } from './world/visibility.ts';
 import { PetCare } from './world/petcare.ts';
 import { T, bar, group, part, shadow, type Group } from './sculpt.ts';
@@ -55,6 +56,7 @@ export class Props {
   private trail = group();
   private goal = group();
   private treat = biscuit();
+  private signature = -1;
   private crumbs = group();
   private last?: Flight;
   private releaseSpot = new T.Vector3();
@@ -218,11 +220,18 @@ export class Props {
       if (!reach) return;
       const mouth = get(g.s.family[task.who]!)?.at('mouth');
       const u = task.time / task.duration;
+      const code = task.cookie ? task.cookie.recipe * 3 + task.cookie.shape : -1;
+      if (code !== this.signature) {
+        this.signature = code;
+        this.treat = task.cookie ? homemade(task.cookie.shape, task.cookie.recipe, false) : biscuit();
+      }
       this.treat.position.copy(reach);
       this.treat.position.y += 0.041;
       if (mouth) this.treat.position.lerp(mouth, clamp((u - 0.321) * 3, 0, 1));
       this.treat.rotation.y = g.human.yaw;
-      this.treat.scale.setScalar(clamp(3.21 - u * 4.371, 0.002, 1));
+      this.treat.scale.setScalar(
+        clamp(3.21 - u * 4.371, 0.002, 1) * (task.cookie?.shape !== undefined ? 0.392 : 1),
+      );
       this.crumbs.position.copy(this.treat.position);
       for (const [i, crumb] of this.crumbs.children.entries()) {
         const q = clamp((u - 0.46 - i * 0.026) * 3.94, 0, 1);

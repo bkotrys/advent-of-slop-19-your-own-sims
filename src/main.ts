@@ -1,5 +1,5 @@
 import './style.css';
-import { atHome, craft, hobbyKey, touchHobby } from './hobbies/play.ts';
+import { atHome, craft, hobbyKey, touchHobby, lensHeight } from './hobbies/play.ts';
 import { invite as inviteNeighbor, endWalk, bringAlong } from './visits.ts';
 import { visitPanel } from './visit-hud.ts';
 import { FamilyBook, homes, type FamilySlot, type SaveStatus } from './families.ts';
@@ -909,6 +909,11 @@ function command(key: string) {
       if (s.room?.report) standDown(g);
       show('place');
       break;
+    case 'homeMeal':
+      g.cancel();
+      select(0);
+      action('meal');
+      break;
     case 'hobby':
       if (atHome(g, value ?? '')) {
         close();
@@ -1216,9 +1221,9 @@ function clickWorld(x: number, y: number) {
     else if (type === 'garden') command('hobby:garden');
     else if (type === 'shelf') show('journal');
     else if (type === 'desk' || type === 'table') show('decor');
-    else if (type === 'bowl' || type === 'kitchen') {
-      if (type === 'kitchen') select(0);
-      else if (!g.s.active) select(g.s.buddy);
+    else if (type === 'kitchen') command('hobby:bake');
+    else if (type === 'bowl') {
+      if (!g.s.active) select(g.s.buddy);
       action('meal');
     } else if (['sofa', 'chair', 'cushion', 'kennelyard', 'bench', 'log'].includes(type)) {
       if ((type === 'cushion' || type === 'kennelyard') && !g.s.active) select(g.s.buddy);
@@ -1280,7 +1285,7 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
   if (game.s.hobby && view) {
     dragged = true;
-    if (touchHobby(game, view.projectDown(e.clientX, e.clientY, 0.546))) save();
+    if (touchHobby(game, view.projectDown(e.clientX, e.clientY, lensHeight(game)))) save();
     return;
   }
   if (game.s.outing && view) {
@@ -1303,7 +1308,11 @@ canvas.onpointermove = (e) => {
   if (game?.s.hobby) {
     const p = pt(e.clientX, e.clientY);
     if (distance(q, p) > 3.8) {
-      touchHobby(game, view.projectDown(p.x, p.z, 0.546), view.projectDown(q.x, q.z, 0.546));
+      touchHobby(
+        game,
+        view.projectDown(p.x, p.z, lensHeight(game)),
+        view.projectDown(q.x, q.z, lensHeight(game)),
+      );
       pointers.set(e.pointerId, p);
     }
     return;
@@ -1426,6 +1435,7 @@ document.onkeydown = (e) => {
     ).find((b) => b.getClientRects().length > 0);
     if (action) {
       e.preventDefault();
+      if (e.repeat) return;
       if (e.target instanceof HTMLButtonElement) e.target.blur();
       action.click();
       return;
@@ -1565,7 +1575,7 @@ document.onkeydown = (e) => {
     '-': 'zoom:-1',
     c: 'follow',
     j: 'journal:0',
-    ...(game.here === 4 ? { g: 'hobby:garden' } : {}),
+    ...(game.here === 4 ? { g: 'hobby:garden', k: 'hobby:bake' } : {}),
     ...(game.s.wish?.ready ? { r: 'respond' } : {}),
   };
   if (bindings[key]) {
@@ -1669,7 +1679,7 @@ function loop(now: number) {
     saveTime += dt;
     if (
       saveTime >= 4 ||
-      (g.s.outing?.kind === 'event' && balance !== g.s.cash) ||
+      ((g.s.outing?.kind === 'event' || g.s.hobby) && balance !== g.s.cash) ||
       (g.s.room && (activity !== g.s.room.working || balance !== g.s.cash))
     )
       save();

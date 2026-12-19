@@ -30,7 +30,8 @@ export function landscape(g: Life) {
   const swimmer = g.round?.kind === 'swim';
   const athlete = swimmer || g.round?.kind === 'race' || s.task?.act === 'fetch';
   const actor = e?.player ?? room?.pack[s.active] ?? (athlete ? g.pup : g.active);
-  const cover = s.hobby === 'garden' ? false : !!room || (!flight && !e && underCover(actor));
+  const cover =
+    s.hobby === 'garden' ? false : s.hobby === 'bake' || !!room || (!flight && !e && underCover(actor));
   const quiet =
     game?.kind === 'echo' ||
     game?.kind === 'concert' ||

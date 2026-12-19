@@ -251,6 +251,15 @@ export function hud(g: Life, speed: number, paused: boolean) {
   set(
     $('goal'),
     walkKey(g) ||
+      (s.hamper
+        ? button(
+            h === 6 ? 'act:volunteer' : 'dest:6',
+            icon('gift') +
+              `<span><small>${l('Paczka ciastek', 'Biscuit box')}</small><strong>${h === 6 ? l('Nakarm psy', 'Feed the dogs') : l('Zanieś do schroniska', 'Take to the shelter')}</strong></span>` +
+              icon('right'),
+            'box objective',
+          )
+        : '') ||
       button(
         'journal:0',
         icon('cup') +
@@ -285,7 +294,9 @@ export function hud(g: Life, speed: number, paused: boolean) {
   const task = s.task;
   const track = g.scent;
   let text = '';
-  if (track && !task && !a.path.length && s.travel === -1) {
+  if (h === 6 && s.hamper && !task && !a.path.length && s.travel === -1 && !g.round)
+    text = enterButton('act:volunteer', icon('gift') + l('Dostarcz ciastka', 'Deliver biscuits'));
+  if (!text && track && !task && !a.path.length && s.travel === -1) {
     const d = distance(track, a);
     text = enterButton(
       'scent',

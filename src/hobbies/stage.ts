@@ -10,6 +10,8 @@ import { clearView } from '../world/sightline.ts';
 import { breeze } from '../world/sprigs.ts';
 import { lightWindows } from '../world/joinery.ts';
 import { GroundContact } from '../world/contact.ts';
+import { counter } from './counter.ts';
+import { PastryStudio } from './pastry.ts';
 import { backyard, Bedside } from './yard.ts';
 import type { Hobby } from './play.ts';
 const { sin, cos } = Math;
@@ -24,7 +26,8 @@ export class HomeStage {
   private dog: Actor;
   private model: Character;
   private sight = new Sight();
-  private garden: Bedside;
+  private garden?: Bedside;
+  private bakery?: PastryStudio;
   readonly mode: Hobby;
   constructor(g: Life) {
     this.mode = g.s.hobby!;
@@ -42,10 +45,17 @@ export class HomeStage {
     shade.camera.updateProjectionMatrix();
     this.scene.add(this.daylight, this.key, this.key.target, this.fill);
     this.dog = localActor(g.pup, pt(-0.973, -1.839), 0.33);
+    if (this.mode === 'bake') this.dog.accessory = 9;
     this.model = character(this.dog, 1.014);
     this.scene.add(this.model.root);
-    this.layout.update([backyard()]);
-    this.garden = new Bedside(this.scene);
+    if (this.mode === 'bake') {
+      this.scene.background = new T.Color(0xf6d099);
+      this.layout.update([counter()]);
+      this.bakery = new PastryStudio(this.scene);
+    } else {
+      this.layout.update([backyard()]);
+      this.garden = new Bedside(this.scene);
+    }
   }
   dispose() {
     this.model.dispose();
@@ -59,11 +69,13 @@ export class HomeStage {
     const narrow = innerWidth < 607;
     const aspect = innerWidth / innerHeight,
       strip = innerHeight < 537 && aspect > 1;
-    const h = Math.max(strip ? 6.036 : 5.651, (narrow ? 4.186 : 5.815) / aspect);
+    const h = this.bakery
+      ? Math.max(strip ? 5.799 : 5.132, (narrow ? 4.741 : 5.817) / aspect)
+      : Math.max(strip ? 6.036 : 5.651, (narrow ? 4.186 : 5.815) / aspect);
     const x = 0,
-      z = strip ? -0.31 : narrow ? -0.368 : -0.289;
-    const pitch = narrow ? 0.846 : 0.817;
-    const eye = strip ? 0.299 : 0.422;
+      z = this.bakery ? -0.094 : strip ? -0.31 : narrow ? -0.368 : -0.289;
+    const pitch = this.bakery ? 0.977 : narrow ? 0.846 : 0.817;
+    const eye = this.bakery ? 0.158 : strip ? 0.299 : 0.422;
     const w = aspect * h;
     camera.position.set(x, eye + 26 * sin(pitch), z + 26 * cos(pitch));
     camera.lookAt(x, eye, z);
@@ -80,8 +92,11 @@ export class HomeStage {
     this.layout.show(this.sight);
     const items: Group[] = [];
     this.contact.begin();
-    this.garden.draw(g, items, this.dog, this.model, t);
-    this.contact.feet(this.dog, this.model, 0.062);
+    if (this.bakery) this.bakery.draw(g, items, this.dog, this.model, t);
+    else {
+      this.garden!.draw(g, items, this.dog, this.model, t);
+      this.contact.feet(this.dog, this.model, 0.062);
+    }
     this.contact.finish();
     items.push(this.contact.root);
     this.effects.update(items);

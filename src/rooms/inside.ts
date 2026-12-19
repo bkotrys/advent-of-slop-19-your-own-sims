@@ -45,6 +45,7 @@ export type Foster = {
   cleaned: number[];
   sweep?: { spot: number; time: number };
   pouring?: boolean;
+  donation?: { shape: number; recipe: number };
   aim: number;
   toy: number;
   coins: number;

@@ -1,3 +1,4 @@
+import { type Hamper, type Cookbook, checkKitchen } from './hobbies/bakery.ts';
 import { type Patch, waterLocal, repairPatch } from './hobbies/garden.ts';
 import { type Hobby, hobbyRound, homeStep } from './hobbies/play.ts';
 import {
@@ -196,6 +197,7 @@ type Task = {
   who: number;
   partner: number;
   started: boolean;
+  cookie?: { shape: number; recipe: number };
   waitingForBowl?: boolean;
   to: Point;
 };
@@ -220,6 +222,8 @@ export type State = {
   furnishings: Decor[];
   planted?: number[];
   patch?: Patch;
+  kitchen?: Cookbook;
+  hamper?: Hamper;
   hobby?: Hobby;
   entry?: Entry;
   room?: Room;
@@ -485,6 +489,8 @@ export function mood(a: Actor): [string, Phrase] {
 export const memoryNames = {
   ...actions,
   bouquet: say('Bukiet do salonu', 'Flowers for the house'),
+  bake: say('Domowe ciasteczka', 'Baked dog biscuits'),
+  share: say('Przysmaki dla schroniska', 'Treats for the shelter'),
   harvest: say('Wspólne zbiory', 'Harvest time'),
   visit: say('Wspólny spacer', 'A walk together'),
   outing: say('Wyprawa z opiekunem', 'Out with my human'),
@@ -2079,8 +2085,9 @@ export function restore(raw: string | null): Life | null {
       else syncPack(game);
     }
     repairPatch(s);
+    checkKitchen(s);
     if (
-      s.hobby === 'garden' &&
+      (s.hobby === 'garden' || (s.hobby === 'bake' && s.kitchen)) &&
       s.patch &&
       !game.round &&
       !s.room &&

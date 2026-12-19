@@ -12,6 +12,7 @@ export const styleNames = [
   say('Czapka z pomponem', 'Pompom hat'),
   say('Kapelusz żeglarza', 'Sailor hat'),
   say('Okulary pilota', 'Pilot goggles'),
+  say('Czapka kucharska', 'Chef’s hat'),
 ];
 export const rack = [0, 4, 5, 6, 7, 8, 1, 2, 3];
 export const fees = [0, 0, 0, 0, 25, 32, 28, 30, 44];
@@ -60,7 +61,8 @@ export function tryOn(g: Life, key: string, i: number) {
   if (key === 'fabric' && i >= 0 && i <= shirt.length) c.tint = i;
   if (key === 'wrap') c.neckwear = i ? 1 : 0;
   if (key === 'look') {
-    c.accessory = rack[(rack.indexOf(c.accessory) + i + rack.length) % rack.length]!;
+    const available = closet(g.s, 9) ? [...rack, 9] : rack;
+    c.accessory = available[(available.indexOf(c.accessory) + i + available.length) % available.length]!;
   }
   if (key === 'twirl') c.show += i;
   if (key === 'fitPose') {

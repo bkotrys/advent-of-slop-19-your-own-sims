@@ -111,7 +111,13 @@ export function fosterGuide(g: Life, c: Foster) {
   }
   if (c.stage === 'feed') {
     return (
-      count(3, 'meal', l('Czas na obiad', 'Dinner time')) +
+      count(
+        3,
+        'meal',
+        g.s.hamper
+          ? l('Obiad i domowe ciastka', 'Dinner and homemade biscuits')
+          : l('Czas na obiad', 'Dinner time'),
+      ) +
       `<section class="serveMeter box">
    <small>${l('Nasyp karmy. Zatrzymaj na zielonym polu.', 'Fill the bowl. Stop in the green zone.')}</small>
    <div class="recipeLine feedingLine"><i style="left:${100 * (c.aim - 0.131)}%;width:26.2%"></i><b id="fillPoint"></b></div>
@@ -123,7 +129,11 @@ export function fosterGuide(g: Life, c: Foster) {
     return count(
       3,
       'meal',
-      portion(c) ? l('Idealna porcja!', 'Perfect portion!') : l('Smacznego!', 'Enjoy!'),
+      c.donation
+        ? l('Ciastka dostarczone! Zaufanie +10', 'Biscuits delivered! Trust +10')
+        : portion(c)
+          ? l('Idealna porcja!', 'Perfect portion!')
+          : l('Smacznego!', 'Enjoy!'),
     );
   if (c.stage === 'return')
     return count(4, 'ball', c.flight?.picked ? l('Wracaj do mnie!', 'Come back!') : l('Aport!', 'Fetch!'));

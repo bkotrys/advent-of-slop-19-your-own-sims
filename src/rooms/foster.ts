@@ -136,7 +136,19 @@ export function pour(g: Life) {
   c.meter = Math.max(c.meter, 0.269);
   const a = friend(r, c);
   a.pose = 'meal';
-  g.emit(say('Smacznego!', 'Enjoy!'), 'happy', -1, 'meal');
+  const gift = g.s.hamper;
+  if (gift) {
+    c.donation = { shape: gift.pieces[0]!, recipe: gift.recipe };
+    const owner = g.s.family[gift.dog] ?? g.pup;
+    g.remember(owner, 'share', a.name);
+    g.remember(g.human, 'share', a.name);
+    g.mark('donation');
+    for (const resident of residentDogs(g)) resident.trust = clamp(resident.trust + 10);
+    owner.joy = clamp(owner.joy + 12);
+    owner.bond = clamp(owner.bond + 4);
+    delete g.s.hamper;
+    g.emit(say('Paczka dostarczona!', 'Biscuits delivered!'), 'happy', -1, 'gift');
+  } else g.emit(say('Smacznego!', 'Enjoy!'), 'happy', -1, 'meal');
 }
 function placeForPlay(r: Room, c: Foster) {
   const h = r.pack[0]!,

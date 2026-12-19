@@ -1,3 +1,4 @@
+import { biscuit } from '../hobbies/biscuit.ts';
 import { T, part, bar, shadow, group, type Group } from '../sculpt.ts';
 import { bone, ivory } from '../world/facade.ts';
 import { approachBowl, foodDish } from '../home.ts';
@@ -37,6 +38,7 @@ export class CareProps {
   private meal = kibble();
   private stream = group();
   private scoop = group();
+  private biscuit?: { code: number; model: Group };
   private toys = [toy(0), toy(1), toy(2)];
   private shade = group();
   private trail = group();
@@ -106,6 +108,17 @@ export class CareProps {
       });
       items.push(this.bowl);
       if (fill > 0.04) items.push(this.meal);
+      if (c.donation && fill > 0.119) {
+        const { shape, recipe } = c.donation;
+        const code = recipe * 3 + shape;
+        if (!this.biscuit || this.biscuit.code !== code)
+          this.biscuit = { model: biscuit(shape, recipe, false), code };
+        const v = this.biscuit.model;
+        v.position.set(x, 0.26 + 0.168 * fill, z);
+        v.scale.setScalar(0.534 * fill);
+        v.rotation.y = 0.861;
+        items.push(v);
+      }
       if (c.stage === 'feed') {
         this.scoop.position.set(x + 0.505, 1.263 + 0.067 * sin(4 * t), z + 0.033);
         this.scoop.rotation.set(0.118, -0.834, c.pouring ? 1.792 + 0.094 * cos(9 * t) : 0.433);
