@@ -208,6 +208,14 @@ export function guide() {
       ),
     ],
     [
+      'friend',
+      l('Zaproś sąsiada', 'Invite a neighbor'),
+      l(
+        'W dzienniku wybierz Sąsiedzi. Zaproś kogoś na spacer i kliknij kartę pod zegarem, żeby sprawdzić, co dalej. Po dwóch wspólnych zajęciach dostaniesz zdjęcie. Z psem sąsiada możesz też pobawić się w berka.',
+        'Open Neighbors in the journal and invite someone for a walk. Tap the card under the clock to find your next stop. Do both activities to earn a photo. Invite a neighbor’s dog to play tag, too.',
+      ),
+    ],
+    [
       'chair',
       l('Rozejrzyj się po domu', 'Look around the house'),
       l(

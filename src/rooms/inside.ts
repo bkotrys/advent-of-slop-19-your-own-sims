@@ -1,3 +1,4 @@
+import { bringAlong } from '../visits.ts';
 import { nursery } from './rescue.ts';
 import { serviceStep } from './service.ts';
 import { pt, say, places, distance, type Point, type Phrase } from '../atlas.ts';
@@ -136,6 +137,7 @@ export function localActor(a: Actor, p: Point, yaw = 0): Actor {
     stride: 0,
     routine: null,
     watching: undefined,
+    invite: undefined,
     carrying: undefined,
     trick: undefined,
     rest: undefined,
@@ -225,6 +227,7 @@ export function exitRoom(g: Life) {
     a.yaw = 0.142 * (k - 2);
     a.auto = 3.485;
   }
+  bringAlong(g);
   g.emit(places[i].name, 'bell', -1, places[i].icon);
 }
 export function syncPack(g: Life) {

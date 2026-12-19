@@ -1,4 +1,6 @@
 import './style.css';
+import { invite as inviteNeighbor, endWalk, bringAlong } from './visits.ts';
+import { visitPanel } from './visit-hud.ts';
 import { FamilyBook, homes, type FamilySlot, type SaveStatus } from './families.ts';
 import { familyPanel, managePanel, confirmPanel } from './family-hud.ts';
 import { tryOn, checkout, styleNames, closet } from './rooms/wardrobe.ts';
@@ -39,7 +41,7 @@ import { type Life, Life as World, dog, actions, type Act } from './life.ts';
 import { pt, clamp, distance, decor, fixtures, places, type Point, type Decor } from './town.ts';
 import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguage } from './common.ts';
 import { Creation, menu, guide } from './start.ts';
-import { care, placePanel, details, neighbor, market, pausePanel, journal, decorator } from './panels.ts';
+import { care, placePanel, details, market, pausePanel, journal, decorator } from './panels.ts';
 import { Photo } from './photos.ts';
 import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
 import { phrases } from './activities/melody.ts';
@@ -112,13 +114,20 @@ async function showModel() {
   }
 }
 async function familyPhotos() {
-  const nodes = Array.from(dialog.querySelectorAll<HTMLElement>('[data-family]'));
+  const nodes = Array.from(dialog.querySelectorAll<HTMLElement>('[data-family],[data-neighbor]'));
   if (!nodes.length) return;
   try {
     const module = await import('./turntable.ts');
     for (const node of nodes) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (!node.isConnected || !dialog.open) return;
+      if (node.dataset.neighbor && game) {
+        const id = Number(node.dataset.neighbor);
+        const together = game.s.contacts?.[id]?.completed;
+        booth ??= new module.Turntable();
+        booth.portrait(node, new Photo(game, id + (together ? 100 : 200)), id % 2 ? 2 : 1);
+        continue;
+      }
       const slot = directory[Number(node.dataset.family)];
       if (!slot) continue;
       const family = node.dataset.old === '1' ? slot.backup : slot.game;
@@ -189,7 +198,8 @@ function drawPanel() {
       html = journal(g, arg);
       break;
     case 'neighbor':
-      html = neighbor(g, arg);
+      html = visitPanel(g, arg);
+      wide = true;
       break;
     case 'families':
       html = familyPanel(directory, selected.id);
@@ -253,7 +263,7 @@ function drawPanel() {
     }
   } else {
     booth?.hide();
-    if (['families', 'manage', 'recover', 'replace'].includes(page)) void familyPhotos();
+    if (['families', 'manage', 'recover', 'replace', 'neighbor'].includes(page)) void familyPhotos();
   }
 }
 function show(next: string, n = 0, replace = false) {
@@ -732,6 +742,24 @@ function command(key: string) {
       $('notice').hidden = true;
       g.travel(n, cmd === 'goto');
       view!.follow();
+      save();
+      break;
+    case 'stroll':
+      if (inviteNeighbor(g, n)) {
+        close();
+        view?.follow();
+        save();
+        handleNews(g);
+      }
+      break;
+    case 'joinMe':
+      close();
+      bringAlong(g, true);
+      save();
+      break;
+    case 'partWays':
+      endWalk(g);
+      close();
       save();
       break;
     case 'hello':

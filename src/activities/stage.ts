@@ -16,6 +16,7 @@ import { Vault, vaultCamera } from './vault.ts';
 import { RegattaScene, raceCamera } from './motor.ts';
 import { Sandpit, beachCamera } from './sandpit.ts';
 import { Hatchery, turtleCamera } from './hatchery.ts';
+import { type Viewer, audience, watch } from './viewer.ts';
 import { Flock } from './flock.ts';
 
 function starCamera(aspect: number): Viewpoint {
@@ -80,6 +81,7 @@ export class FieldStage {
   private current?: Event;
   private dog?: Character;
   private handler?: Character;
+  private friend?: Viewer;
   private touch = new GroundContact();
   private collar = group();
   private disc?: DiscProps;
@@ -108,6 +110,8 @@ export class FieldStage {
     this.dog = undefined;
     this.handler?.dispose();
     this.handler = undefined;
+    this.friend?.model.dispose();
+    this.friend = undefined;
     this.current = undefined;
   }
   draw(g: Life, t: number, sight: Sight, items: Group[]) {
@@ -124,6 +128,7 @@ export class FieldStage {
     const a = e.player;
     if (!this.dog) {
       this.current = e;
+      this.friend = audience(g, e, this.scene);
       this.dog = character(a, e.game.kind === 'flutter' ? 1.04 : 0.948);
       this.scene.add(this.dog.root);
     }
@@ -206,6 +211,7 @@ export class FieldStage {
         break;
       }
     }
+    if (this.friend) watch(this.friend, e, this.touch, t);
     this.touch.feet(a, dog, support);
     this.touch.finish();
     items.push(this.touch.root);

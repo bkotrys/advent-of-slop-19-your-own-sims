@@ -1,3 +1,4 @@
+import { introduction, recap } from './visit-hud.ts';
 import { styleNames, closet } from './rooms/wardrobe.ts';
 import { venueOption } from './rooms/hud.ts';
 import { albumLink } from './album-hud.ts';
@@ -269,19 +270,6 @@ function nearby(g: Life) {
     .join('');
   return list ? `<h4>${l('W pobliżu', 'Nearby')}</h4>${list}` : '';
 }
-export function neighbor(g: Life, i: number) {
-  const n = g.s.town[i]!,
-    r = biography(g.s, i)!,
-    near = distance(g.active, n) < 13,
-    bond = g.active.friends[n.name] || 0;
-  return (
-    header('people', esc(n.name)) +
-    `<div class="body rows"><div class="heroFace">${face(n.portrait)}<div><h3>${tr(r.job)}</h3>${tip(tr(places[district(n)]!.name))}</div></div>
- <div class="bubble">${esc(tr(r.line))}</div>${stat(l('Znajomość', 'Friendship') + ' · ' + esc(g.active.name), bond, '#50b78f')}
- ${tip(bond >= 60 ? l('To już prawdziwa przyjaźń!', 'You’re good friends now!') : l('Przyjaźń zaczyna się przy 60%.', 'Become friends at 60%.'))}
- </div><footer>${near ? button('hello:' + i, icon('friend') + tr(actions.social), 'primary') : button('dest:' + district(n), icon('map') + l('Znajdź na mapie', 'Show on map'), 'primary')}</footer>`
-  );
-}
 export function journal(g: Life, tab: number) {
   const s = g.s,
     daily = dailyTask(s);
@@ -306,17 +294,19 @@ export function journal(g: Life, tab: number) {
    .join('')}`;
   if (tab === 3) body = storyBook(g);
   if (tab === 1)
-    body = s.town
-      .map((a, i) =>
-        row(
-          'neighbor:' + i,
-          face(a.portrait),
-          esc(a.name),
-          tr(biography(g.s, i).job) + ' · ' + tr(places[district(a)]!.name),
-          `<small>${g.active.friends[a.name] || 0}%</small>`,
-        ),
-      )
-      .join('');
+    body =
+      introduction(g) +
+      s.town
+        .map((a, i) =>
+          row(
+            'neighbor:' + i,
+            face(a.portrait),
+            esc(a.name),
+            tr(biography(g.s, i).job) + ' · ' + tr(places[district(a)]!.name),
+            recap(g, i),
+          ),
+        )
+        .join('');
   if (tab === 2)
     body =
       row(

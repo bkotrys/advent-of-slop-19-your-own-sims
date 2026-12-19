@@ -1,0 +1,463 @@
+.playDate {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 26px;
+  padding-block: 22px 18px;
+}
+.partnerCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  font-weight: 800;
+}
+.visitPhoto {
+  padding: 7px;
+  background: #fffef6;
+  box-shadow:
+    0 2px 6px #8651282c,
+    0 1px 0 #c09452;
+  rotate: -2.3deg;
+  border-radius: 12px;
+}
+.visitPhoto .familyPortrait {
+  border-radius: 8px;
+}
+.visitPhoto b,
+.souvenir > span,
+.profileIntro > small,
+.tripKicker,
+.tripIntro,
+.visitPoints,
+.friendBand,
+.walkStep,
+.visitPoints b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.visitPhoto b {
+  justify-content: center;
+  margin-top: 8px;
+  font: 700 19px/1.1 var(--display);
+  color: #845b39;
+}
+.visitPhoto svg {
+  color: #d55653;
+  fill: #ffb5a3;
+}
+.souvenir {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+}
+.souvenir > span {
+  justify-content: center;
+  margin-inline: auto;
+  position: relative;
+  border-radius: 100px;
+  background: #215b44;
+  color: #fff4d8;
+  font-weight: 900;
+  line-height: 1.13;
+  font-size: 14px;
+  padding: 8px 12px;
+  width: fit-content;
+  margin-top: -3px;
+}
+.souvenir:hover .visitPhoto {
+  rotate: 1deg;
+}
+.friendBand {
+  font-size: 15px;
+  margin-top: 13px;
+}
+.friendBand strong {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.friendBand svg {
+  color: #cc5160;
+  fill: #ffb194;
+}
+.profileIntro {
+  padding: 0 4px;
+  line-height: 1.2;
+}
+.profileIntro > small {
+  font-size: 14px;
+  color: #614628;
+  margin-top: 3px;
+}
+.profileIntro .tip {
+  margin-top: 5px;
+  font-size: 13px;
+}
+.profileIntro .meter {
+  margin-top: 6px;
+}
+.tripKicker {
+  font-size: 13px;
+  color: #977146;
+  font-weight: 900;
+}
+.travelStory {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 11px;
+}
+.travelStory h2 {
+  color: #1e604d;
+  font-size: 27px;
+  line-height: 1.05;
+}
+.storyQuote {
+  position: relative;
+  background: #fffdf1;
+  border: 1px solid #e8c994;
+  border-radius: 14px;
+  padding: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.storyQuote::before {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: -7px;
+  rotate: 45deg;
+  border: 1px solid #e8c994;
+  background: #fffdf1;
+  border-right: none;
+  border-top: none;
+  width: 12px;
+  height: 12px;
+}
+.walkStep {
+  position: relative;
+  padding: 8px 6px;
+  gap: 11px;
+  line-height: 1.2;
+  color: #684825;
+}
+.walkStep em {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  background: var(--stamp);
+  border-radius: 50%;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  position: relative;
+  box-shadow: 0 1.5px 0 #8e653451;
+}
+.walkStep:first-child::before {
+  content: '';
+  position: absolute;
+  top: 42%;
+  bottom: -55%;
+  left: 24px;
+  border-left: 3px dotted #c58955;
+}
+.walkStep small {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+}
+.walkStep.done {
+  color: #357449;
+}
+.walkStep.pending {
+  color: #402710;
+}
+.walkStep.pending em {
+  outline: 2px solid #f4bc4a;
+  outline-offset: 2px;
+}
+.visitPoints {
+  gap: 7px;
+  font-size: 14px;
+  color: #794c1b;
+  font-weight: 800;
+  flex-wrap: wrap;
+}
+.visitPoints b {
+  margin-right: 12px;
+}
+.visitPoints .money {
+  margin-right: 10px;
+}
+.companionControls {
+  justify-content: end;
+  align-items: center;
+}
+.companionControls .primary {
+  max-width: 54%;
+}
+.tripIntro {
+  gap: 11px;
+  padding: 6px 6px 11px;
+}
+.tripIntro > svg {
+  color: #288062;
+  font-size: 30px;
+}
+.tripIntro h4 {
+  margin: 0 0 4px;
+  color: #2f7250;
+}
+.tripIntro .tip {
+  margin: 0;
+  font-size: 14px;
+}
+.visitStar {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: flex-end;
+  color: #2f7250;
+}
+.visitStar small {
+  min-width: 28px;
+}
+#goal .together .face {
+  width: 32px;
+  height: 32px;
+}
+#goal .together {
+  border-color: #e7ad44;
+}
+#locals .plusOne {
+  color: #fffde8;
+  background: #21684b;
+}
+#locals .plusOne svg {
+  color: #ffdc79;
+  fill: none;
+}
+@media (max-width: 640px) {
+  .playDate {
+    grid-template-columns: 100%;
+    gap: 16px;
+    padding: 14px;
+  }
+  .partnerCard {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .partnerCard > :first-child {
+    grid-row: span 2;
+  }
+  .profileIntro {
+    padding: 0;
+  }
+  .profileIntro h3 {
+    font-size: 17px;
+  }
+  .profileIntro .tip,
+  .profileIntro small,
+  .friendBand {
+    font-size: 12px;
+  }
+  .friendBand {
+    margin-top: 6px;
+  }
+  .partnerCard > button.compact {
+    font-size: 13px;
+    padding: 5px;
+  }
+  .partnerCard > button[data-do^='playmate'] {
+    grid-column: span 2;
+    min-height: 38px;
+  }
+  .visitPhoto b {
+    font-size: 14px;
+  }
+  .souvenir > span {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .travelStory {
+    gap: 6px;
+  }
+  .travelStory h2 {
+    font-size: 22px;
+  }
+  .storyQuote {
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+  .storyQuote::before {
+    display: none;
+  }
+  .walkStep {
+    font-size: 14px;
+    padding-block: 6px;
+  }
+  .walkStep small {
+    font-size: 11px;
+  }
+  .visitPoints {
+    font-size: 13px;
+  }
+  .companionControls {
+    justify-content: center;
+    gap: 8px;
+    padding: 3px 11px 15px;
+  }
+  .companionControls .primary {
+    max-width: 100%;
+    font-size: 16px;
+    line-height: 1.1;
+    padding: 10px;
+  }
+  .companionControls .secondary {
+    font-size: 13px;
+    max-width: 37%;
+    line-height: 1.07;
+    padding: 7px;
+  }
+}
+@media (max-height: 500px) {
+  dialog:has(.playDate) header {
+    padding: 6px 12px;
+  }
+  .playDate {
+    padding-block: 11px;
+    gap: 14px;
+  }
+  .partnerCard {
+    gap: 8px;
+  }
+  .partnerCard > .visitPhoto,
+  .souvenir .visitPhoto {
+    width: 69%;
+    margin: auto;
+  }
+  .profileIntro h3 {
+    font-size: 17px;
+  }
+  .friendBand {
+    margin-top: 5px;
+  }
+  .profileIntro .tip {
+    display: none;
+  }
+  .travelStory {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .travelStory h2 {
+    font-size: 20px;
+  }
+  .storyQuote {
+    padding: 9px;
+  }
+  .walkStep {
+    padding-block: 4px;
+  }
+  .companionControls {
+    position: sticky;
+    bottom: 0;
+    background: var(--cream);
+    padding: 8px 15px;
+    z-index: 1;
+  }
+  .companionControls .primary {
+    font-size: 15px;
+    padding: 7px;
+    min-height: 39px;
+  }
+}
+@media (max-width: 455px), (max-height: 510px) {
+  #goal .together .face {
+    width: 24px;
+    height: 24px;
+  }
+  #goal .together {
+    display: flex;
+    font-size: 12px;
+  }
+}
+.travelStory h2 {
+  flex: none;
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #goal:has(.together) {
+    display: block;
+    top: 83px;
+  }
+  #goal .together {
+    max-width: 159px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+  #goal .together > svg {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  dialog:has(.playDate) {
+    max-height: calc(100dvh - 41px);
+    margin-top: 33px;
+  }
+  .playDate {
+    grid-template-columns: 37% minmax(0, 1fr);
+    padding-block: 7px;
+    column-gap: 23px;
+  }
+  .profileIntro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 6px;
+    align-items: center;
+  }
+  .profileIntro > small {
+    display: none;
+  }
+  .profileIntro .meter {
+    grid-column: span 2;
+  }
+  .profileIntro .friendBand {
+    font-size: 12px;
+  }
+  .partnerCard {
+    gap: 4px;
+  }
+  .partnerCard > .visitPhoto,
+  .souvenir .visitPhoto {
+    max-width: 164px;
+    width: min(78%, 41dvh);
+  }
+  .visitPhoto b {
+    font-size: 14px;
+    margin-top: 3px;
+  }
+  .walkStep em {
+    width: 26px;
+    height: 26px;
+  }
+  .walkStep:first-child::before {
+    left: 18px;
+  }
+  .walkStep {
+    font-size: 13px;
+  }
+  .walkStep small {
+    font-size: 11px;
+  }
+  .travelStory {
+    gap: 4px;
+  }
+  .companionControls .primary,
+  .companionControls .secondary {
+    min-height: 31px;
+  }
+}

@@ -110,7 +110,7 @@ export class Turntable {
   portrait(host: HTMLElement, photo: Photo, theme: number) {
     const tag = JSON.stringify([
       theme,
-      photo.cast.map((a) => [a.portrait, a.tint, a.age, a.coat, a.accessory, a.neckwear]),
+      photo.cast.map((a) => [a.portrait, a.tint, a.age, a.coat, a.accessory, a.neckwear, a.uniform]),
     ]);
     const old = this.prints.get(tag);
     if (old) {
@@ -133,8 +133,8 @@ export class Turntable {
     this.width = this.height = 0;
     this.renderer.setDrawingBufferSize(w, h, 1);
     photo.origin = { x: 0, z: 0 };
-    photo.pose = 6;
-    photo.zoom = photo.cast.length > 4 ? 1.147 : 1.223;
+    photo.pose = photo.solo ? 0 : 6;
+    photo.zoom = photo.solo ? (photo.keeper ? 1.264 : 1.027) : photo.cast.length > 4 ? 1.147 : 1.223;
     const { h: height, eye, elevation } = photo.compose(ratio);
     this.stage.update(theme, photo.origin, ratio, this.renderer);
     const setup = eye + 0.09;

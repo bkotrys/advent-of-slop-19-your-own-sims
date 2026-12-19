@@ -55,6 +55,10 @@ function lanes(
   }
   return tracks;
 }
+// Task partners use positive family indices or -2 minus the town index.
+export function playmate(g: Life, partner: number) {
+  return partner >= 0 ? g.s.family[partner] : partner <= -2 ? g.s.town[-2 - partner] : undefined;
+}
 export function planRomp(
   g: Life,
   first: number,
@@ -63,7 +67,7 @@ export function planRomp(
   automatic = false,
 ): Romp | undefined {
   const a = g.s.family[first]!,
-    b = g.s.family[second]!;
+    b = playmate(g, second)!;
   const space = Math.max(0.775, (nose(a) + nose(b)) * 0.5 + 0.03);
   const slow = a.sick || b.sick || a.energy < 24 || b.energy < 24 || a.age >= 18 || b.age >= 18;
   const length = slow ? 4.8 : 6.92;
@@ -110,7 +114,7 @@ function waiting(a: Actor, b: Actor, bow: boolean, sniff: boolean) {
 }
 export function runRomp(g: Life, plan: Romp, time: number, dt: number) {
   const first = g.s.family[plan.first]!,
-    second = g.s.family[plan.second]!;
+    second = playmate(g, plan.second)!;
   if (plan.slow) {
     waiting(first, second, time > 0.38 && time < 1.38 && !first.sick, time > 2.66 && time < 3.96);
     waiting(second, first, time > 1.16 && time < 2.32 && !second.sick, time < 0.87 || time > 3.32);
@@ -271,7 +275,7 @@ export function makeRoom(g: Life, route: Romp) {
   const s = g.s;
   const { center, tracks, first, second } = route;
   const audience = [...s.family, ...s.town].filter(
-    (b, k) => k !== first && k !== second && distance(b, center) < 6.33,
+    (b, k) => k !== first && b !== playmate(g, second) && distance(b, center) < 6.33,
   );
   const fixed = (a: Actor) =>
     a === g.active || a.routine || a.rest || a.pose === 'meal' || a.pose === 'rest' || a.owner !== undefined;

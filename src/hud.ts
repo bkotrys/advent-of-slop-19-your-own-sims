@@ -13,6 +13,7 @@ import {
   type Act,
   tricks,
 } from './life.ts';
+import { walkKey } from './visit-hud.ts';
 import { requests } from './wishes.ts';
 import { entrance, roomPad, roomProject } from './rooms/hud.ts';
 import { hikeMarkers, startKey, outingPad } from './outings/hud.ts';
@@ -89,7 +90,7 @@ export function project(g: Life, view: View, placement?: Decor) {
     return;
   }
   if (g.s.outing) hikeMarkers(g, view);
-  const hide = !!g.round || !!placement;
+  const hide = !!g.round || !!placement || !!(g.s.task?.romp && g.s.task.started);
   const a = g.active,
     el = $('marker');
   el.hidden = hide;
@@ -180,12 +181,18 @@ export function project(g: Life, view: View, placement?: Decor) {
   town.hidden = hide;
   if (!hide) {
     const indices = g.s.town.map((n, i) => (distance(n, a) < 9 ? i : -1)).filter((i) => i >= 0);
-    const label = indices.join(',');
+    const label = indices.join(',') + ':' + g.s.together;
     if (town.dataset.key !== label) {
       town.dataset.key = label;
       town.innerHTML = indices
         .map((i) =>
-          button('neighbor:' + i, icon('heart') + esc(g.s.town[i]!.name), 'neighbor', '', `id="npc${i}"`),
+          button(
+            'neighbor:' + i,
+            icon(i === g.s.together ? 'walk' : 'heart') + esc(g.s.town[i]!.name),
+            i === g.s.together ? 'neighbor plusOne' : 'neighbor',
+            '',
+            `id="npc${i}"`,
+          ),
         )
         .join('');
     }
@@ -238,13 +245,14 @@ export function hud(g: Life, speed: number, paused: boolean) {
   const goal = g.currentGoal;
   set(
     $('goal'),
-    button(
-      'journal:0',
-      icon('cup') +
-        `<span><small>${l('Następny cel', 'Next goal')}</small><strong>${goal ? tr(goal.title) : tr(actions[dailyTask(s)])}</strong></span>` +
-        icon('right'),
-      'box objective',
-    ),
+    walkKey(g) ||
+      button(
+        'journal:0',
+        icon('cup') +
+          `<span><small>${l('Następny cel', 'Next goal')}</small><strong>${goal ? tr(goal.title) : tr(actions[dailyTask(s)])}</strong></span>` +
+          icon('right'),
+        'box objective',
+      ),
   );
   const place = places[h]!;
   set(
@@ -402,16 +410,21 @@ export function placing(g: Life, p: Decor, index: number) {
 }
 export function photoTools(g: Life, photo: Photo) {
   const n = g.s.family.length + 1;
-  const name = photo.index === 0 ? l('Rodzina', 'Family') : esc(photo.cast[0]!.name);
+  const name =
+    photo.guest !== undefined
+      ? esc(photo.cast[2]!.name) + ' + ' + esc(photo.cast[1]!.name)
+      : photo.index === 0
+        ? l('Rodzina', 'Family')
+        : esc(photo.cast[0]!.name);
   const choices = photo.keeper ? [poses[0]!, greeting] : photo.solo ? poses.slice(0, 6) : poses;
   const colors = ['#639660', '#197966', '#be5836', '#494580'];
   const icons = ['pin', 'flower', 'gift', 'moon'];
   $('gamepad').innerHTML = `<div class="photoSubject">
     ${circle('endphoto', 'close', l('Wróć do gry', 'Back to game'))}
     <div class="box">
-      ${circle('shot:' + ((photo.index + n - 1) % n), 'left', l('Poprzednie', 'Previous'))}
+      ${circle('shot:' + (photo.guest !== undefined ? 0 : (photo.index + n - 1) % n), 'left', l('Poprzednie', 'Previous'))}
       <b aria-live="polite">${name}</b>
-      ${circle('shot:' + ((photo.index + 1) % n), 'right', l('Następne', 'Next'))}
+      ${circle('shot:' + (photo.guest !== undefined ? 1 : (photo.index + 1) % n), 'right', l('Następne', 'Next'))}
     </div>
   </div>
   <div class="photoSettings">

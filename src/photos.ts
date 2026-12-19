@@ -27,6 +27,7 @@ export class Photo {
   private row: Actor[];
   solo: boolean;
   keeper: boolean;
+  guest?: number;
   yaw = 0;
   zoom = 1;
   lift = 0;
@@ -35,12 +36,32 @@ export class Photo {
   constructor(g: Life, index: number, prev?: Photo) {
     this.index = index;
     this.origin = { ...places[g.here]!.p };
-    this.solo = index !== 0;
-    this.keeper = index === g.s.family.length;
+    const group = index >= 100 && index < 200;
+    const person = index >= 100 ? g.s.town[index % 100] : undefined;
+    this.solo = index !== 0 && !group;
+    this.keeper = person ? !group && !dog(person) : index === g.s.family.length;
     this.set = prev?.set ?? 1;
-    const subjects = this.solo ? [g.s.family[index] ?? g.human] : g.s.family;
+    let subjects = this.solo ? [person ?? g.s.family[index] ?? g.human] : g.s.family;
+    if (group && person) {
+      this.guest = index - 100;
+      const trip = g.s.contacts?.[this.guest];
+      const pet = g.s.family[trip?.dog ?? g.s.buddy] ?? g.pup;
+      this.set = prev?.set ?? (this.guest % 2 ? 2 : 1);
+      subjects = [{ ...g.human, tint: trip?.shirt ?? g.human.tint }, { ...pet, ...trip?.look }, person];
+      this.pose = 6;
+    }
     // Posing must never change a real household's task, animation or path.
-    this.cast = subjects.map((a) => ({ ...a, move: 0, carrying: false, pose: 'idle' }));
+    this.cast = subjects.map((a) => ({
+      ...a,
+      move: 0,
+      carrying: false,
+      pose: 'idle',
+      watching: undefined,
+      invite: undefined,
+      rest: undefined,
+      path: [],
+      flotation: false,
+    }));
     const shoulder = (a: Actor) => {
       const d = frames[a.portrait]!;
       return (d.rise + d.stand) * size(a) * d.scale;
@@ -70,7 +91,10 @@ export class Photo {
       if (!this.solo) {
         let x = i === 0 ? 0 : (i - count / 2) * 1.259;
         let z = i === 0 ? -0.583 : 1.021 + Math.abs(x) * 0.153;
-        if (stagger) {
+        if (this.guest !== undefined && !dog(this.cast[2]!)) {
+          x = i === 0 ? -0.777 : i === 1 ? 0 : 0.777;
+          z = i === 1 ? 0.846 : -0.576;
+        } else if (stagger) {
           // Shorter dogs take the front spots so a tall dog never hides
           // a smaller face behind it when the screen is narrow.
           const rank = this.row.indexOf(a);

@@ -1,8 +1,19 @@
+import {
+  type TripNote,
+  bringAlong,
+  checkStop,
+  companion,
+  walkNextTo,
+  seats,
+  cheer,
+  leaveTrack,
+} from './visits.ts';
 import { type Wish, type Want, ask, clearWish } from './wishes.ts';
 import {
   type Meet,
   type Romp,
   planRomp,
+  playmate,
   runRomp,
   spontaneousPlay,
   dismissPair,
@@ -121,7 +132,7 @@ export const needNames: Record<Need, Phrase> = {
 export const ages = [say('Szczeniak', 'Puppy'), say('Dorosły pies', 'Adult dog'), say('Senior', 'Senior')];
 export type Memory = {
   day: number;
-  what: Act | 'outing' | 'adopt' | 'friend' | 'birthday' | 'trophy' | 'ill';
+  what: Act | 'visit' | 'outing' | 'adopt' | 'friend' | 'birthday' | 'trophy' | 'ill';
   who: string;
 };
 export type Uniform = 'vet' | 'coach' | 'care' | 'barista' | 'store';
@@ -219,6 +230,8 @@ export type State = {
   wish?: Wish;
   wishSoon?: number;
   lastCaller?: number;
+  together?: number;
+  contacts?: Record<number, TripNote>;
   task: Task | null;
   travel: number;
   rng: number;
@@ -376,6 +389,12 @@ export const goals = [
   { key: 'bond', n: 100, title: say('Zdobądź pełne zaufanie', 'Earn full trust'), pay: 100 },
   { key: 'visits', n: 16, title: say('Odwiedź 16 miejsc', 'Visit 16 places'), pay: 120 },
   { key: 'stamp', n: 4, title: say('Zbierz cztery pieczątki', 'Collect four stamps'), pay: 85 },
+  {
+    key: 'neighbors',
+    n: 3,
+    title: say('Poznaj 3 historie sąsiadów', 'Discover 3 neighborhood stories'),
+    pay: 130,
+  },
   { key: 'trophy', n: 3, title: say('Zdobądź trzy puchary', 'Win three trophies'), pay: 150 },
   {
     key: 'visits',
@@ -461,6 +480,7 @@ export function mood(a: Actor): [string, Phrase] {
 }
 export const memoryNames = {
   ...actions,
+  visit: say('Wspólny spacer', 'A walk together'),
   outing: say('Wyprawa z opiekunem', 'Out with my human'),
   adopt: say('Nowy dom', 'New home'),
   friend: say('Nowa przyjaźń', 'New friendship'),
@@ -575,6 +595,7 @@ export class Life {
   }
   mark(k: string) {
     this.s.count[k] = (this.s.count[k] || 0) + 1;
+    if (this.s.together !== undefined) checkStop(this, k);
   }
   remember(a: Actor, what: Memory['what'], who = '') {
     a.memories.unshift({ day: day(this.s), what, who });
@@ -708,10 +729,12 @@ export class Life {
     if (s.meet) dismissPair(this);
     if (s.wish) clearWish(this);
     if (s.task?.romp) clearViewers(this);
+    if (s.task?.act === 'play' && s.task.partner < 0) this.stop(playmate(this, s.task.partner)!);
     if (s.outing) {
       this.stop(this.pup);
       delete s.outing;
     }
+    if (this.round?.kind === 'race') leaveTrack(this);
     this.round = null;
     this.pathBall = null;
     for (const member of s.family)
@@ -754,7 +777,10 @@ export class Life {
         Object.assign(a, to);
       } else this.go(a, to);
     });
-    if (instant) this.arrive(i);
+    if (instant) {
+      bringAlong(this);
+      this.arrive(i);
+    }
   }
   navigate(target: Point, instant = false) {
     if (this.round) return;
@@ -770,7 +796,10 @@ export class Life {
         Object.assign(a, group[j]);
       } else this.go(a, group[j]!);
     }
-    if (instant) this.arrive(i);
+    if (instant) {
+      bringAlong(this);
+      this.arrive(i);
+    }
   }
   private arrive(place: number) {
     const s = this.s;
@@ -891,7 +920,16 @@ export class Life {
       );
       return false;
     }
-    if (act === 'play' && (other <= 0 || other === who || !s.family[other])) return false;
+    if (act === 'play') {
+      const pal = playmate(this, other);
+      if (
+        !pal ||
+        pal === a ||
+        !dog(pal) ||
+        (other < 0 && (pal !== companion(this) || distance(pal, this.active) > 12))
+      )
+        return false;
+    }
     if (act === 'social' && (!s.town[other] || distance(this.active, s.town[other]!) > 14)) return false;
     const requested = s.wish?.ready && s.wish.who === who && s.wish.kind === act;
     this.cancel();
@@ -931,13 +969,13 @@ export class Life {
     if (romp) {
       makeRoom(this, romp);
       to = romp.tracks[0][0]!;
-      this.go(s.family[other]!, romp.tracks[1][0]!);
-      if (this.active !== a && this.active !== s.family[other]) {
+      this.go(playmate(this, other)!, romp.tracks[1][0]!);
+      if (this.active !== a && this.active !== playmate(this, other)) {
         this.stop(this.active);
         this.active.watching = romp.center;
       }
     } else if (pair || act === 'play') {
-      const partner = pair ? this.human : s.family[other]!;
+      const partner = pair ? this.human : playmate(this, other)!;
       to = pt(this.active.x, this.active.z);
       const reach = partnerDistance(a, act);
       for (let i = 0; i < 16; i++) {
@@ -1014,7 +1052,8 @@ export class Life {
       }
     }
     if (j.act === 'play') {
-      const pal = s.family[j.partner]!;
+      const pal = playmate(this, j.partner)!;
+      pal.move = 0;
       pal.pose = a.pose = 'idle';
       pal.yaw = Math.atan2(a.x - pal.x, a.z - pal.z);
       a.yaw = pal.yaw + Math.PI;
@@ -1071,6 +1110,7 @@ export class Life {
           }
       }
       if (race) {
+        seats(this);
         a.yaw = Math.PI / 2;
         let seat = 0;
         for (const member of s.family)
@@ -1367,15 +1407,29 @@ export class Life {
         sound = 'woof';
         break;
       case 'play': {
-        const pal = s.family[j.partner]!;
-        const value = clamp((a.pack[j.partner] || 0) + (pal.trait === 3 || a.trait === 3 ? 25 : 20));
-        a.pack[j.partner] = value;
-        pal.pack[j.who] = value;
+        const pal = playmate(this, j.partner)!;
+        const old = (j.partner >= 0 ? a.pack[j.partner] : a.friends[pal.name]) ?? 0;
+        const value = clamp(old + (pal.trait === 3 || a.trait === 3 ? 25 : 20));
+        if (j.partner >= 0) {
+          a.pack[j.partner] = value;
+          pal.pack[j.who] = value;
+        } else {
+          a.friends[pal.name] = value;
+          if (old < 60 && value >= 60) {
+            this.mark('friend');
+            this.remember(a, 'friend', pal.name);
+            coins = 35;
+          }
+        }
         for (const pup of [a, pal]) {
           pup.joy += 28;
           pup.jealous = 0;
           pup.energy -= 5;
           pup.lastCare = s.minutes;
+        }
+        if (j.partner < 0) {
+          pal.energy = 93;
+          pal.joy = clamp(pal.joy);
         }
         this.remember(pal, 'play', a.name);
         friend = pal.name;
@@ -1580,7 +1634,10 @@ export class Life {
       return;
     }
     const d = distance(a, dest);
-    const v = this.speedOf(a) * (this.s.town.includes(a) ? 0.53 : 1);
+    const v =
+      a === companion(this)
+        ? Math.min(7.84, Math.max(this.speedOf(a), this.active.move * 1.12))
+        : this.speedOf(a) * (this.s.town.includes(a) ? 0.53 : 1);
     const step = Math.min(d, v * dt);
     if (d > 0.001) {
       const u = (dest.x - a.x) / d,
@@ -1843,6 +1900,7 @@ export class Life {
         a.x = 16.5 + Math.min(6, r.elapsed) * 3;
         a.move = 3;
         a.stride += dt * 12;
+        cheer(this, a, r.jump);
         if (r.elapsed >= (r.index + 1) * 2) {
           if (!r.pressed) r.marks.push(0);
           r.index++;
@@ -1882,7 +1940,9 @@ export class Life {
     if (this.second >= 1) this.second -= 1;
     for (const [i, a] of s.town.entries()) {
       if (dog(a)) rainCoat(a, raining, dt);
-      this.free(a, i, dt, true);
+      if (j?.act === 'play' && j.partner === -2 - i) {
+        if (!j.started) this.advance(a, dt);
+      } else if (!walkNextTo(this, a, i, dt)) this.free(a, i, dt, true);
     }
     if (s.entry && s.travel < 0) {
       enterNow(this);
@@ -1906,7 +1966,7 @@ export class Life {
           }
         } else if (
           !a.path.length &&
-          (j.partner < 0 || !s.family[j.partner]!.path.length) &&
+          ((j.partner < 0 && j.act !== 'play') || !playmate(this, j.partner)!.path.length) &&
           (!j.romp || onSidelines(this))
         )
           this.startTask(j);
@@ -1945,6 +2005,7 @@ export function restore(raw: string | null): Life | null {
     )
       return null;
     s.chapter ??= 0;
+    if (s.together !== undefined && (!s.town[s.together] || !s.contacts?.[s.together])) delete s.together;
     for (const a of [...s.family, ...s.town]) {
       a.accessory ??= 0;
       a.coat ??= 0;

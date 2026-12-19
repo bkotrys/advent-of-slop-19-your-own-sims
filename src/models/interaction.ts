@@ -1,3 +1,4 @@
+import { playmate } from '../romp.ts';
 import { type Actor, type Life, dog } from '../life.ts';
 import type { Character } from '../cast.ts';
 import { numberOf, type Attention } from './motion.ts';
@@ -33,12 +34,8 @@ export function attention(
       const runner = family[romp.first]!;
       return { x: runner.x, y: 0.759, z: runner.z };
     }
-    const rival =
-      a === family[romp.first]
-        ? family[romp.second]
-        : a === family[romp.second]
-          ? family[romp.first]
-          : undefined;
+    const other = playmate(g, romp.second);
+    const rival = a === family[romp.first] ? other : a === other ? family[romp.first] : undefined;
     if (rival && !a.move) return { x: rival.x, y: 0.79, z: rival.z };
   }
   if (!task?.started) return;
