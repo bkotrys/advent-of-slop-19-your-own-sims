@@ -1,3 +1,5 @@
+import { Photo } from './photos.ts';
+import { Studio } from './studio.ts';
 import { Props } from './props.ts';
 import { T, Batch, group, part, type Group } from './sculpt.ts';
 import { ground, lot, interior, furniture } from './scenery.ts';
@@ -23,39 +25,40 @@ const color = new T.Color(),
 type Puppet = { skin: number; accessory: number; neckwear?: number; model: ReturnType<typeof character> };
 export class View {
   private scene = new T.Scene();
-  private photo?: { models: ReturnType<typeof character>[]; origin: Point; solo: boolean };
-  portrait(g: Life, index: number) {
+  private studio?: Studio;
+  private photo?: Photo;
+  private models: ReturnType<typeof character>[] = [];
+  portrait(next?: Photo) {
     this.initialized = false;
     this.endPortrait();
-    if (index < 0) {
+    this.photo = next;
+    if (!next) {
       this.follow();
       return;
     }
-    const group = index === 0 ? g.s.family : [g.s.family[index]!];
-    const origin = places[g.here]!.p;
-    const models = group.map((a, i) => {
-      const horizontal = i === 0 ? 0 : (i - group.length * 0.5) * 1.23;
-      const offset = i === 0 ? -0.2 : 1.04 + Math.abs(horizontal) * 0.15;
-      const x = origin.x + horizontal,
-        z = origin.z + offset;
-      return character(
-        {
-          ...a,
-          x,
-          z,
-          yaw: index === 0 ? -horizontal * 0.134 + 0.05 : 0.56,
-          move: 0,
-          pose: 'idle',
-        },
-        index > 0 ? 1.32 : 1.04,
-      );
-    });
-    for (const model of models) this.scene.add(model.root);
-    this.photo = { models, origin, solo: index > 0 };
+    this.models = next.cast.map((a) => character(a, next.solo ? 1.32 : 1.04));
   }
   private endPortrait() {
-    for (const model of this.photo?.models ?? []) model.dispose();
+    for (const model of this.models) model.dispose();
+    this.models = [];
     this.photo = undefined;
+  }
+  exportPicture(g: Life) {
+    // Use the display's composition even on a small phone. Restore the original
+    // drawing buffer and pixel budget whether encoding succeeds or fails.
+    const long = Math.max(innerWidth, innerHeight);
+    const scale = clamp(long * devicePixelRatio, 2048, 3072) / long;
+    const r = this.renderer;
+    try {
+      r.setDrawingBufferSize(innerWidth, innerHeight, scale);
+      this.draw(g, 0);
+      const data = this.canvas.toDataURL('image/png');
+      if (!data.startsWith('data:image/png')) throw Error('PNG');
+      return data;
+    } finally {
+      this.resize();
+      this.draw(g, 0);
+    }
   }
   private renderer: T.WebGLRenderer;
   private cam = new T.OrthographicCamera(-12, 12, 8, -8, 0.1, 157);
@@ -154,6 +157,10 @@ export class View {
             'lantern',
             'mail',
             'cafeTable',
+            'hurdle',
+            'kennel',
+            'tunnel',
+            'log',
             'shelf',
             'kitchen',
           ].includes(f.type)
@@ -274,32 +281,20 @@ export class View {
       ['train', 'pet', 'play', 'treat', 'bark', 'social', 'wash'].includes(life.s.task.act);
     this.scale +=
       ((race ? 1.13 : closeup && this.snapped ? Math.max(1.58, this.zoom) : this.zoom) - this.scale) * m;
-    const single = this.photo?.solo;
-    const h = show
-        ? Math.max(innerHeight < 490 ? 6.73 : 5.7, (4.32 * innerHeight) / innerWidth)
-        : this.photo
-          ? Math.max(
-              single ? 2.89 : 5.38,
-              ((single ? 2.42 : Math.max(3, 1.43 * (this.photo.models.length - 1))) * innerHeight) /
-                innerWidth,
-            )
-          : Math.max(13.45, (9.25 * innerHeight) / innerWidth) / this.scale,
+    const frame = this.photo?.compose(innerWidth / innerHeight);
+    const h =
+        frame?.h ??
+        (show
+          ? Math.max(innerHeight < 490 ? 6.73 : 5.7, (4.32 * innerHeight) / innerWidth)
+          : Math.max(13.45, (9.25 * innerHeight) / innerWidth) / this.scale),
       w = (h * innerWidth) / innerHeight;
     const x = this.focus.x,
       z = this.focus.z;
-    const alpha = this.photo || show ? 0 : this.angle;
-    const elevation = show
-      ? 0.235
-      : this.photo?.solo
-        ? 0.197
-        : this.photo
-          ? 0.303
-          : race
-            ? 0.456
-            : this.scale > 1
-              ? 0.75 - (this.scale - 1) * 0.178
-              : 0.75;
-    const eye = show ? -0.155 : this.photo ? (single ? 0.7 : 0.97) : 0.65;
+    const alpha = frame || show ? 0 : this.angle;
+    const elevation =
+      frame?.elevation ??
+      (show ? 0.235 : race ? 0.456 : this.scale > 1 ? 0.75 - (this.scale - 1) * 0.178 : 0.75);
+    const eye = frame?.eye ?? (show ? -0.155 : 0.65);
     this.cam.position.set(
       x + Math.sin(alpha) * 52 * Math.cos(elevation),
       eye + 52 * Math.sin(elevation),
@@ -309,6 +304,11 @@ export class View {
     Object.assign(this.cam, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
     this.cam.updateProjectionMatrix();
     this.cam.updateMatrixWorld();
+    if (frame && this.photo?.set) {
+      this.studio ??= new Studio();
+      this.studio.update(this.photo.set, this.photo.origin, w / h, this.renderer);
+      return;
+    }
     // Cut away only scenery that intersects the line of sight to the character.
     const dx = Math.sin(alpha),
       dz = Math.cos(alpha);
@@ -331,6 +331,18 @@ export class View {
         }
         if ((this.photo || show) && ['lantern', 'mail'].includes(f.type) && f.z > z && Math.abs(f.x - x) < 4)
           occluded = true;
+        // A group occupies more than the centre ray. Keep the whole row
+        // clear in photos, including the paws nearest the edge of frame.
+        const posing = !!this.photo || show;
+        const hide =
+          posing &&
+          f.z > z &&
+          f.z - z < length + halfD &&
+          Math.abs(f.x - x) < halfW + (this.photo?.solo ? 1.27 : 2.86);
+        if (node.visible === hide) {
+          node.visible = !hide;
+          change = true;
+        }
         const scale = occluded ? (tree ? 0.125 : 0.09) : node.scale.x;
         if (node.scale.y !== scale) {
           node.scale.y = scale;
@@ -389,12 +401,24 @@ export class View {
       }
     }
   }
+  private drawPortrait(t: number, scene: T.Scene) {
+    const focus = this.photo!.focus();
+    for (const model of this.models) {
+      if (model.root.parent !== scene) scene.add(model.root);
+      model.pose(t, 0, focus);
+    }
+    this.renderer.render(scene, this.cam);
+  }
   draw(life: Life, dt: number, preview?: Decor, moving = -1) {
     this.stageTime += dt;
     const t = this.stageTime,
       s = life.s,
       items: Group[] = [];
     this.camera(life, dt);
+    if (this.photo?.set) {
+      this.drawPortrait(t, this.studio!.scene);
+      return;
+    }
     this.light(life, items);
     const key = s.floor + ':' + !!this.photo + ':' + moving + JSON.stringify(s.furnishings);
     if (this.furnKey !== key) {
@@ -435,17 +459,8 @@ export class View {
     }
     for (const { model } of this.puppets.values()) model.root.visible = false;
     if (this.photo) {
-      const camera = {
-        x: this.photo.origin.x + (this.photo.solo ? 1.67 : 0),
-        y: this.photo.solo ? 1.54 : 2.656,
-        z: this.photo.origin.z + (this.photo.solo ? 5.3 : 9.76),
-        portrait: true,
-      };
-      for (const model of this.photo.models) {
-        model.pose(t, 0, camera);
-      }
       this.animation.update(items);
-      this.renderer.render(this.scene, this.cam);
+      this.drawPortrait(t, this.scene);
       return;
     }
     const main = life.round ? life.pup : life.active;

@@ -1,21 +1,7 @@
 import './style.css';
 import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
 import { pt, clamp, distance, decor, fixtures, type Point, type Decor } from './town.ts';
-import {
-  $,
-  read,
-  write,
-  tr,
-  l,
-  button,
-  icon,
-  esc,
-  header,
-  tip,
-  lang,
-  setLanguage,
-  circle,
-} from './common.ts';
+import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguage } from './common.ts';
 import { Creation, menu, guide } from './start.ts';
 import {
   mapPanel,
@@ -28,7 +14,8 @@ import {
   journal,
   decorator,
 } from './panels.ts';
-import { buildHud, hud, gamepad, placing, project } from './hud.ts';
+import { Photo } from './photos.ts';
+import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
 import { trail, gifts } from './trail.ts';
 import { Sound } from './sound.ts';
 import type { View } from './view.ts';
@@ -36,7 +23,7 @@ const dialog = $<HTMLDialogElement>('dialog'),
   canvas = $<HTMLCanvasElement>('scene');
 const audio = new Sound(),
   keys = new Set<string>();
-let photo = false;
+let photo: Photo | undefined;
 let saved = restore(read('save')),
   game: Life | undefined,
   view: View | undefined;
@@ -343,20 +330,28 @@ function buy(type: string, n: number) {
 function cameraMode(index: number) {
   const g = game!;
   close();
-  photo = index >= 0;
-  $('hud').hidden = $('pins').hidden = photo;
+  pointers.clear();
+  photo = index >= 0 ? new Photo(g, index, photo) : undefined;
+  $('hud').hidden = $('pins').hidden = !!photo;
   $('notice').hidden = true;
-  $('gamepad').innerHTML = photo
-    ? `<div class="photoControls box">
-   ${circle('endphoto', 'close', l('Wróć', 'Return'))}
-   ${circle('shot:' + ((index + g.s.family.length - 1) % g.s.family.length), 'left', l('Poprzednie', 'Previous'))}
-   <b>${index === 0 ? l('Rodzina', 'Family') : esc(g.s.family[index]!.name)}</b>
-   ${circle('shot:' + ((index + 1) % g.s.family.length), 'right', l('Następne', 'Next'))}
-   ${button('download', icon('camera') + l('Zapisz', 'Save'), 'primary', 'PNG')}
-   </div>`
-    : '';
-  view!.portrait(g, index);
-  if (!photo) setMode();
+  view!.portrait(photo);
+  if (photo) photoTools(g, photo);
+  else {
+    $('gamepad').replaceChildren();
+    setMode();
+  }
+}
+function picture() {
+  if (!photo || !view || !game) return;
+  const link = document.createElement('a');
+  link.download = 'paw-haven.png';
+  try {
+    link.href = view.exportPicture(game);
+    link.click();
+    notify(l('Zdjęcie gotowe', 'Photo ready'), 'camera');
+  } catch {
+    notify(l('Nie udało się zapisać zdjęcia', 'Could not save your photo'), 'warning');
+  }
 }
 function command(key: string) {
   if (loading) return;
@@ -485,14 +480,24 @@ function command(key: string) {
     case 'endphoto':
       cameraMode(-1);
       break;
-    case 'download': {
-      view!.draw(g, 0);
-      const link = document.createElement('a');
-      link.download = 'paw-haven.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
+    case 'pTurn':
+      photo!.yaw += (n * Math.PI) / 6;
       break;
-    }
+    case 'pZoom':
+      photo!.magnify(n > 0 ? 1.18 : 1 / 1.18);
+      break;
+    case 'pReset':
+      photo!.reset();
+      break;
+    case 'pSet':
+      photo!.set = n;
+      for (const b of document.querySelectorAll('.photoSets button')) {
+        b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.do === key));
+      }
+      break;
+    case 'download':
+      picture();
+      break;
     case 'neckwear':
       g.pup.neckwear = n === 1 ? 1 : 0;
       save();
@@ -696,7 +701,7 @@ function clickWorld(x: number, y: number) {
 }
 let dragged = false;
 canvas.onpointerdown = (e) => {
-  if (!game || game.round || page || photo || e.button !== 0) return;
+  if (!game || game.round || page || e.button !== 0) return;
   if (!pointers.size) dragged = false;
   pointers.set(e.pointerId, pt(e.clientX, e.clientY));
   canvas.setPointerCapture(e.pointerId);
@@ -711,10 +716,11 @@ canvas.onpointermove = (e) => {
   const next = pt(e.clientX, e.clientY);
   if (pointers.size >= 2) {
     const other = [...pointers.values()].find((p) => p !== q)!;
-    if (distance(other, q) > 4) view.magnify(distance(next, other) / distance(q, other));
+    if (distance(other, q) > 4) (photo ?? view).magnify(distance(next, other) / distance(q, other));
     dragged = true;
   } else if (dragged || distance(q, next) > 6) {
-    view.panBy(next.x - q.x, next.z - q.z);
+    if (photo) photo.drag(next.x - q.x, next.z - q.z);
+    else view.panBy(next.x - q.x, next.z - q.z);
     dragged = true;
   } else return;
   pointers.set(e.pointerId, next);
@@ -722,12 +728,12 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
-  if (!dragged) clickWorld(e.clientX, e.clientY);
+  if (!dragged && !photo) clickWorld(e.clientX, e.clientY);
 };
 canvas.onpointercancel = (e) => pointers.delete(e.pointerId);
 canvas.onwheel = (e) => {
   e.preventDefault();
-  if (!page && !game?.round && !photo) view?.magnify(Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022));
+  if (!page && !game?.round) (photo ?? view)?.magnify(Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022));
 };
 document.onkeydown = (e) => {
   if (
@@ -743,6 +749,22 @@ document.onkeydown = (e) => {
   const key = e.key.toLowerCase();
   if (photo) {
     if (key === 'escape') cameraMode(-1);
+    else if (!(e.target instanceof HTMLSelectElement)) {
+      const keys: Record<string, string> = {
+        q: 'pTurn:-1',
+        e: 'pTurn:1',
+        arrowleft: 'pTurn:-1',
+        arrowright: 'pTurn:1',
+        '+': 'pZoom:1',
+        '=': 'pZoom:1',
+        '-': 'pZoom:-1',
+        c: 'pReset',
+      };
+      if (keys[key]) {
+        e.preventDefault();
+        command(keys[key]!);
+      }
+    }
     return;
   }
   if (game.round) {
@@ -764,6 +786,7 @@ document.onkeydown = (e) => {
     escape: 'pause',
     ' ': 'pause',
     m: 'map',
+    p: 'shot:0',
     q: 'rotate:-1',
     e: 'rotate:1',
     '+': 'zoom:1',

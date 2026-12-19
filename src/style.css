@@ -1973,44 +1973,281 @@ select {
     bottom: 75px;
   }
 }
-.photoControls {
+.photoSubject,
+.photoSettings,
+.photoFilm,
+.photoControls,
+.photoSubject .box,
+.photoSets,
+.grabTip {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
+}
+.photoSubject,
+.photoSettings,
+.photoFilm {
   position: absolute;
-  bottom: var(--safe);
-  left: 50%;
-  translate: -50% 0;
-  max-width: 96vw;
   pointer-events: auto;
 }
-.photoControls button {
-  flex: none;
+.photoSubject {
+  top: var(--top);
+  left: var(--edge);
 }
-.photoControls b {
-  min-width: 76px;
+.photoSubject .box {
+  padding: 4px;
+  border-radius: 60px;
+}
+.photoSubject .box .circle {
+  width: 36px;
+  height: 36px;
+  border: none;
+  box-shadow: none;
+  background: #f8eabd;
+}
+.photoSubject b {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 90px;
+  max-width: min(40vw, 216px);
   text-align: center;
 }
-@media (max-width: 500px) {
-  .photoControls {
-    gap: 5px;
-    padding: 7px;
+.photoSettings {
+  top: var(--top);
+  right: var(--edge);
+}
+.photoFilm {
+  bottom: var(--safe);
+  left: 50%;
+  translate: -50% 0;
+  flex-direction: column;
+  gap: 9px;
+  pointer-events: none;
+}
+.photoControls {
+  pointer-events: auto;
+  max-width: calc(100vw - 18px);
+  padding: 8px 13px;
+  gap: 16px;
+}
+.grabTip {
+  color: white;
+  padding: 6px 14px;
+  font-size: 14px;
+  border-radius: 60px;
+  background: #183f37cd;
+  white-space: nowrap;
+}
+.photoSets {
+  gap: 4px;
+}
+.photoSets button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 8px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  min-width: 71px;
+}
+.photoSets button svg {
+  width: 24px;
+  height: 24px;
+  color: var(--set);
+}
+.photoSets button[aria-pressed='true'] {
+  background: var(--set);
+  color: white;
+  box-shadow: 0 2px 0 #61312f55;
+}
+.photoSets button[aria-pressed='true'] svg {
+  color: white;
+}
+
+.photoPose {
+  position: relative;
+  display: grid;
+  padding: 4px 10px 6px 12px;
+  background: #f7eac5;
+  border-radius: 15px;
+  gap: 1px;
+  font-size: 12px;
+  color: #77592f;
+}
+.photoPose select {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-left: -3px;
+  cursor: pointer;
+  color: var(--pine);
+  font-weight: 900;
+  font-size: 16px;
+}
+@media (min-width: 601px) and (max-width: 993px), (max-height: 550px) and (orientation: landscape) {
+  #context {
+    right: calc(var(--edge) + 108px);
   }
-  .photoControls b {
-    min-width: 48px;
-    font-size: 13px;
+}
+@media (max-width: 980px), (max-height: 550px) {
+  .photoSettings {
+    gap: 6px;
   }
-  .photoControls .primary {
-    padding: 8px;
-    font-size: 14px;
+  .photoSettings .circle,
+  .photoSubject .circle {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
   }
-  .photoControls .circle {
+  .photoSubject .box .circle {
     width: 32px;
     height: 32px;
+    font-size: 15px;
+  }
+  .photoControls {
+    gap: 9px;
+    padding: 6px 9px;
+  }
+  .photoSets button {
+    min-width: 45px;
+    padding: 5px;
+    font-size: 11px;
+  }
+  .photoSets button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .photoPose {
+    padding: 4px 7px 6px;
+  }
+  .photoControls .primary {
+    padding: 9px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 630px) {
+  .photoSettings {
+    top: calc(var(--top) + 52px);
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+  }
+  .photoSubject {
+    left: 50%;
+    translate: -50% 0;
+  }
+  .photoSubject b {
+    min-width: 120px;
+  }
+  .photoControls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(94vw, 356px);
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .photoSets {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .photoSets button {
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  .photoPose {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 11px 6px;
+  }
+  .photoPose select {
+    max-width: 100%;
+    font-size: 15px;
+  }
+  .grabTip {
+    font-size: clamp(10px, 2.77vw, 14px);
+    padding: 5px 8px;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .photoSettings {
+    top: calc(var(--top) + 60px);
+    left: auto;
+    right: var(--edge);
+    flex-direction: column;
+    translate: none;
+  }
+  .photoSettings .circle {
+    width: 30px;
+    height: 30px;
+  }
+  .grabTip {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .photoPose span {
+    display: none;
+  }
+  .photoPose select {
+    width: 100%;
+  }
+  #rightbar {
+    gap: 4px;
+  }
+  #rightbar .circle {
+    width: 33px;
+    height: 33px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .photoSettings,
+  .photoSubject {
+    top: 32px;
+  }
+  .photoSubject {
+    left: var(--edge);
+    translate: none;
+  }
+  .photoSubject b {
+    min-width: 66px;
+    max-width: 23vw;
+  }
+  .photoSettings {
+    right: var(--edge);
+    left: auto;
+    translate: none;
+  }
+  .photoControls,
+  .photoSets,
+  .photoPose {
+    display: flex;
+    width: auto;
+  }
+  .photoSubject .box,
+  .photoControls {
+    padding: 3px 6px;
+  }
+  .photoSets span,
+  .grabTip,
+  .photoPose span {
+    display: none;
+  }
+  .photoControls .primary {
+    min-height: 36px;
+  }
+  .photoPose select {
+    padding: 3px;
+    width: 98px;
+  }
+  .photoSets button {
+    height: 36px;
+    min-width: 36px;
   }
 }
 .performance {

@@ -18,6 +18,7 @@ import type { View } from './view.ts';
 import { type Decor, places, distance, decor } from './town.ts';
 import { $, txt, tr, l, button, circle, icon, esc, actIcons, cash, face, percent } from './common.ts';
 import { swatches } from './start.ts';
+import { type Photo, poses, sets, greeting } from './photos.ts';
 
 const needIcons = ['meal', 'energy', 'smile', 'drop'];
 const tones = ['#f2a344', '#64b77d', '#ed8189', '#4bb2cc'];
@@ -45,7 +46,7 @@ export function buildHud(g: Life) {
  ${button('speed', '1×', 'timeSpeed', l('Tempo gry', 'Game speed'), 'id="speed"')}<i id="sky"></i></div>
  ${button('wallet', cash(s.cash), 'pill funds', l('Portfel', 'Wallet'), 'id="funds"')}
  </div>
- <div id="rightbar">${circle('settings', 'gear', l('Ustawienia', 'Settings'))}</div>
+ <div id="rightbar">${circle('shot:0', 'camera', l('Zrób zdjęcie', 'Take a photo'), 'snapKey')}${circle('settings', 'gear', l('Ustawienia', 'Settings'))}</div>
  <div id="quick">
  ${button('map', icon('map') + '<span>' + l('Mapa', 'Map') + '</span>', 'quick mapkey')}
  ${button('journal:0', icon('book') + '<span>' + l('Dziennik', 'Journal') + '</span>', 'quick')}
@@ -291,4 +292,42 @@ export function placing(g: Life, p: Decor, index: number) {
  ${swatches('color', p.tint)}
  <div class="line">${circle('pivot', 'turn', l('Obróć', 'Rotate'))}${index >= 0 ? button('sell', icon('delete') + cash(Math.floor(item.price * 0.7)), 'secondary') : ''}${button('confirm', icon('check') + l('Ustaw', 'Place'), 'primary', '', g.canPlace(p, index) ? '' : 'disabled')}</div>
  </div>`;
+}
+export function photoTools(g: Life, photo: Photo) {
+  const n = g.s.family.length + 1;
+  const name = photo.index === 0 ? l('Rodzina', 'Family') : esc(photo.cast[0]!.name);
+  const choices = photo.keeper ? [poses[0]!, greeting] : photo.solo ? poses.slice(0, 6) : poses;
+  const colors = ['#639660', '#197966', '#be5836', '#494580'];
+  const icons = ['pin', 'flower', 'gift', 'moon'];
+  $('gamepad').innerHTML = `<div class="photoSubject">
+    ${circle('endphoto', 'close', l('Wróć do gry', 'Back to game'))}
+    <div class="box">
+      ${circle('shot:' + ((photo.index + n - 1) % n), 'left', l('Poprzednie', 'Previous'))}
+      <b aria-live="polite">${name}</b>
+      ${circle('shot:' + ((photo.index + 1) % n), 'right', l('Następne', 'Next'))}
+    </div>
+  </div>
+  <div class="photoSettings">
+    ${circle('pTurn:-1', 'retry', l('Obróć w lewo', 'Turn left'))}
+    ${circle('pTurn:1', 'turn', l('Obróć w prawo', 'Turn right'))}
+    ${circle('pZoom:1', 'plus', l('Przybliż', 'Zoom in'))}
+    ${circle('pZoom:-1', 'less', l('Oddal', 'Zoom out'))}
+    ${circle('pReset', 'center', l('Wyzeruj kadr', 'Reset framing'))}
+  </div>
+  <div class="photoFilm">
+    <span class="grabTip">${icon('rotate')}${l('Przeciągnij, żeby obrócić lub zmienić wysokość kadru', 'Drag to rotate or adjust the height')}</span>
+    <div class="photoControls box">
+     <div role="group" class="photoSets" aria-label="${l('Sceneria', 'Setting')}">
+     ${sets.map((set, i) => button('pSet:' + i, icon(icons[i]!) + `<span>${tr(set)}</span>`, '', tr(set), `style="--set:${colors[i]}" aria-pressed="${photo.set === i}"`)).join('')}
+     </div>
+     <label class="photoPose">
+        <span>${l('Poza', 'Pose')}</span>
+        <select id="pose">${choices.map((pose, i) => `<option value="${i}" ${i === photo.pose ? 'selected' : ''}>${tr(pose)}</option>`).join('')}</select>
+     </label>
+     ${button('download', icon('camera') + l('Zapisz', 'Save'), 'primary', l('Zapisz zdjęcie PNG', 'Save PNG photo'))}
+    </div>
+  </div>`;
+  $<HTMLSelectElement>('pose').onchange = (evt) => {
+    photo.pose = Number((evt.target as HTMLSelectElement).value);
+  };
 }
