@@ -30,6 +30,15 @@ export function mainOuting(g: Life) {
           );
   const best = o?.best ? (i === 13 ? '' : ` · ${l('Rekord', 'Best')} ${o.best.toFixed(1)} s`) : '';
   return (
+    (i === 9
+      ? button(
+          'sled',
+          icon('sleigh') +
+            `<span><b>${l('Psi zaprzęg', 'Dog sledding')}</b><small>${l('Poprowadź całą drużynę przez śnieg.', 'Lead the whole pack through the snow.')}</small></span>` +
+            icon('play'),
+          'option journeyOption',
+        )
+      : '') +
     eventLink(g) +
     button(
       i === 13 ? 'outing:balloon' : 'outing:hike',

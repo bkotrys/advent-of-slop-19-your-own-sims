@@ -1,4 +1,5 @@
 import './style.css';
+import { openSled, steerSled, runAction } from './winter/run.ts';
 import { changeImage } from './display.ts';
 import { atHome, craft, hobbyKey, touchHobby, lensHeight } from './hobbies/play.ts';
 import { invite as inviteNeighbor, endWalk, bringAlong } from './visits.ts';
@@ -351,7 +352,7 @@ function handleNews(g: Life) {
   const last = list.at(-1)!;
   const source = g.s.family[last.who];
   audio.play(last.sound, source?.portrait, source?.age);
-  if (page === 'survey' || g.s.outing?.kind === 'event' || g.s.hobby) return;
+  if (page === 'survey' || g.s.outing?.kind === 'event' || g.s.hobby || g.s.sled) return;
   if (g.s.room && (g.s.room.working || g.s.room.report || g.s.room.last || g.s.room.welcome > 2.65) && !page)
     return;
   if (page) {
@@ -924,6 +925,20 @@ function command(key: string) {
       select(0);
       action('meal');
       break;
+    case 'sled':
+      if (openSled(g)) {
+        close();
+        keys.clear();
+        view?.follow();
+        $('notice').hidden = true;
+        save();
+      }
+      break;
+    case 'mush': {
+      const [cmd, id] = value!.split('/');
+      if (runAction(g, cmd!, id ? Number(id) : -1)) save();
+      break;
+    }
     case 'hobby':
       if (atHome(g, value ?? '')) {
         close();
@@ -1289,10 +1304,21 @@ document.addEventListener('pointermove', (e) => {
 });
 let dragged = false;
 canvas.onpointerdown = (e) => {
-  if (!game || (game.round && !game.dip && !game.s.outing && !game.s.hobby) || page || e.button !== 0) return;
+  if (
+    !game ||
+    (game.round && !game.dip && !game.s.outing && !game.s.hobby && !game.s.sled) ||
+    page ||
+    e.button !== 0
+  )
+    return;
   if (!pointers.size) dragged = false;
   pointers.set(e.pointerId, pt(e.clientX, e.clientY));
   canvas.setPointerCapture(e.pointerId);
+  if (game.s.sled) {
+    dragged = true;
+    steerSled(game.s.sled, e.clientX / innerWidth);
+    return;
+  }
   if (game.s.hobby && view) {
     dragged = true;
     if (touchHobby(game, view.projectDown(e.clientX, e.clientY, lensHeight(game)))) save();
@@ -1315,6 +1341,10 @@ canvas.onpointermove = (e) => {
   }
   const q = pointers.get(e.pointerId);
   if (!q || !view) return;
+  if (game?.s.sled) {
+    steerSled(game.s.sled, e.clientX / innerWidth);
+    return;
+  }
   if (game?.s.hobby) {
     const p = pt(e.clientX, e.clientY);
     if (distance(q, p) > 3.8) {
@@ -1473,6 +1503,18 @@ document.onkeydown = (e) => {
     }
     return;
   }
+  if (game.s.sled) {
+    const s = game.s.sled;
+    if (key === 'escape') command('cancel');
+    else if (key === 'h') command('mush:assist');
+    else if (key === 'c') command('mush:camera');
+    else if (key === 'p') command('mush:pause');
+    else if (s.phase !== 'ride' && /^[123]$/.test(key)) command('mush:course/' + (Number(key) - 1));
+    else if (key === ' ' || key === 'enter' || key === 'w' || key === 'arrowup') command('mush:go');
+    else if (['a', 'd', 's', 'arrowleft', 'arrowright', 'arrowdown'].includes(key)) keys.add(key);
+    e.preventDefault();
+    return;
+  }
   if (game.s.hobby) {
     const action = hobbyKey(game, key);
     if (key === 'escape') command('cancel');
@@ -1585,6 +1627,7 @@ document.onkeydown = (e) => {
     '-': 'zoom:-1',
     c: 'follow',
     j: 'journal:0',
+    ...(game.here === 9 ? { z: 'sled' } : {}),
     ...(game.here === 4 ? { g: 'hobby:garden', k: 'hobby:bake' } : {}),
     ...(game.s.wish?.ready ? { r: 'respond' } : {}),
   };
@@ -1660,7 +1703,7 @@ function loop(now: number) {
     const x = pressed('d', 'right') - pressed('a', 'left'),
       z = pressed('s', 'down') - pressed('w', 'up');
     const d = Math.hypot(x, z);
-    const v = d ? view.direction(x / d, z / d) : undefined;
+    const v = d ? (g.s.sled ? pt(x, z) : view.direction(x / d, z / d)) : undefined;
     const was = g.round,
       priorRoom = g.s.room;
     const activity = priorRoom?.working,
@@ -1689,7 +1732,7 @@ function loop(now: number) {
     saveTime += dt;
     if (
       saveTime >= 4 ||
-      ((g.s.outing?.kind === 'event' || g.s.hobby) && balance !== g.s.cash) ||
+      ((g.s.outing?.kind === 'event' || g.s.hobby || g.s.sled) && balance !== g.s.cash) ||
       (g.s.room && (activity !== g.s.room.working || balance !== g.s.cash))
     )
       save();

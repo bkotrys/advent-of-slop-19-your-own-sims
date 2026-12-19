@@ -173,6 +173,7 @@ const icons: Record<string, IconNode> = {
   hand: Hand,
   parcel: PackageCheck,
   peak: MountainSnow,
+  sleigh: [['path', { d: 'M2 19h16a4 4 0 0 0 4-4v-1M6 19v-5m10 5v-5M2 5h2l2 9h12l2-4H5m3 0V6h6v4' }]],
   scope: Telescope,
   farm: Wheat,
   balloon: AirVent,

@@ -2,6 +2,7 @@ import { display } from './display.ts';
 import { pixelRatio } from './resolution.ts';
 import { saveFrame } from './album.ts';
 import type { Anchor } from './models/rig.ts';
+import { WinterStage } from './winter/scene.ts';
 import { HomeStage } from './hobbies/stage.ts';
 import { RoomStage } from './rooms/stage.ts';
 import { Planting } from './world/planting.ts';
@@ -136,6 +137,7 @@ export class View {
   private scentMarks = group();
   private sparkles = group();
   private visiting?: RoomStage;
+  private winter?: WinterStage;
   private craft?: HomeStage;
   roomMark(a: Actor, mark: Anchor) {
     const p = this.visiting?.mark(a, mark);
@@ -249,6 +251,8 @@ export class View {
     this.renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
   }
   reset() {
+    this.winter?.dispose();
+    this.winter = undefined;
     this.craft?.dispose();
     this.craft = undefined;
     this.field.dispose();
@@ -561,6 +565,16 @@ export class View {
       this.craft.dispose();
       this.craft = undefined;
       this.initialized = false;
+    }
+    if (this.winter && (!s.sled || s.sled.route !== this.winter.route)) {
+      this.winter.dispose();
+      this.winter = undefined;
+      this.initialized = false;
+    }
+    if (s.sled) {
+      this.winter ??= new WinterStage(life);
+      this.winter.draw(life, dt, this.renderer);
+      return;
     }
     if (s.hobby && !this.photo) {
       this.craft ??= new HomeStage(life);

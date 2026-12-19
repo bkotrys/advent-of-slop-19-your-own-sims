@@ -41,7 +41,16 @@ export function activityKey(i: number, hunt: string, symbol: string) {
   const button2 = first
     ? button('outing:event', icon(m.icon) + tr(m.button), 'secondary briefAction')
     : button(search, icon(symbol) + l('Szukaj', 'Search'), 'secondary briefAction', hunt);
-  return `<div class="fieldChoice">${button1}${button2}</div>`;
+  const winter =
+    i === 9
+      ? button(
+          'sled',
+          icon('sleigh') + l('Zaprzęg', 'Sled'),
+          'secondary briefAction',
+          l('Psi zaprzęg · Z', 'Dog sledding · Z'),
+        )
+      : '';
+  return `<div class="fieldChoice ${i === 9 ? 'skiTrips' : ''}">${button1}${winter}${button2}</div>`;
 }
 export function eventScore(e: Event) {
   const v = e.result!;

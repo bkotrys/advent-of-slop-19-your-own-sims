@@ -16,7 +16,7 @@ export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   const body = outfit(rig, d);
   if (a.flotation) crewVest(rig, d, body.torso);
   const face = visage(rig, body.head, d);
-  hair(rig, body.head, d);
+  hair(rig, body.head, d, a.winterCap);
   staffHead(rig, body.head, d);
   const result = rig.finish();
   const { root } = result;
@@ -47,5 +47,5 @@ export function keeper(a: Actor, detail = 0.74, shadowPainter?: typeof shadow) {
   });
   const soles = () =>
     body.legs.map((leg) => leg.foot.localToWorld(leg.foot.position.clone().set(0, -leg.footY, 0.064)));
-  return { ...result, pose, at, soles };
+  return { ...result, pose, at, soles, headJoint: body.head };
 }

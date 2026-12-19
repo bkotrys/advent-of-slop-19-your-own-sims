@@ -38,11 +38,16 @@ export function landscape(g: Life) {
     game?.kind === 'beacon' ||
     (room?.working?.kind === 'clinic' && room.working.stage === 'heart');
   const sky = skyAt(s.minutes);
-  const night =
-    game?.kind === 'stargaze' || game?.kind === 'beacon' || s.task?.act === 'sleep' || sky.day < 0.41;
+  const night = s.sled
+    ? s.sled.route === 2
+    : game?.kind === 'stargaze' || game?.kind === 'beacon' || s.task?.act === 'sleep' || sky.day < 0.41;
   const waves = !flight && place >= 20;
   const competition =
-    g.round?.kind === 'race' || game?.kind === 'regatta' || game?.kind === 'disc' || game?.kind === 'herd';
+    s.sled?.phase === 'ride' ||
+    g.round?.kind === 'race' ||
+    game?.kind === 'regatta' ||
+    game?.kind === 'disc' ||
+    game?.kind === 'herd';
   const high = flight || place === 9 || place === 10 || place === 11;
   const theme: Theme = night
     ? 'dusk'
@@ -69,8 +74,8 @@ export function landscape(g: Life) {
     waves,
     high,
     theme,
-    rain: sky.shower,
-    wind: sky.wind,
+    rain: s.sled ? 0 : sky.shower,
+    wind: s.sled ? 0.17 + (s.sled.paused ? 0 : s.sled.speed) * 0.079 : sky.wind,
     cafe: room?.place === 7,
     brook: !flight && (place === 10 || place === 8 || swimmer),
     engine: game?.kind === 'regatta' && game.step === 'ride' ? game.speed : 0,

@@ -13,6 +13,7 @@ import {
   type Act,
   tricks,
 } from './life.ts';
+import { winterHud } from './winter/hud.ts';
 import { homeUi, homeProject, homeKey } from './hobbies/hud.ts';
 import { walkKey } from './visit-hud.ts';
 import { requests } from './wishes.ts';
@@ -90,6 +91,7 @@ export function project(g: Life, view: View, placement?: Decor) {
     roomProject(g, view);
     return;
   }
+  if (g.s.sled) return;
   if (g.s.hobby) {
     homeProject(g, view);
     return;
@@ -334,6 +336,10 @@ export function hud(g: Life, speed: number, paused: boolean) {
 export function gamepad(g: Life) {
   const r = g.round,
     el = $('minigame');
+  if (g.s.sled) {
+    winterHud(g, el);
+    return;
+  }
   if (g.s.hobby) {
     homeUi(g, el);
     return;

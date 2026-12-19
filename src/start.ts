@@ -240,6 +240,14 @@ export function guide() {
       ),
     ],
     [
+      'sleigh',
+      l('Psi zaprzęg', 'Dog sledding'),
+      l(
+        'Na Wilczym Szczycie wybierz Zaprzęg lub wciśnij Z. Ruszaj i przyspieszaj Enterem. Przeciągaj palcem lub używaj strzałek. Złote bramki dodają sił. H oddaje sterowanie psom, C zmienia kamerę, a P zatrzymuje przejazd.',
+        'Choose Sled at Wolf Peak or press Z. Press Enter to start and boost. Drag or use the arrows to steer. Gold gates restore stamina. Press H to let the dogs lead, C for the camera or P to pause.',
+      ),
+    ],
+    [
       'medal',
       l('Szlak Złotej Łapy', 'The Golden Paw Trail'),
       l(

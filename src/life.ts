@@ -1,3 +1,4 @@
+import { sledRound, sledStep, validRun, type Sled, type RaceBook } from './winter/run.ts';
 import { type Hamper, type Cookbook, checkKitchen } from './hobbies/bakery.ts';
 import { type Patch, waterLocal, repairPatch } from './hobbies/garden.ts';
 import { type Hobby, hobbyRound, homeStep } from './hobbies/play.ts';
@@ -165,6 +166,7 @@ export type Actor = Point &
     rest?: RestSpot;
     wet?: number;
     flotation?: boolean;
+    winterCap?: boolean;
     drenched?: boolean;
     shake?: number;
     bestShow?: number;
@@ -225,6 +227,8 @@ export type State = {
   kitchen?: Cookbook;
   hamper?: Hamper;
   hobby?: Hobby;
+  sled?: Sled;
+  snowCup?: Record<number, RaceBook>;
   entry?: Entry;
   room?: Room;
   guests?: Guest[];
@@ -496,6 +500,7 @@ export const memoryNames = {
   outing: say('Wyprawa z opiekunem', 'Out with my human'),
   adopt: say('Nowy dom', 'New home'),
   friend: say('Nowa przyjaźń', 'New friendship'),
+  sled: say('Psi zaprzęg', 'Sled team'),
   birthday: say('Urodziny', 'Birthday'),
   trophy: say('Puchar agility', 'Agility trophy'),
   ill: say('Przeziębienie', 'Caught a cold'),
@@ -541,7 +546,7 @@ export function partnerDistance(a: Actor, act: Act) {
   return nose + 0.753;
 }
 export type Round = {
-  kind: 'race' | 'track' | 'show' | 'swim' | 'outing' | 'home';
+  kind: 'race' | 'track' | 'show' | 'swim' | 'outing' | 'home' | 'sled';
   hits: number;
   index: number;
   elapsed: number;
@@ -739,6 +744,7 @@ export class Life {
     const s = this.s;
     delete s.entry;
     delete s.hobby;
+    delete s.sled;
     if (s.meet) dismissPair(this);
     if (s.wish) clearWish(this);
     if (s.task?.romp) clearViewers(this);
@@ -1867,6 +1873,10 @@ export class Life {
       stepRoom(this, dt, steering);
       return;
     }
+    if (r?.kind === 'sled' && s.sled) {
+      sledStep(this, dt, steering);
+      return;
+    }
     if (r?.kind === 'home' && s.hobby) {
       homeStep(this, dt);
       return;
@@ -2097,6 +2107,17 @@ export function restore(raw: string | null): Life | null {
     )
       game.round = hobbyRound();
     else delete s.hobby;
+    if (
+      s.sled &&
+      !s.task &&
+      !s.room &&
+      !game.round &&
+      s.travel === -1 &&
+      game.here === 9 &&
+      validRun(s.sled, s.snowCup?.[s.sled.route])
+    )
+      game.round = sledRound();
+    else delete s.sled;
     if (s.task?.ball) game.pathBall = s.task.ball;
     return game;
   } catch {
