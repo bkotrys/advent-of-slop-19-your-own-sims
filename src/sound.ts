@@ -1,3 +1,4 @@
+import type { Cue } from './activities/melody.ts';
 import { read, write } from './common.ts';
 import type { SoundName } from './life.ts';
 export class Sound {
@@ -44,6 +45,57 @@ export class Sound {
     v.connect(this.output!);
     o.start(t);
     o.stop(t + len + 0.01);
+  }
+  perform({ voice, pitch, duration, level, delay }: Cue) {
+    if (!this.on || !this.ctx) return;
+    const hz = 261.625565 * 2 ** (pitch / 12);
+    if (voice === 'bass' || voice === 'kit' || voice === 'pluck') {
+      if (!this.music) return;
+      if (voice === 'kit') {
+        this.tone(hz, 0.172, 0.181 * level, delay, 'sine', 52);
+        this.tone(1381, 0.052, 0.045 * level, delay, 'triangle', 344);
+      } else if (voice === 'bass') {
+        this.tone(hz, duration, 0.135 * level, delay, 'triangle', hz * 0.995);
+        this.tone(hz * 2, duration * 0.56, 0.029 * level, delay);
+      } else {
+        this.tone(hz, duration, 0.109 * level, delay, 'triangle');
+        this.tone(hz * 2.01, duration * 0.438, 0.052 * level, delay + 0.006);
+      }
+    } else if (voice === 'chime' || voice === 'signal') {
+      this.tone(hz, duration, 0.221 * level, delay);
+      this.tone(hz * 2.006, duration * 0.563, 0.062 * level, delay + 0.004);
+      this.tone(hz * 3.018, duration * 0.309, 0.024 * level, delay + 0.005);
+      if (voice === 'chime') this.tone(hz * 1.003, duration * 0.647, 0.053 * level, delay + 0.293);
+    } else {
+      // A short pitch scoop, then a soft vibrato and release. The echoes
+      // use the same melody but fewer harmonics than a nearby singer.
+      const c = this.ctx,
+        t = c.currentTime + delay;
+      const far = voice === 'echo',
+        high = voice === 'whistle';
+      for (let i = 1; i <= (high ? 2 : far ? 3 : 6); i++) {
+        const v = c.createGain(),
+          o = c.createOscillator();
+        const f = hz * i;
+        const gain = level * (far ? 0.131 : 0.191) * (i === 2 && !high ? 0.49 : 1 / i ** 1.72);
+        o.frequency.setValueAtTime(f * (high ? 0.966 : 0.807), t);
+        o.frequency.exponentialRampToValueAtTime(f, t + duration * 0.232);
+        for (let n = 1; n < 10; n++) {
+          const tt = duration * (0.232 + n * 0.066);
+          o.frequency.linearRampToValueAtTime(f * (1 + 0.0127 * Math.sin(31 * tt)), t + tt);
+        }
+        o.frequency.exponentialRampToValueAtTime(f * (far ? 0.943 : 0.875), t + duration);
+        v.gain.setValueAtTime(0.0001, t);
+        v.gain.linearRampToValueAtTime(gain, t + duration * 0.133);
+        v.gain.exponentialRampToValueAtTime(gain * 0.681, t + duration * 0.637);
+        v.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        o.connect(v);
+        v.connect(this.output!);
+        o.start(t);
+        o.stop(t + duration + 0.01);
+      }
+      if (far) this.tone(hz, duration + 0.231, 0.057 * level, delay + 0.253, 'triangle', hz * 0.965);
+    }
   }
   play(name: SoundName, portrait = 0) {
     if (name === 'pulse') {

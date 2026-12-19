@@ -84,7 +84,7 @@ export const places = [
   },
   {
     name: say('Wilczy Szczyt', 'Wolf Peak'),
-    desc: say('Szukaj śnieżynek wśród skał', 'Find snowflakes among the rocks'),
+    desc: say('Zaśpiewaj echem wśród śnieżnych skał', 'Sing back to the snowy peaks'),
     icon: 'peak',
     p: pt(-61, -61),
     color: '#4083ac',
@@ -98,7 +98,7 @@ export const places = [
   },
   {
     name: say('Pod gwiazdami', 'Stargazing'),
-    desc: say('Wypatrz spadające gwiazdy', 'Look for shooting stars'),
+    desc: say('Wypatrz gwiazdozbiory przez teleskop', 'Spot constellations through the telescope'),
     icon: 'scope',
     p: pt(0, -61),
     color: '#5362aa',
@@ -168,7 +168,7 @@ export const places = [
   },
   {
     name: say('Muszla', 'Bandstand'),
-    desc: say('Zbierz nutki przy scenie', 'Find musical notes near the stage'),
+    desc: say('Wystąp w psim koncercie', 'Put on a canine concert'),
     icon: 'music',
     p: pt(-26, 59),
     color: '#b8487b',
@@ -182,7 +182,7 @@ export const places = [
   },
   {
     name: say('Latarnia', 'Lighthouse'),
-    desc: say('Szukaj rozgwiazd przy latarni', 'Hunt for sea stars by the beacon'),
+    desc: say('Naucz się sygnałów świetlnych', 'Learn to signal with the light'),
     icon: 'light',
     p: pt(26, 59),
     color: '#c35437',

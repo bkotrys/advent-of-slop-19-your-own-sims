@@ -39,6 +39,7 @@ import { Creation, menu, guide } from './start.ts';
 import { care, placePanel, details, neighbor, market, pausePanel, journal, decorator } from './panels.ts';
 import { Photo } from './photos.ts';
 import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
+import { phrases } from './activities/melody.ts';
 import { Sound } from './sound.ts';
 import type { View } from './view.ts';
 import type { Turntable } from './turntable.ts';
@@ -271,6 +272,10 @@ function message(text: string) {
   dialog.scrollTop = 0;
 }
 function handleNews(g: Life) {
+  if (g.s.outing?.kind === 'event') {
+    const notes = phrases(g.s.outing);
+    if (notes) for (const note of notes) audio.perform(note);
+  }
   if (!g.news.length) return;
   const list = g.news.splice(0);
   const last = list.at(-1)!;
@@ -482,7 +487,7 @@ function command(key: string) {
     n = Number(value) || 0;
   const g = game!,
     s = g?.s;
-  if (key !== 'jump' && cmd !== 'guess') audio.play('click');
+  if (key !== 'jump' && cmd !== 'guess' && cmd !== 'field') audio.play('click');
   switch (cmd) {
     case 'lang':
       setLanguage(value === 'en' ? 'en' : 'pl');
@@ -1064,6 +1069,16 @@ function clickWorld(x: number, y: number) {
 function guideOuting(e: PointerEvent, drag = false) {
   const g = game!;
   const o = g.s.outing!;
+  if (o.kind === 'event' && o.game.kind === 'stargaze') {
+    const lens = $('skyLens')?.getBoundingClientRect();
+    if (lens?.width)
+      pointAt(
+        g,
+        pt(((e.clientX - lens.x) * 2) / lens.width - 1, ((e.clientY - lens.y) * 2) / lens.height - 1),
+        drag,
+      );
+    return;
+  }
   const q = view!.projectDown(e.clientX, e.clientY, o.kind === 'balloon' ? flightHeight(o) : 0.087);
   pointAt(g, pointSpot(g, q), drag);
 }
@@ -1433,8 +1448,13 @@ function loop(now: number) {
       delete g.s.room.panel;
       command(cmd);
     }
-    if (g.s.room?.working?.kind !== 'clinic' || g.s.room.working.stage !== 'heart')
-      audio.update(!!(g.s.room?.pack[g.s.active]?.move ?? g.active.move), g.s.minutes % 1440 > 1150);
+    const show = g.s.outing?.kind === 'event' ? g.s.outing : undefined;
+    const listen = show && [9, 21, 23].includes(show.place);
+    if (!listen && (g.s.room?.working?.kind !== 'clinic' || g.s.room.working.stage !== 'heart'))
+      audio.update(
+        !!(show?.player.move ?? g.s.room?.pack[g.s.active]?.move ?? g.active.move),
+        g.s.minutes % 1440 > 1150,
+      );
     handleNews(g);
     saveTime += dt;
     if (

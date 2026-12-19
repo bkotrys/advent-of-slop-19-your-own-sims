@@ -5,6 +5,10 @@ import { beginDisc, discTap, discAction, discStep } from './disc.ts';
 import { beginBrook, brookTap, brookAction, brookStep } from './brook.ts';
 import { beginPlayground, playgroundTap, playgroundAction, playgroundStep } from './playground.ts';
 import { beginOrchard, orchardTap, orchardAction, orchardStep } from './orchard.ts';
+import { beginEcho, echoTap, echoAction, echoStep } from './echo.ts';
+import { beginConcert, concertAction, concertStep } from './concert.ts';
+import { beginBeacon, beaconTap, beaconAction, beaconStep } from './beacon.ts';
+import { beginStargaze, stargazeTap, stargazeAction, stargazeStep } from './stargaze.ts';
 import { beginHerd, herdTap, herdAction, herdStep } from './herding.ts';
 
 export function createEvent(g: Life) {
@@ -17,6 +21,14 @@ export function createEvent(g: Life) {
       return beginPlayground(g);
     case 14:
       return beginOrchard(g);
+    case 9:
+      return beginEcho(g);
+    case 21:
+      return beginConcert(g);
+    case 23:
+      return beginBeacon(g);
+    case 11:
+      return beginStargaze(g);
     case 12:
       return beginHerd(g);
   }
@@ -37,6 +49,18 @@ export function eventInput(g: Life, key: string, n = -1) {
       return;
     case 'orchard':
       orchardAction(g, e, m, key, n);
+      return;
+    case 'echo':
+      echoAction(g, e, m, key, n);
+      return;
+    case 'concert':
+      concertAction(e, m, key, n);
+      return;
+    case 'beacon':
+      beaconAction(g, e, m, key);
+      return;
+    case 'stargaze':
+      stargazeAction(e, m, key);
       return;
     case 'herd':
       herdAction(g, e, m, key, n);
@@ -59,6 +83,18 @@ export function eventPoint(g: Life, q: Point, drag = false) {
       return;
     case 'orchard':
       orchardTap(g, e, m, q, drag);
+      return;
+    case 'echo':
+      echoTap(g, e, m, q, drag);
+      return;
+    case 'concert':
+      if (!drag) concertAction(e, m, 'rhythm');
+      return;
+    case 'beacon':
+      beaconTap(m, q);
+      return;
+    case 'stargaze':
+      stargazeTap(e, m, q, drag);
       return;
     case 'herd':
       herdTap(e, m, q, drag);
@@ -92,6 +128,42 @@ export function eventKey(g: Life, key: string) {
   }
   if (m.kind === 'orchard' && key === ' ') {
     eventInput(g, 'basket');
+    return true;
+  }
+  if (m.kind === 'echo') {
+    if (key === ' ') {
+      eventInput(g, 'sing');
+      return true;
+    }
+    if (/^[1-3]$/.test(key)) {
+      eventInput(g, 'sing', Number(key) - 1);
+      return true;
+    }
+    if (key === 'arrowleft' || key === 'arrowright') {
+      eventInput(g, 'pick', key === 'arrowleft' ? 0 : 1);
+      return true;
+    }
+    if (key === 'r' || key === 'h') {
+      eventInput(g, key === 'r' ? 'listen' : 'help');
+      return true;
+    }
+  }
+  if (m.kind === 'concert') {
+    if (key === ' ') {
+      eventInput(g, 'rhythm');
+      return true;
+    }
+    if (key === 'arrowleft' || key === 'arrowright') {
+      eventInput(g, 'track', key === 'arrowleft' ? 0 : 1);
+      return true;
+    }
+  }
+  if (m.kind === 'beacon' && (key === ' ' || key === 'f')) {
+    eventInput(g, key === ' ' ? 'signal' : 'follow');
+    return true;
+  }
+  if (m.kind === 'stargaze' && (key === ' ' || key === 'h')) {
+    eventInput(g, key === ' ' ? 'trace' : 'guide');
     return true;
   }
   if (m.kind === 'herd') {
@@ -170,6 +242,18 @@ export function eventStep(g: Life, e: Event, dt: number, steer?: Point) {
       break;
     case 'orchard':
       orchardStep(g, e, m, dt, steer);
+      break;
+    case 'echo':
+      echoStep(g, e, m, dt);
+      break;
+    case 'concert':
+      concertStep(e, m, dt);
+      break;
+    case 'beacon':
+      beaconStep(e, m, dt, steer);
+      break;
+    case 'stargaze':
+      stargazeStep(e, m, dt);
       break;
     case 'herd':
       herdStep(g, e, m, dt, steer);

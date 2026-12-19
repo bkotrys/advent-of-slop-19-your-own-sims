@@ -8,7 +8,26 @@ import { DiscProps, discCamera } from './flying.ts';
 import { StreamProps, brookCamera } from './boulders.ts';
 import { ParkProps, parkCamera } from './equipment.ts';
 import { OrchardProps, pickingCamera } from './fruit.ts';
+import { SnowSingers, wolfCamera } from './snow.ts';
+import { Band, concertCamera } from './band.ts';
+import { Fleet, portCamera } from './fleet.ts';
 import { Flock } from './flock.ts';
+
+function starCamera(aspect: number): Viewpoint {
+  const wide = aspect > 1.183;
+  const h = wide
+    ? Math.max(innerHeight < 552 ? 9.147 : 7.712, 10.135 / aspect)
+    : Math.max(14.768, 5.428 / aspect);
+  return {
+    x: wide ? -Math.min(h * aspect * 0.253, 5.14) : 0.094,
+    z: -63.887,
+    eye: wide ? 1.175 : h * 0.289,
+    h,
+    elevation: wide ? 0.251 : 0.388,
+    yaw: 0,
+    steady: true,
+  };
+}
 
 export function fieldCamera(e: Event, aspect: number): Viewpoint {
   const m = e.game;
@@ -21,6 +40,14 @@ export function fieldCamera(e: Event, aspect: number): Viewpoint {
       return parkCamera(e, m, aspect);
     case 'orchard':
       return pickingCamera(aspect);
+    case 'echo':
+      return wolfCamera(m, aspect);
+    case 'concert':
+      return concertCamera(m, aspect);
+    case 'beacon':
+      return portCamera(aspect);
+    case 'stargaze':
+      return starCamera(aspect);
     case 'herd':
       return {
         x: 26,
@@ -44,12 +71,17 @@ export class FieldStage {
   private stream?: StreamProps;
   private park?: ParkProps;
   private harvest?: OrchardProps;
+  private snowy?: SnowSingers;
+  private band?: Band;
+  private fleet?: Fleet;
+
   private flock?: Flock;
   constructor(private scene: T.Scene) {
     part(this.collar, 'ring', 0xffffd6, 0, 0.133, 0, 1.552, 1.552, 0.372, Math.PI / 2);
     part(this.collar, 'ring', 0x14bd89, 0, 0.131, 0, 1.819, 1.819, 0.273, Math.PI / 2);
   }
   dispose() {
+    this.band?.dispose();
     this.dog?.dispose();
     this.dog = undefined;
     this.handler?.dispose();
@@ -98,6 +130,24 @@ export class FieldStage {
       }
       case 'orchard': {
         (this.harvest ??= new OrchardProps()).draw(e, m, dog, hand(), t, items);
+        this.touch.feet(e.helper, hand());
+        break;
+      }
+      case 'echo': {
+        (this.snowy ??= new SnowSingers()).draw(m, dog, t, items);
+        break;
+      }
+      case 'concert': {
+        support = (this.band ??= new Band(this.scene)).draw(e, m, dog, hand(), t, items);
+        break;
+      }
+      case 'beacon': {
+        support = (this.fleet ??= new Fleet()).draw(m, dog, t, items);
+        break;
+      }
+      case 'stargaze': {
+        dog.pose(t, 0, { x: 0.213, y: 5.971, z: -62.164 });
+        hand().pose(t, 0, { x: 0.938, y: 3.119, z: -64.013 });
         this.touch.feet(e.helper, hand());
         break;
       }

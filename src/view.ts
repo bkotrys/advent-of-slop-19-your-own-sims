@@ -178,6 +178,9 @@ export class View {
             'aerostat',
             'diskRack',
             'crossing',
+            'bench',
+            'signpost',
+            'sailboat',
             'tower',
             'archway',
             'snowPine',
@@ -445,7 +448,12 @@ export class View {
       projected.x,
       height,
       projected.z,
-      this.photo || show || main.pose === 'sleep' || life.s.outing?.kind === 'balloon'
+      this.photo ||
+        show ||
+        main.pose === 'sleep' ||
+        field === 'concert' ||
+        field === 'beacon' ||
+        life.s.outing?.kind === 'balloon'
         ? 0
         : main.pose === 'rest'
           ? 0.821
@@ -474,6 +482,12 @@ export class View {
         // clear in photos, including the paws nearest the edge of frame.
         const posing = !!this.photo || show;
         const hide =
+          (field === 'beacon' && f.place === 23 && f.type === 'sailboat') ||
+          (field === 'stargaze' && f.place === 11 && ['bench', 'tree'].includes(f.type) && f.z > -63) ||
+          (field === 'concert' &&
+            f.place === 21 &&
+            ['bench', 'parasol', 'lantern', 'tree'].includes(f.type)) ||
+          (field === 'echo' && f.place === 9 && ['bench', 'signpost', 'lantern'].includes(f.type)) ||
           (field === 'brook' && f.type === 'crossing') ||
           (field === 'playground' &&
             f.place === 17 &&
@@ -491,7 +505,7 @@ export class View {
         }
       }
       if (change) l.update([lot.root]);
-      l.show(this.sight, this.stageTime);
+      l.show(this.sight, this.stageTime, game?.game.kind === 'beacon' ? game.game.turn : undefined);
     }
   }
   private drawPortrait(t: number, scene: T.Scene) {

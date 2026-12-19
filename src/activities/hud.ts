@@ -6,6 +6,11 @@ import { type Disc, reachWindow, perfect, catchTime } from './disc.ts';
 import { type Brook, stone, lastStone, openStone } from './brook.ts';
 import { type Playground, names as stationNames, push, sweet, nextToy, toys } from './playground.ts';
 import { type Orchard, picks, guided } from './orchard.ts';
+import { type Echo, peaks, shelf, foxColor } from './echo.ts';
+import { type Concert, song, sheet, timing, range, hitOffset } from './concert.ts';
+import { type Beacon, fleet, ready, aligned } from './beacon.ts';
+import { type Stargaze, constellation } from './stargaze.ts';
+import { starlight } from './skylens.ts';
 import type { Herd } from './herding.ts';
 import './field.css';
 
@@ -244,6 +249,236 @@ function orchardBoard(e: Event, m: Orchard): Display {
     },
   };
 }
+function echoBoard(e: Event, m: Echo): Display {
+  const listen = m.step === 'listen',
+    answer = m.step === 'reply';
+  return {
+    key: [m.step, m.round, m.selected, m.call, m.index, m.show, m.wrong, m.played, m.tone > 0.179].join('/'),
+    html: () => {
+      const heading = headline(e, m.round + 1 + ' / 4', l('Górskie echo', 'Mountain echo'), false);
+      if (m.step === 'start')
+        return (
+          heading +
+          instructions(
+            l(
+              'Zapamiętaj, które liski śpiewają. Potem powtórz melodię.',
+              'Watch which foxes sing, then repeat their song.',
+            ),
+            fieldButton('sing', 'sound', l('Posłuchaj', 'Listen'), true),
+          )
+        );
+      const current = listen ? m.played - 1 : m.index;
+      const trail = m.pattern
+        .map((n, k) => {
+          const active = listen && current === k;
+          const known = k < m.index || m.step === 'chorus' || active || (m.show && k === m.index);
+          return `<i class="${known ? 'identified' : ''}${current === k ? ' thisNote' : ''}" style="--pitch:${foxColor[n]}">${known ? n + 1 : icon('music')}</i>`;
+        })
+        .join('');
+      const prompts = `<div class="echoTrail">${trail}</div>`;
+      const pads = peaks
+        .map((_, k) => {
+          const flash = m.call === k && m.tone > 0.179;
+          const chosen = answer && m.selected === k;
+          const c = 'foxPad' + (chosen ? ' picked' : '') + (flash ? ' singing' : '');
+          return button(
+            'field:sing/' + k,
+            String(k + 1),
+            c,
+            l('Lisek ', 'Fox ') + (k + 1),
+            `id="foxPad${k}" style="--pitch:${foxColor[k]}" ${answer ? '' : 'disabled'}`,
+          );
+        })
+        .join('');
+      if (!answer)
+        return (
+          heading +
+          pads +
+          instructions(
+            listen ? l('Posłuchaj…', 'Listen…') : l('Brawo! Teraz razem!', 'Well done! Now together!'),
+            prompts,
+            'howlKeys',
+          )
+        );
+      const repeat = circle('field:listen', 'retry', l('Powtórz • R', 'Repeat • R'), 'echoButton');
+      const help = circle(
+        'field:help',
+        'question',
+        l('Podpowiedź • H', 'Hint • H'),
+        'echoButton' + (m.show ? ' showing' : ''),
+      );
+      const label = l('Zaśpiewaj', 'Sing') + ' ' + (m.selected + 1);
+      const tip = l(
+        'Dotknij lisków w tej samej kolejności lub użyj 1–3.',
+        'Tap the foxes in the same order, or use 1–3.',
+      );
+      return (
+        heading +
+        pads +
+        instructions(
+          tip,
+          prompts +
+            '<div class="echoButtons">' +
+            repeat +
+            fieldButton('sing', 'music', label, true) +
+            help +
+            '</div>',
+          'howlKeys',
+        )
+      );
+    },
+  };
+}
+function concertBoard(e: Event, m: Concert): Display {
+  const start = m.step === 'ready',
+    playing = m.step === 'playing',
+    tune = song(m),
+    notes = sheet(m);
+  return {
+    key: [m.step, m.track].join('/'),
+    html: () => {
+      const heading = headline(
+        e,
+        `<span id="musicCount">${m.hits} / ${notes.length}</span>`,
+        tr(tune.name),
+        false,
+      );
+      if (start) {
+        const choose =
+          circle('field:track/0', 'left', l('Poprzedni utwór', 'Previous song')) +
+          `<span class="pill songTempo">${icon('music')}${tune.tempo} BPM</span>` +
+          circle('field:track/1', 'right', l('Następny utwór', 'Next song'));
+        const go = fieldButton('rhythm', 'play', l('Graj', 'Play'), true);
+        return (
+          heading +
+          instructions(
+            l(
+              'Zmień utwór strzałkami. Śpiewaj, gdy nuta trafi na zielone pole.',
+              'Switch songs with the arrows. Sing as each note reaches the green zone.',
+            ),
+            choose + go,
+            'pickTrack',
+          )
+        );
+      }
+      if (!playing) return heading;
+      const staff = notes
+        .map(
+          ({ note }, i) =>
+            `<i id="beat${i}" class="pitch pitch${i % 3}" aria-hidden="true" style="--lift:${(6 - note) * 0.74}px">${icon('music')}</i>`,
+        )
+        .join('');
+      return (
+        heading +
+        `<div class="fieldKeys singKeys"><p id="showCue"></p><div>
+       <div class="staff"><div class="hitZone" id="beatGoal" style="width:${range(m) * 44}%"></div>${staff}</div>
+       ${fieldButton('rhythm', 'music', l('Śpiewaj!', 'Sing!'), true)}
+       </div></div>`
+      );
+    },
+    tick: () => {
+      if (!playing) return;
+      const beat = timing(m),
+        hit = hitOffset(m);
+      const on = !!notes[m.next] && Math.abs(hit) <= range(m);
+      const recent = m.time - m.last < 0.38;
+      const cue =
+        beat < -0.52
+          ? l('Przygotuj się', 'Get ready') + '  ' + Math.ceil(-beat)
+          : on
+            ? l('Teraz!', 'Now!')
+            : recent
+              ? (m.grade === 2 ? l('Idealnie!', 'Perfect!') : l('Brawo!', 'Nice!')) + ' ×' + m.chain
+              : m.time - m.stray < 0.39
+                ? l('Za wcześnie', 'Too early')
+                : m.grade < 0
+                  ? l('Śpiewaj na zielonym', 'Sing on green')
+                  : m.score + ' ' + l('pkt', 'pts');
+      txt('showCue', cue);
+      txt('musicCount', m.hits + ' / ' + notes.length);
+      $('beatGoal')?.classList.toggle('onBeat', on);
+      $('showCue')?.classList.toggle('onBeat', on);
+      for (const [i, n] of notes.entries()) {
+        const el = $('beat' + i);
+        if (!el) continue;
+        const x = 17 + (n.k - beat) * 22;
+        const show = i >= m.next && x <= 108;
+        if (el.hidden === show) el.hidden = !show;
+        if (show) el.style.left = x + '%';
+      }
+    },
+  };
+}
+function beaconBoard(e: Event, m: Beacon): Display {
+  const lock = aligned(m),
+    signal = ready(m);
+  return {
+    key: [m.step, m.ship, m.signals, m.auto, signal].join('/'),
+    html: () => {
+      const heading = headline(
+        e,
+        m.ship + 1 + ' / 3',
+        tr(fleet[m.ship]!) + ' · ' + l('Sygnały', 'Signals') + ' ' + m.signals + '/3',
+        false,
+      );
+      if (m.step === 'guided') return heading;
+      const tip = m.auto
+        ? l('Mrugnij, gdy zaświeci się przycisk.', 'Flash when the button lights up.')
+        : l(
+            'Dotknij łódki lub celuj strzałkami. Mrugnij na zielonym.',
+            'Tap the boat or aim with the arrows. Flash on green.',
+          );
+      const flash = signal
+        ? fieldButton('signal', 'light', l('Błysk', 'Flash'), true)
+        : button('field:signal', icon('light') + l('Ładowanie', 'Charging'), 'primary', '', 'disabled');
+      const follow = button(
+        'field:follow',
+        icon(m.auto ? 'check' : 'target') + l('Śledź', 'Track'),
+        'secondary' + (m.auto ? ' aided' : ''),
+        '',
+        `aria-pressed="${m.auto}"`,
+      );
+      return heading + instructions(tip, flash + follow, 'nightKeys');
+    },
+    tick: () => {
+      const signalKey = document.querySelector('.nightKeys .primary');
+      signalKey?.classList.toggle('beamLock', lock && signal);
+    },
+  };
+}
+function stargazeBoard(e: Event, m: Stargaze): Display {
+  const target = constellation(m),
+    active = m.step === 'trace';
+  return {
+    key: [m.level, m.step, m.preview].join('/'),
+    html: () => {
+      const heading = headline(e, m.level + 1 + ' / 3', tr(target.name), false);
+      const lens = `<div class="scopeFrame"><canvas id="skyLens" role="img" aria-label="${tr(target.name)}"></canvas><i><span id="starsSeen">${m.count}</span> / ${target.stars.length}</i></div>`;
+      if (!active)
+        return (
+          heading + lens + instructions(l('Gwiazdozbiór gotowy!', 'Constellation complete!'), '', 'scopeKeys')
+        );
+      const record = fieldButton('trace', 'star', l('Połącz', 'Connect'), true);
+      const scheme = button(
+        'field:guide',
+        icon(m.preview ? 'check' : 'scope') + l('Wzór', 'Outline'),
+        'secondary' + (m.preview ? ' aided' : ''),
+        '',
+        `aria-pressed="${m.preview}"`,
+      );
+      const tip = l(
+        'Dotykaj złotych gwiazd lub połącz je jednym ruchem.',
+        'Tap each golden star or trace them in one stroke.',
+      );
+      return heading + lens + instructions(tip, record + scheme, 'scopeKeys');
+    },
+    tick: () => {
+      const el = $<HTMLCanvasElement>('skyLens');
+      if (el) starlight(el, m, e.timer);
+      txt('starsSeen', m.count);
+    },
+  };
+}
 function herdBoard(e: Event, h: Herd): Display {
   return {
     key: [h.tucked, h.lead, h.bark > 0].join(':'),
@@ -283,6 +518,14 @@ function panel(e: Event): Display {
       return playgroundBoard(e, m);
     case 'orchard':
       return orchardBoard(e, m);
+    case 'echo':
+      return echoBoard(e, m);
+    case 'concert':
+      return concertBoard(e, m);
+    case 'beacon':
+      return beaconBoard(e, m);
+    case 'stargaze':
+      return stargazeBoard(e, m);
     case 'herd':
       return herdBoard(e, m);
   }
@@ -300,6 +543,15 @@ export function gameBoard(e: Event, el: HTMLElement) {
 export function locateTargets(e: Event, view: View) {
   if (e.result) return;
   const m = e.game;
+
+  if (m.kind === 'echo') {
+    for (const [k, p] of peaks.entries()) {
+      const el = $('foxPad' + k);
+      if (!el) continue;
+      const pos = view.screen(p, shelf[k]! + 2.251);
+      el.style.transform = `translate(${Math.round(pos.x)}px,${Math.round(pos.y)}px) translate(-50%,-100%)`;
+    }
+  }
 
   if (m.kind === 'brook' && m.step === 'choose') {
     for (let k = 0; k < 2; k++) {

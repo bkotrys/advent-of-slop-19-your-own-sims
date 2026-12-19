@@ -88,12 +88,12 @@ export class District extends Batch {
       });
     }
   }
-  show(sight: Sight, time = 0) {
+  show(sight: Sight, time = 0, beacon?: number) {
     for (const { instance, base, motion } of this.moving) {
       const offset = this.offset;
       const phase = time + base.elements[12] * 0.819;
       if (motion === 'windmill') offset.makeRotationZ(-time * 0.697);
-      else if (motion === 'beam') offset.makeRotationY(time * sweepRate);
+      else if (motion === 'beam') offset.makeRotationY(beacon ?? time * sweepRate);
       else {
         const afloat = motion === 'sailing';
         offset.makeRotationZ((afloat ? 0.064 : 0.024) * Math.sin(phase * (afloat ? 1.39 : 0.814)));

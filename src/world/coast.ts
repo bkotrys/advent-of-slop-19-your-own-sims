@@ -532,8 +532,8 @@ export function bandstand(g: Group) {
     j.block(0xc3764b, 0, h * 0.5, 2.879 - i * 0.246, w, h, 0.251);
     j.block(ivory, 0, h, 2.882 - i * 0.246, w, 0.043, 0.249);
   }
-  for (const x of [-1.47, 0, 1.47]) {
-    const y = x === 0 ? 2.151 : 1.689;
+  for (const x of [-1.965, 0.531, 1.993]) {
+    const y = x === 0.531 ? 1.596 : 1.371;
     j.lathe(
       x,
       0.498,

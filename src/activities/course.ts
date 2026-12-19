@@ -5,9 +5,13 @@ import type { Disc } from './disc.ts';
 import type { Brook } from './brook.ts';
 import type { Playground } from './playground.ts';
 import type { Orchard } from './orchard.ts';
+import type { Echo } from './echo.ts';
+import type { Concert } from './concert.ts';
+import type { Beacon } from './beacon.ts';
+import type { Stargaze } from './stargaze.ts';
 import type { Herd } from './herding.ts';
 
-export type FieldGame = Orchard | Playground | Brook | Disc | Herd;
+export type FieldGame = Stargaze | Beacon | Concert | Echo | Orchard | Playground | Brook | Disc | Herd;
 export type FieldRecord = {
   visits: number;
   day: number;
@@ -73,6 +77,42 @@ export const missions: Partial<Record<number, Mission>> = {
       'Slide the basket under each ripe apple. Call the dog to rescue fallen fruit.',
     ),
     icon: 'food',
+  },
+  9: {
+    name: say('Górskie echo', 'Mountain echo'),
+    button: say('Zaśpiewaj', 'Sing back'),
+    hint: say(
+      'Posłuchaj trzech lisków. Powtórz ich melodię z psem.',
+      'Watch the three foxes sing. Repeat their song with your dog.',
+    ),
+    icon: 'peak',
+  },
+  21: {
+    name: say('Koncert w muszli', 'Bandstand concert'),
+    button: say('Zagraj koncert', 'Play a show'),
+    hint: say(
+      'Wybierz utwór i śpiewaj w rytm przesuwających się nut.',
+      'Pick a tune and sing in time with the scrolling notes.',
+    ),
+    icon: 'music',
+  },
+  23: {
+    name: say('Nocna wachta', 'Night watch'),
+    button: say('Zapal latarnię', 'Light the beacon'),
+    hint: say(
+      'Prowadź światło za łódką i mrugnij trzy razy, by wskazać drogę do portu.',
+      'Follow the boat with your beam and flash three times to guide it home.',
+    ),
+    icon: 'light',
+  },
+  11: {
+    name: say('Psi atlas nieba', 'Canine sky atlas'),
+    button: say('Obserwuj niebo', 'Stargaze'),
+    hint: say(
+      'Odszukaj trzy psie gwiazdozbiory i połącz gwiazdy w lunecie.',
+      'Trace three canine constellations through the telescope.',
+    ),
+    icon: 'scope',
   },
   12: {
     name: say('Owce pod opieką', 'Shepherd for a day'),

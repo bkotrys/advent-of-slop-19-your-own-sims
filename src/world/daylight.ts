@@ -64,7 +64,11 @@ export class Daylight {
   }
   position(g: Life, focus: Point) {
     const night = g.s.task?.act === 'sleep' && g.s.task.started ? g.s.task : null;
-    this.forecast = skyAt(g.s.minutes, night ? night.time / night.duration : 0);
+    const scene = g.s.outing?.kind === 'event' ? g.s.outing.game.kind : undefined;
+    this.forecast =
+      scene === 'beacon' || scene === 'stargaze'
+        ? skyAt(1281)
+        : skyAt(g.s.minutes, night ? night.time / night.duration : 0);
     const { x, z } = this.forecast;
     const sx = Math.round(focus.x),
       sz = Math.round(focus.z);
@@ -102,7 +106,9 @@ export class Daylight {
     groundWeather(t, shower, day, cloud);
     breeze(t, wind);
     this.halos.begin(sight);
-    this.lighthouse.draw(t, lamps, sight, this.halos);
+    const watch =
+      g.s.outing?.kind === 'event' && g.s.outing.game.kind === 'beacon' ? g.s.outing.game : undefined;
+    this.lighthouse.draw(t, lamps, sight, this.halos, watch);
     if (lamps > 0.001) {
       const sites = this.sites.concat(
         g.s.furnishings.filter((p) => p.kind === 3).map((p) => lamp(p.x, 2.112, p.z, 19, 3.39)),

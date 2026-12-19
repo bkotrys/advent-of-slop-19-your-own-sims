@@ -279,3 +279,180 @@ test('Missed fruit leaves the round playable, without granting a basket of snack
   assert.equal(g.s.snacks, treats);
   assert.ok(e.result);
 });
+import { phrases } from '../src/activities/melody.ts';
+import { peaks } from '../src/activities/echo.ts';
+test('The foxes teach a growing phrase, retries keep progress, hints and individual voices work without audio', () => {
+  for (let trial = 0; trial < 8; trial++) {
+    let g = start(9, trial),
+      e = g.s.outing,
+      m = e.game;
+    const listen = () => {
+      for (let i = 0; i < 480 && m.step === 'listen'; i++) g.step(1 / 60);
+      assert.equal(m.step, 'reply');
+    };
+    eventInput(g, 'sing');
+    let prior = [];
+    for (let i = 0; i < 4; i++) {
+      listen();
+      assert.equal(m.pattern.length, 2 + i);
+      assert.deepEqual(m.pattern.slice(0, prior.length), prior);
+      prior = m.pattern.slice();
+      const heard = phrases(e).filter((c) => c.voice === 'echo');
+      assert.equal(heard.length, m.pattern.length);
+      if (i === 2) {
+        g = restore(JSON.stringify(g.s));
+        e = g.s.outing;
+        m = e.game;
+        assert.equal(phrases(e), undefined);
+      }
+      for (const [j, n] of m.pattern.entries()) {
+        if (j === 1 && trial === 1) {
+          eventKey(g, 'r');
+          listen();
+          assert.equal(m.index, 1);
+          assert.equal(phrases(e).length, m.pattern.length - 1);
+        }
+        if (trial === 2) {
+          eventInput(g, 'sing', (n + 1) % 3);
+          tick(g, 0.52);
+          assert.equal(m.index, j);
+          assert.equal(m.selected, n);
+          eventKey(g, ' ');
+        } else if (trial === 3) {
+          eventKey(g, 'h');
+          eventInput(g, 'sing');
+        } else if (trial % 2) pointAt(g, peaks[n]);
+        else eventKey(g, String(n + 1));
+        const cues = phrases(e);
+        assert.equal(cues.findLast((c) => c.voice === 'dog').pitch, heard[j].pitch);
+        assert.equal(m.index, j + 1);
+        tick(g, 0.572);
+      }
+      assert.equal(m.step, 'chorus');
+      tick(g, 0.891);
+    }
+    assert.equal(e.result.stars, trial === 2 || trial === 3 ? 1 : 3);
+  }
+});
+import { tracks, sheet, period, song, hitOffset } from '../src/activities/concert.ts';
+test('Every arrangement can be played to the last beat across frame rates with a restored band', () => {
+  for (let i = 0; i < 12; i++) {
+    let g = start(21, i),
+      e = g.s.outing,
+      m = e.game;
+    for (let j = 0; j < i % 3; j++) assert.ok(eventKey(g, 'arrowright'));
+    eventKey(g, ' ');
+    const tune = tracks[i % 3];
+    assert.equal(song(m), tune);
+    assert.equal(m.backing.length, 2);
+    assert.ok(m.backing.every((b) => b.portrait < 8));
+    const hz = [30, 45, 60, 120][Math.floor(i / 3)];
+    let played = 0,
+      resumed = false;
+    for (let j = 0; j < 40 * hz && !e.result; j++) {
+      if (Math.abs(hitOffset(m)) < 1 / hz / period(m)) {
+        assert.ok(eventKey(g, ' '));
+        played++;
+      }
+      g.step(1 / hz);
+      if (!resumed && m.hits > 4) {
+        g = restore(JSON.stringify(g.s));
+        e = g.s.outing;
+        m = e.game;
+        resumed = true;
+      }
+    }
+    assert.equal(e.result.stars, 3);
+    assert.equal(played, sheet(m).length);
+    assert.equal(m.hits, played);
+    assert.equal(m.perfect, m.hits);
+    assert.equal(m.peak, m.hits);
+    assert.equal(m.next, m.hits);
+  }
+});
+test('A missed song ends even without any taps and allows a second attempt', () => {
+  const g = start(21);
+  eventInput(g, 'rhythm');
+  tick(g, 32);
+  const e = g.s.outing;
+  assert.equal(e.result.stars, 1);
+  assert.equal(e.game.hits, 0);
+  assert.equal(e.game.next, sheet(e.game).length);
+  g.cancel();
+  assert.ok(beginOuting(g, 'event'));
+  assert.equal(g.s.outing.game.step, 'ready');
+});
+import { ready, aligned, lens } from '../src/activities/beacon.ts';
+test('The lighthouse beam tracks each boat by hand, locks on for children and survives restoring while docking', () => {
+  for (let trial = 0; trial < 8; trial++) {
+    let g = start(23, trial),
+      e = g.s.outing,
+      m = e.game;
+    const auto = trial % 2 === 0;
+    if (auto) eventKey(g, 'f');
+    let pulses = 0,
+      resumed = false;
+    for (let i = 0; i < 60 * 50 && !e.result; i++) {
+      g.step(1 / 60);
+      if (ready(m)) {
+        if (!auto) pointAt(g, m.shipAt, true);
+        assert.ok(aligned(m));
+        assert.ok(eventKey(g, ' '));
+        assert.ok(!ready(m));
+        pulses++;
+      }
+      if (m.ship === 2 && m.step === 'guided' && !resumed) {
+        g = restore(JSON.stringify(g.s));
+        e = g.s.outing;
+        m = e.game;
+        resumed = true;
+      }
+    }
+    assert.ok(resumed);
+    assert.ok(Math.abs(m.shipAt.x - lens.x) < 0.1);
+    assert.equal(pulses, 9);
+    assert.equal(m.misses, 0);
+    assert.equal(m.bonus, auto ? 0 : 9);
+    assert.equal(e.result.stars, auto ? 2 : 3);
+  }
+});
+test('A missed flash can be corrected without losing the previous signals', () => {
+  const g = start(23),
+    e = g.s.outing,
+    m = e.game;
+  pointAt(g, m.shipAt);
+  eventInput(g, 'signal');
+  tick(g, 1.3);
+  pointAt(g, pt(lens.x - 12, lens.z + 8));
+  eventInput(g, 'signal');
+  assert.equal(m.signals, 1);
+  assert.equal(m.misses, 1);
+  tick(g, 0.5);
+  assert.ok(aligned(m));
+  eventInput(g, 'signal');
+  assert.equal(m.signals, 2);
+});
+import { constellations } from '../src/activities/stargaze.ts';
+test('The three telescope patterns are contained in the lens, playable as one stroke or with the keyboard', () => {
+  for (let trial = 0; trial < 3; trial++) {
+    let g = start(11, trial);
+    eventInput(g, 'guide');
+    for (const pattern of constellations) {
+      const m = g.s.outing.game;
+      for (const [k, q] of pattern.stars.entries()) {
+        assert.ok(Math.hypot(q.x, q.z) < 0.935);
+        if (!trial) eventKey(g, ' ');
+        else pointAt(g, q, trial === 1);
+        assert.equal(m.count, k + 1);
+        tick(g, 0.14);
+      }
+      assert.equal(m.step, 'shine');
+      g = restore(JSON.stringify(g.s));
+      tick(g, 2.4);
+    }
+    const e = g.s.outing;
+    assert.equal(e.result.stars, trial ? 3 : 1);
+    assert.equal(e.game.missteps, 0);
+    assert.ok(e.game.preview);
+  }
+});
