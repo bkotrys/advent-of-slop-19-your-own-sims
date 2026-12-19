@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export { T };
 export type Group = T.Group;
-const shapes = {
+export const shapes = {
   soft: new RoundedBoxGeometry(1, 1, 1, 1, 0.118),
   box: new T.BoxGeometry(),
   ball: new T.SphereGeometry(0.5, 12, 9),
@@ -101,15 +101,20 @@ export class Batch {
         bucket.push(m);
       });
     }
+    this.drawBuckets(buckets);
+  }
+  protected drawBuckets(buckets: Map<T.BufferGeometry, T.Mesh[]>) {
     for (const mesh of this.cache.values()) mesh.visible = false;
+
     for (const [geo, items] of buckets) {
+      if (!items.length) continue;
       let mesh = this.cache.get(geo);
       if (!mesh || items.length > mesh.instanceMatrix.count) {
         if (mesh) {
           this.root.remove(mesh);
           mesh.dispose();
         }
-        mesh = new T.InstancedMesh(geo, items[0]!.material, Math.ceil(items.length * 1.1));
+        mesh = new T.InstancedMesh(geo, items[0]!.material, Math.max(8, Math.ceil(items.length * 1.28)));
         mesh.frustumCulled = false;
         mesh.receiveShadow = mesh.castShadow = geo !== shapes.shadow;
         this.cache.set(geo, mesh);

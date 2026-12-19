@@ -1,0 +1,68 @@
+import { T, Batch, shapes, type Group } from '../sculpt.ts';
+import type { Sight } from './visibility.ts';
+
+const medium = new T.SphereGeometry(0.5, 8, 5);
+const small = new T.IcosahedronGeometry(0.527, 0);
+const shortRod = new T.CylinderGeometry(0.5, 0.5, 1, 7);
+const smallCup = new T.CylinderGeometry(0.5, 0.36, 1, 7);
+const lowRing = new T.TorusGeometry(0.44, 0.06, 4, 16);
+type Item = { mesh: T.Mesh; radius: number; thickness: number };
+function shape({ mesh, radius, thickness }: Item, density: number) {
+  const px = radius * density;
+  const g = mesh.geometry;
+  if (g === shapes.ball && px < 22) return px < 8 ? small : medium;
+  if (g === shapes.bud && px < 11) return small;
+  if (g === shapes.soft && px < 14) return shapes.box;
+  if (g === shapes.ring && px < 37) return lowRing;
+  if (thickness * density < 14) {
+    if (g === shapes.cylinder) return shortRod;
+    if (g === shapes.cup) return smallCup;
+  }
+  return g;
+}
+
+// Expensive traversal and matrix propagation happen only after a layout change.
+// The moving camera filters a flat list of parts without rebuilding the lot.
+export class District extends Batch {
+  private items: Item[] = [];
+  private key = 0;
+  private buckets = new Map<T.BufferGeometry, T.Mesh[]>();
+  override update(roots: Group[]) {
+    this.items.length = 0;
+    this.key = -1;
+    for (const root of roots) {
+      root.updateMatrixWorld(true);
+      root.traverseVisible((node) => {
+        const mesh = node as T.Mesh;
+        if (!mesh.isMesh) return;
+        const m = mesh.matrixWorld.elements;
+        const a = Math.hypot(m[0], m[1], m[2]);
+        const b = Math.hypot(m[4], m[5], m[6]);
+        const c = Math.hypot(m[8], m[9], m[10]);
+        this.items.push({ mesh, radius: 0.5 * Math.hypot(a, b, c), thickness: Math.max(a, c) });
+      });
+    }
+  }
+  show(sight: Sight) {
+    if (this.key === sight.revision) return;
+    for (const list of this.buckets.values()) list.length = 0;
+    for (const item of this.items) {
+      const { mesh, radius } = item;
+      const m = mesh.matrixWorld.elements;
+      if (
+        radius * sight.units < 0.881 ||
+        !sight.covers(m[12], m[13], m[14], radius, mesh.geometry !== shapes.shadow)
+      )
+        continue;
+      const g = shape(item, sight.units);
+      let list = this.buckets.get(g);
+      if (!list) {
+        list = [];
+        this.buckets.set(g, list);
+      }
+      list.push(mesh);
+    }
+    this.drawBuckets(this.buckets);
+    this.key = sight.revision;
+  }
+}

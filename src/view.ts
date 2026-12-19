@@ -1,5 +1,7 @@
 import { Photo } from './photos.ts';
 import { Studio } from './studio.ts';
+import { District } from './world/district.ts';
+import { Sight } from './world/visibility.ts';
 import { Props } from './props.ts';
 import { T, Batch, group, part, type Group } from './sculpt.ts';
 import { ground, lot, interior, furniture } from './scenery.ts';
@@ -73,9 +75,10 @@ export class View {
   private sky = new T.HemisphereLight(0xfffaff, 0xffddb5, 1.73);
   private pointer = new T.Raycaster();
   private puppets = new Map<Actor, Puppet>();
-  private land = new Batch(this.scene);
-  private lots = places.map(() => new Batch(this.scene));
-  private room = new Batch(this.scene);
+  private sight = new Sight();
+  private land = new District(this.scene);
+  private lots = places.map(() => new District(this.scene));
+  private room = new District(this.scene);
   private animation = new Batch(this.scene);
   private focus = pt(0, 0);
   private ring = group();
@@ -316,11 +319,14 @@ export class View {
       this.studio.update(this.photo.set, this.photo.origin, w / h, this.renderer);
       return;
     }
+    this.sight.set(x, eye, z, alpha, elevation, w, h, this.canvas.height, 11 / 23, -10 / 23);
+    this.land.show(this.sight);
     // Cut away only scenery that intersects the line of sight to the character.
     const dx = Math.sin(alpha),
       dz = Math.cos(alpha);
     for (const [i, l] of this.lots.entries()) {
-      l.root.visible = distance(this.focus, places[i]!.p) < Math.max(h, w) * 0.72 + 17;
+      const center = places[i]!.p;
+      l.root.visible = this.sight.covers(center.x, 3, center.z, 17);
       if (!l.root.visible) continue;
       const lot = this.scenery[i]!;
       let change = false;
@@ -357,6 +363,7 @@ export class View {
         }
       }
       if (change) l.update([lot.root]);
+      l.show(this.sight);
     }
     const sx = Math.round(x),
       sz = Math.round(z);
@@ -441,6 +448,7 @@ export class View {
       ]);
       this.furnKey = key;
     }
+    this.room.show(this.sight);
     if (preview) {
       const id = [preview.kind, preview.tint, preview.rot, preview.x, preview.z, moving, key].join('.');
       if (id !== this.showGuide) {
@@ -500,7 +508,9 @@ export class View {
     const actors = [...s.family, ...s.town];
     const modelOf = (who: Actor) => this.puppets.get(who)?.model;
     for (const a of actors.sort((a, b) => Number(dog(b)) - Number(dog(a)))) {
-      if (distance(this.focus, a) > 30 / this.scale) continue;
+      const extent = a.pose === 'swim' ? 7.26 : a.move ? 2.387 : 2.02;
+      const acting = s.task?.started && (a === life.pup || a === life.human);
+      if (a !== main && !acting && !this.sight.covers(a.x, 1.173, a.z, extent)) continue;
       let puppet = this.puppets.get(a);
       if (
         !puppet ||
