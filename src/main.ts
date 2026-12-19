@@ -1,4 +1,6 @@
 import './style.css';
+import { FamilyBook, homes, type FamilySlot, type SaveStatus } from './families.ts';
+import { familyPanel, managePanel, confirmPanel } from './family-hud.ts';
 import { tryOn, checkout, styleNames, closet } from './rooms/wardrobe.ts';
 import { fold, shelves } from './rooms/orders.ts';
 import { brushHere } from './rooms/foster-hud.ts';
@@ -33,7 +35,7 @@ import { survey, livePanel } from './radar.ts';
 import { mapPanel, nextPlace, focusPlace, updateDestination, mapSearch } from './cartography.ts';
 import { chooseTarget, comeBack, guide as guideSwim } from './swim.ts';
 import './creator.css';
-import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
+import { type Life, Life as World, dog, actions, type Act } from './life.ts';
 import { pt, clamp, distance, decor, fixtures, places, type Point, type Decor } from './town.ts';
 import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguage } from './common.ts';
 import { Creation, menu, guide } from './start.ts';
@@ -49,7 +51,11 @@ const dialog = $<HTMLDialogElement>('dialog'),
 const audio = new Sound(),
   keys = new Set<string>();
 let photo: Photo | undefined;
-let saved = restore(read('save')),
+const book = new FamilyBook({ read, write });
+let selected = book.last(),
+  pending = selected;
+let directory: FamilySlot[] = [];
+let saved = selected.game,
   game: Life | undefined,
   view: View | undefined;
 let creator = new Creation(),
@@ -105,6 +111,25 @@ async function showModel() {
     console.warn(e);
   }
 }
+async function familyPhotos() {
+  const nodes = Array.from(dialog.querySelectorAll<HTMLElement>('[data-family]'));
+  if (!nodes.length) return;
+  try {
+    const module = await import('./turntable.ts');
+    for (const node of nodes) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (!node.isConnected || !dialog.open) return;
+      const slot = directory[Number(node.dataset.family)];
+      if (!slot) continue;
+      const family = node.dataset.old === '1' ? slot.backup : slot.game;
+      if (!family) continue;
+      booth ??= new module.Turntable();
+      booth.portrait(node, new Photo(family, 0), slot.id + 1);
+    }
+  } catch (e) {
+    console.warn(e);
+  }
+}
 function drawPanel() {
   let html = '',
     wide = false;
@@ -121,7 +146,7 @@ function drawPanel() {
       html = creator.render(true);
       break;
     case 'settings':
-      html = pausePanel(game || null, audio.on, audio.music);
+      html = pausePanel(game || null, audio.on, audio.music, saveFailed);
       break;
     case 'album':
       html = album(g);
@@ -166,10 +191,16 @@ function drawPanel() {
     case 'neighbor':
       html = neighbor(g, arg);
       break;
-    case 'overwrite':
-      html =
-        header('save', l('Nowa rodzina', 'New family')) +
-        `<div class="body">${tip(l('Po wprowadzeniu nowej rodziny zastąpisz zapis poprzedniej.', 'Moving in a new family will replace your previous save.'))}</div><footer>${button('close', l('Anuluj', 'Cancel'), 'secondary')}${button('make', l('Dalej', 'Continue'), 'primary')}</footer>`;
+    case 'families':
+      html = familyPanel(directory, selected.id);
+      wide = true;
+      break;
+    case 'manage':
+      html = managePanel(directory[arg]!);
+      break;
+    case 'replace':
+    case 'recover':
+      html = confirmPanel(directory[arg]!, page === 'recover');
       break;
     case 'error':
       html =
@@ -220,7 +251,10 @@ function drawPanel() {
             $('modelName').textContent = input.value;
         };
     }
-  } else if (booth) booth.hide();
+  } else {
+    booth?.hide();
+    if (['families', 'manage', 'recover', 'replace'].includes(page)) void familyPhotos();
+  }
 }
 function show(next: string, n = 0, replace = false) {
   if (page && !replace) history.push({ page, arg });
@@ -259,10 +293,13 @@ function close(all = true) {
 }
 function notify(text: string, symbol = 'star') {
   const el = $('notice');
+  const important = symbol === 'save' || symbol === 'warning';
+  if (!el.hidden && el.dataset.priority === 'save' && !important) return;
+  el.dataset.priority = important ? 'save' : '';
   el.innerHTML = icon(symbol) + `<span>${esc(text)}</span>`;
   el.hidden = false;
   window.clearTimeout(noticeTimer);
-  noticeTimer = window.setTimeout(() => (el.hidden = true), 3200);
+  noticeTimer = window.setTimeout(() => (el.hidden = true), important ? 5200 : 3200);
 }
 function message(text: string) {
   if (!page) {
@@ -312,20 +349,46 @@ function handleNews(g: Life) {
   }
   uiTime = 0;
 }
-function save() {
-  if (!game) return;
-  saved = game;
-  const ok = write('save', JSON.stringify(game.s));
-  if (!ok && !saveFailed) {
+function savedStatus(result: SaveStatus) {
+  saveTime = 0;
+  if (result === 'saved') {
+    saveFailed = false;
+    return;
+  }
+  if (result === 'moved') {
+    saveFailed = false;
     notify(
-      l('Zapis dostępny tylko do zamknięcia strony.', 'Progress only lasts until you close this tab.'),
+      l(
+        'Nowszy zapis w innej karcie. Ta rodzina ma teraz osobny dom.',
+        'A newer save exists in another tab. This family now has a separate home.',
+      ),
+      'save',
+    );
+    return;
+  }
+  if (!saveFailed) {
+    notify(
+      result === 'conflict'
+        ? l(
+            'Inna karta zapisała grę. Ten postęp zostanie tylko w tej karcie.',
+            'Another tab saved this game. Changes here will only last in this tab.',
+          )
+        : l('Zapis dostępny tylko do zamknięcia strony.', 'Progress only lasts until you close this tab.'),
       'warning',
     );
     saveFailed = true;
   }
-  saveTime = 0;
 }
-async function start(g: Life) {
+function save() {
+  if (!game) return;
+  savedStatus(book.save(game));
+}
+function familyMenu() {
+  if (game) exit();
+  directory = homes.map((i) => book.slot(i));
+  show('families');
+}
+async function start(g: Life, from: FamilySlot) {
   if (loading) return;
   loading = true;
   const trigger = dialog.open ? dialog.querySelector('footer .primary') : $('titles').querySelector('.big');
@@ -359,8 +422,13 @@ async function start(g: Life) {
   setMode();
   hud(g, speed, false);
   audio.play('start');
-  save();
-  if (!g.s.room && !g.round && !g.s.count.pet && !g.s.task && g.s.travel < 0)
+  saveFailed = false;
+  const result = book.begin(from, g);
+  savedStatus(result);
+  directory = [];
+  if (from.recovered && result === 'saved')
+    notify(l('Gra odzyskana z kopii.', 'Recovered your game from backup.'), 'save');
+  else if (result === 'saved' && !g.s.room && !g.round && !g.s.count.pet && !g.s.task && g.s.travel < 0)
     notify(
       l(
         'Kliknij ziemię, by iść. Wybierz serce, by przytulić psa.',
@@ -370,9 +438,11 @@ async function start(g: Life) {
     );
 }
 function exit() {
-  if (game?.round) game.cancel();
+  if (game?.round && !game.s.outing) game.cancel();
   save();
   game = undefined;
+  selected = book.last();
+  saved = selected.game;
   close();
   $('play').hidden = true;
   $('menu').hidden = false;
@@ -526,12 +596,39 @@ function command(key: string) {
       break;
     case 'new':
       if (saved) {
-        show('overwrite');
+        familyMenu();
         break;
       }
-    case 'make':
+      pending = selected;
       creator = new Creation();
       show('create', 0, true);
+      break;
+    case 'families':
+      familyMenu();
+      break;
+    case 'vacant':
+    case 'make':
+      if (!directory[n] || (cmd === 'vacant' && directory[n]!.game)) break;
+      pending = directory[n]!;
+      creator = new Creation();
+      if (cmd === 'make') {
+        close(false);
+        close(false);
+      }
+      show('create');
+      break;
+    case 'family':
+    case 'rollBack': {
+      const entry = directory[n];
+      if (!entry) break;
+      const family = cmd === 'rollBack' ? entry.backup : entry.game;
+      if (family) void start(family, entry);
+      break;
+    }
+    case 'manage':
+    case 'replace':
+    case 'recover':
+      if (directory[n]?.game && (cmd !== 'recover' || directory[n]?.backup)) show(cmd, n);
       break;
     case 'spinModel':
       booth?.turn((n * Math.PI) / 6);
@@ -549,10 +646,12 @@ function command(key: string) {
       if (cmd === 'viewModel') dialog.scrollTop = 0;
       break;
     case 'continue':
-      if (saved) void start(saved);
+      selected = book.slot(selected.id);
+      if (selected.game) void start(selected.game, selected);
+      else familyMenu();
       break;
     case 'create':
-      void start(new World(creator.create()));
+      void start(new World(creator.create()), pending);
       break;
     case 'pause':
     case 'settings':
@@ -1400,6 +1499,12 @@ document.onvisibilitychange = () => {
   previous = performance.now();
 };
 window.addEventListener('pagehide', save);
+window.addEventListener('storage', (e) => {
+  if (game || page || loading || !e.key?.startsWith('haven19.save')) return;
+  selected = book.last();
+  saved = selected.game;
+  menu(saved, audio.on);
+});
 const pressed = (letter: string, direction: string) =>
   Number(keys.has(letter) || keys.has('arrow' + direction));
 function loop(now: number) {

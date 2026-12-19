@@ -14,7 +14,7 @@ export function menu(saved: Life | null, on: boolean) {
   $('titles').innerHTML =
     `<h1 aria-label="${title}"><span>${l('Psia', 'Paw')}<i>${icon('paw')}</i></span><span>${l('Przystań', 'Haven')}</span></h1>
  <p class="tagline">${l('Wielkie przygody na czterech łapach', 'Big adventures on four paws')}</p>
- ${saved ? `<div class="summary">${face(saved.human.portrait)}${face(saved.pup.portrait)}<b>${esc(saved.human.name)} · ${l('Dzień', 'Day')} ${day(saved.s)} · ${time(saved.s.minutes)}</b></div>` : ''}
+ ${saved ? button('families', `${face(saved.human.portrait)}${face(saved.pup.portrait)}<b>${esc(saved.human.name)} · ${l('Dzień', 'Day')} ${day(saved.s)} · ${time(saved.s.minutes)}</b>${icon('right')}`, 'summary', l('Moje rodziny', 'My families')) : ''}
  ${button(saved ? 'continue' : 'new', icon('play') + (saved ? l('Kontynuuj', 'Continue') : l('Zagraj', 'Play')), 'primary big')}
  <div class="links">${saved ? button('new', icon('add') + l('Nowa gra', 'New game'), 'link') : ''}${button('help', icon('help') + l('Jak grać', 'How to play'), 'link')}</div>`;
 }
@@ -235,8 +235,8 @@ export function guide() {
       'save',
       l('Gra zapisuje się sama', 'Your game saves itself'),
       l(
-        'Postępy są przechowywane w tej przeglądarce. Spacja wstrzymuje czas. M otwiera spis miejsc. N lub minimapa w prawym dolnym rogu otwiera mapę na żywo. Kliknij punkt, by tam pójść.',
-        'Progress stays in this browser. Space pauses time. Press M for places. Press N or tap the mini-map in the lower right to open the live map. Click anywhere to go there.',
+        'W menu możesz wybrać jeden z trzech domów. Postępy są przechowywane w tej przeglądarce. Spacja wstrzymuje czas. M otwiera spis miejsc. N lub minimapa w prawym dolnym rogu otwiera mapę na żywo. Kliknij punkt, by tam pójść.',
+        'Choose one of three homes on the main menu. Progress stays in this browser. Space pauses time. Press M for places. Press N or tap the mini-map in the lower right to open the live map. Click anywhere to go there.',
       ),
     ],
   ];

@@ -2,7 +2,7 @@
 
 [Zagraj / Play](https://bkotrys.github.io/advent-of-slop-19-your-own-sims/) · [Advent of AI Slop, dzień 19](https://advent-of-slop.quesma.com/day/19/)
 
-Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Wejdź do kawiarni, sklepu, lecznicy lub schroniska. Żółte przyciski obsłużysz też Enterem. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
+Załóż rodzinę z jednym do czterech psów. Klikaj portrety, żeby przejąć sterowanie. W dzienniku otwórz **Przygodę** i rusz na Szlak Złotej Łapy. Możesz też po prostu mieszkać w miasteczku, uczyć psy sztuczek i poznawać sąsiadów. Wejdź do kawiarni, sklepu, lecznicy lub schroniska. Żółte przyciski obsłużysz też Enterem. W menu **Moje rodziny** masz trzy domy. Otwórz ustawienia domu, żeby przywrócić poprzednią sesję. Gra jest domyślnie po polsku. Przycisk **EN** zmienia język.
 
 Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and temperament for each dog, then pose the whole family together. Eight breeds live here, including a black Siberian husky, Hungarian vizsla, whippet and miniature schnauzer. Explore 25 places from the snowy peaks to the marina, take a balloon ride, adopt dogs, work, furnish a home, make friends and play the 12 chapters of the Golden Paw Trail. Dogs grow from puppies to seniors and stay in the family. The town stays open after the story ends.
 
@@ -24,7 +24,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - At the lake, tap a duckling or steer with the arrow keys. Lead all three to their mother for a reward. Space toggles a guided route and Escape returns to the pier. A swim without collecting the ducklings still counts toward the story.
 - Press P or tap the camera to take a portrait. Choose a pose and the meadow, party, night sky or current location. Drag to turn or reframe, pinch or scroll to zoom, C to reset and Escape to return. Save the finished picture as a high-resolution PNG.
 
-A WebGL 2 browser runs the entire simulation. One household is saved in this browser’s local storage. Starting a new family replaces it after confirmation. Clearing site data removes it. Photos are generated locally.
+A WebGL 2 browser runs the entire simulation. Use **My families** to switch between three independent households. Open a home’s settings to restore the previous session or confirm a replacement. Your first household still uses its original save. Games and album pictures are stored locally in this browser, and clearing site data removes them. If two tabs try to save different progress in the same home, the game moves the second family to a free home when possible. A warning appears if changes can only be kept in the current tab.
 
 ## Sources and production
 
@@ -35,7 +35,7 @@ A WebGL 2 browser runs the entire simulation. One household is saved in this bro
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 246,000,505 input tokens (242,928,484 cached) and 837,009 output tokens, totaling 246,837,514 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 254,722,121 input tokens (251,544,307 cached) and 855,447 output tokens, totaling 255,577,568 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

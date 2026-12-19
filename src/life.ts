@@ -1,4 +1,4 @@
-import type {Sandwork} from './activities/sand.ts';
+import type { Sandwork } from './activities/sand.ts';
 import type { Postcard } from './album.ts';
 import { type Guest, walkWithOwner } from './rooms/rescue.ts';
 import { type Entry, type Room, enterNow, exitRoom, stepRoom, syncPack, walkInside } from './rooms/inside.ts';
@@ -195,7 +195,8 @@ export type State = {
   wardrobe?: number[];
   outing?: Outing;
   passport?: Passport;
-  album?: Record<number, Postcard>;sandwork?:Sandwork;
+  album?: Record<number, Postcard>;
+  sandwork?: Sandwork;
   task: Task | null;
   travel: number;
   rng: number;

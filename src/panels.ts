@@ -361,10 +361,11 @@ export function decorator(g: Life) {
  </div>`
   );
 }
-export function pausePanel(g: Life | null, on: boolean, music: boolean) {
+export function pausePanel(g: Life | null, on: boolean, music: boolean, temporary = false) {
   return (
     header('gear', g ? l('Pauza', 'Paused') : l('Ustawienia', 'Settings')) +
     `<div class="body options">
+ ${g && temporary ? tip(l('Ta gra jest dostępna tylko do zamknięcia karty.', 'This game is available only until you close this tab.')) : ''}
  ${g ? button('close', icon('play') + l('Wróć do gry', 'Resume'), 'primary') : ''}
  <div class="line"><b>${l('Język', 'Language')}</b>${languages()}</div>
  ${row('sound', on ? 'sound' : 'mute', l('Dźwięk', 'Sound'), '', icon(on ? 'check' : 'close'))}
@@ -372,7 +373,8 @@ export function pausePanel(g: Life | null, on: boolean, music: boolean) {
  ${row('full', 'full', l('Pełny ekran', 'Full screen'))}
  ${row('help', 'help', l('Jak grać', 'How to play'))}
  ${g ? row('shot:0', 'camera', l('Rodzinne zdjęcie', 'Family photo')) : ''}
- ${g ? row('leave', 'save', l('Zapisz i wyjdź', 'Save and exit')) : ''}</div>`
+ ${g ? row('families', 'home', temporary ? l('Zmień rodzinę', 'Switch family') : l('Zapisz i zmień rodzinę', 'Save and switch family')) : ''}
+ ${g ? row('leave', 'save', temporary ? l('Wróć do menu', 'Return to menu') : l('Zapisz i wyjdź', 'Save and exit')) : ''}</div>`
   );
 }
 function storyLink(g: Life) {

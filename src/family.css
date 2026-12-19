@@ -1,0 +1,312 @@
+button.summary {
+  max-width: 95%;
+  cursor: pointer;
+  padding-right: 11px;
+}
+.summary b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.summary svg {
+  width: 1.13em;
+  flex: none;
+}
+.directory > section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+.homeChoice,
+.oldCard {
+  display: flex;
+  padding: 7px;
+  min-width: 0;
+  background: #fffdf1;
+  border: 2px solid #efdfb9;
+  border-radius: 22px;
+  gap: 12px;
+  box-shadow: 0 3px 4px #8f63311c;
+}
+.homeChoice {
+  flex-direction: column;
+  position: relative;
+  text-align: center;
+  padding-bottom: 13px;
+  overflow: hidden;
+}
+.homeChoice.currentHome {
+  border-color: #388060;
+}
+.homeNo,
+.homeChoice small,
+.oldCard small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.homeNo {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  background: #fff9dded;
+  border-radius: 18px;
+  padding: 4px 9px;
+  color: #245944;
+  font-size: 13px;
+  box-shadow: 0 1px 5px #0f43252b;
+}
+.homeNo svg,
+.homeChoice small svg {
+  width: 15px;
+  height: 15px;
+}
+.currentHome .homeNo {
+  background: #1b604a;
+  color: white;
+}
+.emptyHome,
+.familyPortrait {
+  width: 100%;
+  aspect-ratio: 480/306;
+  display: block;
+  border-radius: 15px;
+  height: auto;
+  flex: none;
+}
+.familyPortrait {
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffedc7;
+}
+.familyPortrait[data-family='2'] canvas {
+  filter: brightness(1.295) saturate(0.86);
+}
+.familyPortrait canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.familyPortrait .face + .face {
+  margin-left: -17px;
+}
+.homeChoice > div:not(.familyPortrait) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  padding: 0 5px;
+}
+.homeChoice h3 {
+  font-size: 23px;
+}
+.homeChoice section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+}
+.homeChoice .circle {
+  border: 1px solid #d6ba86;
+  box-shadow: 0 2px 0 #e8ca91;
+  color: var(--pine);
+}
+.homeChoice .primary,
+.vacant button {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 18px;
+}
+.vacant button {
+  align-self: center;
+}
+.vacant h3 {
+  color: #7f6545;
+  font-size: 20px;
+}
+.kennel {
+  line-height: 1.19;
+  font-size: 15px;
+  font-weight: 800;
+  display: block;
+  color: #544332;
+}
+.directory .tip {
+  text-align: center;
+  margin: 15px auto 0;
+}
+.houseDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.houseDetails .replaceFamily {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid #dac394;
+}
+.oldCard {
+  align-items: center;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.oldCard .familyPortrait {
+  width: 47%;
+  min-width: 0;
+}
+.oldCard h3 {
+  margin: 2px 0;
+}
+.oldCard .kennel {
+  margin: 3px 0;
+}
+.oldCard .money {
+  margin-top: 4px;
+}
+.houseDetails .tip {
+  margin: 0;
+  text-align: center;
+}
+@media (min-width: 610px) and (max-width: 798px) {
+  .homeChoice .primary,
+  .homeChoice .secondary {
+    padding: 9px 11px;
+    font-size: 15px;
+  }
+  .homeChoice h3 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 609px) {
+  .directory > section {
+    grid-template-columns: 1fr;
+  }
+  .homeChoice {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 9px 8px;
+    padding: 8px 8px 11px;
+    text-align: left;
+    align-items: center;
+  }
+  .homeChoice > div:not(.familyPortrait) {
+    align-items: start;
+    padding: 0;
+    gap: 3px;
+  }
+  .homeChoice h3 {
+    font-size: 19px;
+  }
+  .homeChoice .kennel {
+    font-size: 14px;
+  }
+  .homeChoice .familyPortrait,
+  .homeChoice .emptyHome {
+    align-self: center;
+    grid-row: 1 / 3;
+    max-height: 144px;
+    width: 100%;
+  }
+  .homeChoice .homeNo {
+    top: 6px;
+    left: 6px;
+    padding: 3px 7px;
+    font-size: 12px;
+  }
+  .homeChoice section {
+    justify-content: start;
+  }
+  .homeChoice .circle {
+    height: 38px;
+    min-height: 38px;
+    width: 38px;
+  }
+  .homeChoice .primary,
+  .vacant button {
+    font-size: 15px;
+    padding: 8px 13px;
+    min-height: 38px;
+  }
+  .vacant h3 {
+    display: none;
+  }
+  .vacant button {
+    grid-area: 1 / 2 / span 2;
+    padding-inline: 5px;
+  }
+  .oldCard .familyPortrait {
+    width: 40%;
+  }
+  .oldCard h3 {
+    font-size: 18px;
+  }
+}
+@media (max-height: 500px) and (min-width: 610px) {
+  .directory {
+    padding: 11px 15px;
+  }
+  .homeChoice .primary,
+  .vacant button {
+    min-height: 36px;
+  }
+  dialog:has(.directory) {
+    max-height: calc(100dvh - 43px);
+    margin-top: 33px;
+  }
+  dialog:has(.directory) header {
+    padding: 7px 13px;
+  }
+  .directory > section {
+    gap: 7px;
+  }
+  .homeChoice {
+    gap: 4px;
+    padding-bottom: 7px;
+  }
+  .homeChoice .familyPortrait,
+  .homeChoice .emptyHome {
+    height: clamp(74px, 26dvh, 119px);
+    width: min(100%, clamp(116px, 41dvh, 187px));
+    align-self: center;
+    object-fit: contain;
+  }
+  .homeChoice .familyPortrait canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .homeChoice h3 {
+    font-size: 17px;
+  }
+  .homeChoice .kennel,
+  .homeChoice small {
+    font-size: 12px;
+  }
+  .homeChoice > div:not(.familyPortrait) {
+    gap: 2px;
+  }
+  .homeChoice .primary,
+  .vacant .secondary {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+  .homeNo {
+    font-size: 10px;
+    padding: 2px 6px;
+    left: 8px;
+    top: 8px;
+  }
+  .directory .tip {
+    margin-top: 9px;
+    font-size: 12px;
+  }
+}

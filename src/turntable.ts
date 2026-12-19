@@ -104,6 +104,64 @@ export class Turntable {
     for (const m of this.models) m.pose(t, 0, focus);
     this.renderer.render(this.stage.scene, this.camera);
   };
+  private prints = new Map<string, HTMLCanvasElement>();
+  // Family cards share the creator's renderer and keep only flat thumbnails.
+  // Never reuse a live household's root or animation state to pose a picture.
+  portrait(host: HTMLElement, photo: Photo, theme: number) {
+    const tag = JSON.stringify([
+      theme,
+      photo.cast.map((a) => [a.portrait, a.tint, a.age, a.coat, a.accessory, a.neckwear]),
+    ]);
+    const old = this.prints.get(tag);
+    if (old) {
+      // The current and previous sessions often share an appearance.
+      // Each visible card still needs its own element.
+      const duplicate = document.createElement('canvas');
+      duplicate.width = old.width;
+      duplicate.height = old.height;
+      duplicate.getContext('2d')?.drawImage(old, 0, 0);
+      host.replaceChildren(duplicate);
+      return;
+    }
+    this.hide();
+    const image = document.createElement('canvas');
+    const w = (image.width = 480),
+      h = (image.height = 306);
+    const context = image.getContext('2d');
+    if (!context) return;
+    const ratio = w / h;
+    this.width = this.height = 0;
+    this.renderer.setDrawingBufferSize(w, h, 1);
+    photo.origin = { x: 0, z: 0 };
+    photo.pose = 6;
+    photo.zoom = photo.cast.length > 4 ? 1.147 : 1.223;
+    const { h: height, eye, elevation } = photo.compose(ratio);
+    this.stage.update(theme, photo.origin, ratio, this.renderer);
+    const setup = eye + 0.09;
+    const cam = this.camera;
+    cam.position.set(0, setup + Math.sin(elevation) * 24, Math.cos(elevation) * 24);
+    cam.lookAt(0, setup, 0);
+    cam.right = height * 0.5 * ratio;
+    cam.left = -cam.right;
+    cam.top = height * 0.5;
+    cam.bottom = -cam.top;
+    cam.updateProjectionMatrix();
+    try {
+      for (const a of photo.cast) {
+        const m = character(a, 0.867);
+        this.models.push(m);
+        this.stage.scene.add(m.root);
+        m.pose(0.566, 0, photo.focus());
+      }
+      this.renderer.render(this.stage.scene, cam);
+      context.drawImage(this.renderer.domElement, 0, 0);
+      if (this.prints.size >= 6) this.prints.delete(this.prints.keys().next().value!);
+      this.prints.set(tag, image);
+      host.replaceChildren(image);
+    } finally {
+      this.hide();
+    }
+  }
   hide() {
     cancelAnimationFrame(this.run);
     this.dragging = undefined;
