@@ -90,3 +90,33 @@ test('Group photos separate faces when switching between a row and two rows', ()
     actors.forEach((model) => model.dispose());
   }
 });
+test('Coat, senior muzzle, collar and days at home survive adoption, aging and loading older saves', async () => {
+  const { restore, stage } = await import('../src/life.ts');
+  const { coats, coatFor } = await import('../src/coats.ts');
+  const g = new Life(fresh('Ola', 0, 1, [{ breed: 0, name: 'Nuka' }]));
+  assert.equal(coatColor(g.pup), 0x202235);
+  function coatColor(a) {
+    return coatFor(a).back;
+  }
+  for (const [i, row] of coats.entries()) {
+    const shades = row.map((_, coat) => coatColor({ ...g.pup, portrait: i, coat }));
+    assert.equal(new Set(shades).size, 3);
+  }
+  g.travel(6, true);
+  assert.ok(g.adopt('Bazyl', 1, 4, { startAge: 18, neckwear: 1, coat: 2 }));
+  assert.equal(stage(g.pup), 2);
+  assert.notEqual(coatFor(g.pup).mouth, coatFor({ ...g.pup, age: 10 }).mouth);
+  assert.equal(g.pup.age - g.pup.startAge, 0);
+  const old = structuredClone(g.s);
+  delete old.family[1].coat;
+  delete old.family[1].startAge;
+  const game = restore(JSON.stringify(old));
+  assert.equal(game.pup.coat, 2);
+  assert.equal(game.pup.startAge, 18);
+  assert.equal(game.pup.neckwear, 1);
+  assert.equal(game.s.family[1].coat, 0);
+  assert.equal(game.s.family[1].startAge, 0);
+  game.s.minutes = 1439.999;
+  game.step(0.05);
+  assert.equal(game.pup.age - game.pup.startAge, 1);
+});

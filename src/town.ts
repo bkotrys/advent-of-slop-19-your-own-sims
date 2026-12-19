@@ -8,7 +8,7 @@ export const clamp = (a: number, l = 0, h = 100) => Math.min(h, Math.max(l, a));
 
 export const breeds = [
   {
-    name: say('Husky syberyjski · czarny', 'Siberian husky · black'),
+    name: say('Husky syberyjski', 'Siberian husky'),
     dog: 'Nuka',
     desc: say(
       'Uwielbia biegać. Lubi wyć z radości i prowadzić stado.',

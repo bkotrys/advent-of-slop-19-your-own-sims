@@ -1,4 +1,5 @@
 import './style.css';
+import './creator.css';
 import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
 import { pt, clamp, distance, decor, fixtures, type Point, type Decor } from './town.ts';
 import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguage } from './common.ts';
@@ -19,6 +20,7 @@ import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
 import { trail, gifts } from './trail.ts';
 import { Sound } from './sound.ts';
 import type { View } from './view.ts';
+import type { Turntable } from './turntable.ts';
 const dialog = $<HTMLDialogElement>('dialog'),
   canvas = $<HTMLCanvasElement>('scene');
 const audio = new Sound(),
@@ -61,6 +63,23 @@ function language() {
   }
 }
 language();
+let booth: Turntable | undefined;
+async function showModel() {
+  const host = $('turntable');
+  if (!host) return;
+  const adopt = page === 'adopt';
+  try {
+    if (!booth) {
+      const module = await import('./turntable.ts');
+      if (!host.isConnected || !dialog.open) return;
+      booth ??= new module.Turntable();
+    }
+    booth.display(host, creator.preview(adopt));
+  } catch (e) {
+    // Leave the illustrated portrait and all family controls available.
+    console.warn(e);
+  }
+}
 function drawPanel() {
   let html = '',
     wide = false;
@@ -118,6 +137,26 @@ function drawPanel() {
   }
   dialog.classList.toggle('wide', wide);
   dialog.innerHTML = html;
+  const drafting = page === 'create' || page === 'adopt';
+  dialog.classList.toggle('draft', drafting);
+  if (drafting) {
+    void showModel();
+    for (const id of ['lifeStage', 'trait']) {
+      $(id).onchange = () => {
+        creator.sync();
+        redraw();
+        $(id).focus({ preventScroll: true });
+      };
+    }
+    for (const id of ['humanName', 'dogName']) {
+      const input = $<HTMLInputElement>(id);
+      if (input)
+        input.oninput = () => {
+          if (id === (creator.mode === 1 ? 'humanName' : 'dogName') && creator.mode !== 2)
+            $('modelName').textContent = input.value;
+        };
+    }
+  } else if (booth) booth.hide();
 }
 function show(next: string, n = 0, replace = false) {
   if (page && !replace) history.push({ page, arg });
@@ -141,6 +180,7 @@ function close(all = true) {
     show(prior.page, prior.arg, true);
     return;
   }
+  booth?.hide();
   dialog.close();
   history = [];
   page = '';
@@ -399,6 +439,12 @@ function command(key: string) {
       creator = new Creation();
       show('create', 0, true);
       break;
+    case 'spinModel':
+      booth?.turn((n * Math.PI) / 6);
+      break;
+    case 'wrap':
+    case 'fur':
+    case 'viewModel':
     case 'person':
     case 'breed':
     case 'tint':
@@ -406,6 +452,7 @@ function command(key: string) {
     case 'include':
       creator.choose(cmd, n, page === 'adopt');
       redraw();
+      if (cmd === 'viewModel') dialog.scrollTop = 0;
       break;
     case 'continue':
       if (saved) void start(saved);
@@ -550,7 +597,14 @@ function command(key: string) {
       break;
     case 'adopt':
       creator.sync();
-      if (g.adopt(creator.names[creator.breed]!, creator.breed, creator.traits[creator.breed])) {
+      if (
+        g.adopt(
+          creator.names[creator.breed]!,
+          creator.breed,
+          creator.traits[creator.breed],
+          creator.choice(creator.breed),
+        )
+      ) {
         close();
         view!.follow();
         save();

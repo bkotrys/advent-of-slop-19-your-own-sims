@@ -1,0 +1,531 @@
+dialog.draft {
+  width: min(94vw, 738px);
+}
+dialog.wide.draft {
+  width: min(96vw, 1088px);
+}
+.draft .maker {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-areas: 'human preview dog' 'family preview dog';
+  gap: 16px 27px;
+  padding: 17px 22px;
+  align-items: start;
+}
+.draft .maker.single {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-areas: 'preview dog';
+}
+.draft .choose {
+  gap: 10px;
+}
+.dogChoice {
+  grid-area: dog;
+}
+.peopleChoice {
+  grid-area: human;
+}
+.studioCard {
+  grid-area: preview;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: stretch;
+  min-width: 0;
+}
+.studioCard .tip {
+  text-align: center;
+  padding: 0 12px;
+  font-size: 15px;
+  min-height: 2.7em;
+}
+.modelStage {
+  border-radius: 24px;
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#8bcdca, #ffebc1);
+  box-shadow:
+    0 0 0 3px #fffdf5,
+    0 2px 6px #643c231c;
+  min-height: 270px;
+}
+#turntable {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+#turntable .face {
+  width: min(66%, 158px);
+}
+#turntable canvas {
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: grab;
+  touch-action: pan-y;
+}
+#turntable canvas:active {
+  cursor: grabbing;
+}
+.spinBar {
+  position: absolute;
+  bottom: 12px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.spinBar b {
+  background: #174f43e6;
+  color: #fff8e4;
+  padding: 6px 15px;
+  border-radius: 42px;
+  max-width: 76%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.spinBar button {
+  pointer-events: auto;
+  width: 33px;
+  height: 33px;
+  font-size: 14px;
+}
+.viewTabs,
+.wearTabs {
+  display: flex;
+  justify-content: center;
+  border-radius: 18px;
+  background: #f7e8ba;
+  padding: 4px;
+  gap: 3px;
+}
+.viewTabs button,
+.wearTabs button {
+  flex: 1;
+  padding: 8px 1px;
+  font-weight: 900;
+  color: var(--pine);
+  border-radius: 14px;
+  font-size: 15px;
+}
+.viewTabs button.picked,
+.wearTabs button.picked {
+  background: var(--pine);
+  color: #fffdf0;
+  box-shadow: 0 2px 2px #6d481733;
+}
+.roster {
+  grid-area: family;
+  align-self: stretch;
+  border-top: 2px solid #e8d49f;
+  display: flex;
+  flex-direction: column;
+  padding-top: 16px;
+  gap: 13px;
+}
+.packActions,
+.coatRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.draft .family {
+  gap: 7px;
+}
+.family button.picked .face {
+  box-shadow: 0 0 0 3px var(--pine);
+}
+.draft .family button.circle {
+  border: 2px dashed #9b723d;
+  box-shadow: none;
+  background: #f7e7b5;
+}
+.packActions .link {
+  font-size: 14px;
+  padding: 7px 8px;
+  white-space: nowrap;
+}
+.removeDog {
+  color: #985432;
+}
+.coatRow {
+  margin: 6px 0 0;
+  min-height: 34px;
+  gap: 14px;
+}
+.coatRow span {
+  font-size: 13px;
+  font-weight: 900;
+  color: #704b26;
+}
+.coatRow .swatches button {
+  height: 30px;
+  width: 30px;
+  filter: none;
+}
+.coatRow svg {
+  filter: drop-shadow(0 1px 2px #523725);
+}
+.petFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.draft label {
+  min-width: 0;
+  gap: 3px;
+}
+.draft :is(input, select) {
+  padding: 8px 9px;
+}
+.draft select {
+  text-overflow: ellipsis;
+  padding-right: 4px;
+}
+.draft .faces {
+  gap: 7px;
+  align-items: center;
+}
+.draft .faces button {
+  max-width: 68px;
+}
+.draft .faces .face,
+.draft .family .face {
+  max-width: 68px;
+}
+.draft .traitCopy {
+  font-size: 14px;
+  min-height: 2.65em;
+}
+.draft .wearTabs button {
+  padding: 5px 1px;
+  font-size: 14px;
+}
+.draft footer {
+  position: sticky;
+  z-index: 4;
+  bottom: 0;
+  padding: 9px 16px 15px;
+  background: var(--cream);
+  border-top: 1px solid #71541e14;
+}
+@media (min-width: 881px) and (max-width: 1030px) {
+  .draft .maker {
+    gap: 13px 20px;
+    padding: 17px;
+  }
+  .draft .swatches {
+    gap: 6px;
+  }
+  .draft .swatches button {
+    width: 29px;
+    height: 29px;
+  }
+  .draft .viewTabs button {
+    font-size: 13px;
+  }
+}
+@media (min-width: 681px) and (max-width: 880px) {
+  .draft .maker {
+    grid-template-areas: 'preview dog' 'family dog' 'human human';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px 21px;
+  }
+  .draft .studioCard .tip {
+    display: none;
+  }
+  .draft .roster {
+    border: 0;
+    padding: 0;
+    gap: 7px;
+  }
+  .draft .peopleChoice {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid #dec693;
+    padding-top: 13px;
+  }
+  .draft .peopleChoice h3 {
+    grid-column: span 2;
+  }
+  .draft .family {
+    display: flex;
+    gap: 11px;
+  }
+  .draft .family button {
+    width: 43px;
+    flex: none;
+  }
+}
+@media (max-height: 710px) and (min-width: 681px) {
+  .draft header {
+    padding: 7px 14px;
+  }
+  .draft .maker {
+    padding: 11px 20px;
+  }
+  .draft .choose {
+    gap: 7px;
+  }
+  .draft .faces button {
+    max-width: 55px;
+    justify-self: center;
+    width: 86%;
+  }
+  .draft footer {
+    padding: 7px 13px 12px;
+  }
+  .draft .family button:not(.circle) {
+    max-width: 52px;
+  }
+}
+@media (max-width: 680px) {
+  dialog.wide.draft,
+  dialog.draft {
+    width: min(95vw, 489px);
+    max-height: calc(100% - 37px);
+    margin: max(28px, calc((100vh - 950px) / 2)) auto 0;
+  }
+  .draft header {
+    padding: 7px 12px;
+  }
+  .draft .maker,
+  .draft .maker.single {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'preview' 'family' 'dog' 'human';
+    gap: 10px;
+    padding: 9px 14px 0;
+  }
+  .draft .maker.single {
+    grid-template-areas: 'preview' 'dog';
+  }
+  .draft .maker:not([data-mode='1']) .peopleChoice,
+  .draft .maker[data-mode='1'] .dogChoice {
+    display: none;
+  }
+  .draft .peopleChoice {
+    grid-area: dog;
+  }
+  .draft .viewTabs button {
+    font-size: 14px;
+    padding: 6px 2px;
+  }
+  .draft .viewTabs {
+    padding: 3px;
+  }
+  .draft .studioCard {
+    gap: 8px;
+  }
+  .studioCard .tip {
+    display: none;
+  }
+  .modelStage {
+    flex: none;
+    min-height: 0;
+    height: clamp(153px, 21dvh, 235px);
+    border-radius: 16px;
+  }
+  .spinBar {
+    gap: 4px;
+    left: 8px;
+    right: 8px;
+    bottom: 7px;
+    justify-content: space-between;
+  }
+  .spinBar b {
+    font-size: 13px;
+    padding: 5px 11px;
+  }
+  .spinBar button {
+    width: 31px;
+    height: 31px;
+  }
+  .draft .roster {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 1px 6px;
+    padding: 0;
+    border: 0;
+  }
+  .roster h4 {
+    font-size: 14px;
+  }
+  .draft .family {
+    grid-row: span 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .draft .family button:not(.circle),
+  .draft .family button.circle {
+    width: clamp(28px, 9vw, 44px);
+    height: auto;
+    margin: 1px;
+    aspect-ratio: 1;
+  }
+  .draft .packActions {
+    gap: 3px;
+  }
+  .draft .packActions button {
+    font-size: 11.5px;
+    padding: 3px 4px;
+    gap: 3px;
+  }
+  .draft .choose {
+    gap: 6px;
+  }
+  .dogChoice > h3:first-child {
+    display: none;
+  }
+  .draft .faces {
+    gap: 4px 7px;
+    justify-content: space-between;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .draft .faces button {
+    width: min(13.45vw, 6.1dvh, 63px);
+    justify-self: center;
+    margin: 3px;
+  }
+  .dogChoice h3 {
+    font-size: 18px;
+  }
+  .draft .coatRow {
+    margin-top: 0;
+  }
+  .draft .traitCopy {
+    min-height: auto;
+    font-size: 13px;
+  }
+  .draft :is(input, select) {
+    padding: 6px 7px;
+  }
+  .draft .maker {
+    row-gap: 7px;
+  }
+
+  .draft .maker[data-mode='1'] .modelStage {
+    height: clamp(171px, 30dvh, 271px);
+  }
+  .draft footer {
+    padding: 7px 12px 12px;
+  }
+  .draft footer .primary {
+    font-size: 17px;
+  }
+  .draft .maker[data-mode='2'] .dogChoice {
+    display: none;
+  }
+  .maker[data-mode='2'] .modelStage {
+    height: clamp(224px, 47dvh, 425px);
+  }
+  .maker[data-mode='2'] .studioCard .tip {
+    display: none;
+  }
+}
+@media (max-width: 680px) and (max-height: 540px) {
+  dialog.wide.draft,
+  dialog.draft {
+    max-height: calc(100% - 15px);
+    margin-top: 7px;
+  }
+  .draft header {
+    position: static;
+  }
+  .draft .faces button {
+    width: min(15vw, 56px);
+  }
+  .draft footer {
+    position: static;
+  }
+}
+@media (min-width: 544px) and (max-width: 880px) and (max-height: 520px) and (orientation: landscape) {
+  dialog.wide.draft,
+  dialog.draft {
+    width: 96vw;
+    max-height: 96dvh;
+    margin: 2dvh auto;
+  }
+  .draft header {
+    position: static;
+    padding: 6px 12px;
+  }
+  .draft .maker,
+  .draft .maker.single {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'preview dog' 'family dog';
+    gap: 10px 18px;
+    padding: 7px 15px;
+  }
+  .draft .maker.single {
+    grid-template-areas: 'preview dog';
+  }
+  .draft .maker:not([data-mode='1']) .peopleChoice,
+  .draft .maker[data-mode='1'] .dogChoice {
+    display: none;
+  }
+  .draft .maker[data-mode='1'] .peopleChoice {
+    grid-area: dog;
+    display: flex;
+    border: none;
+    align-items: stretch;
+    padding: 0;
+  }
+  .draft .maker .studioCard {
+    align-self: start;
+    gap: 8px;
+  }
+  .draft .maker .modelStage {
+    min-height: 0;
+    flex: none;
+    height: clamp(150px, 40dvh, 230px);
+  }
+  .draft .maker .faces button {
+    width: 47px;
+    margin: 2px;
+    justify-self: center;
+  }
+  .draft .maker .family button:not(.circle),
+  .draft .maker .family button.circle {
+    width: 33px;
+  }
+  .draft .maker .roster {
+    display: flex;
+    align-items: start;
+    gap: 6px;
+  }
+  .draft .maker .dogChoice {
+    gap: 7px;
+  }
+  .draft .maker .dogChoice > h3:first-child {
+    display: none;
+  }
+  .draft .maker .viewTabs button {
+    padding: 5px 1px;
+    font-size: 13px;
+  }
+  .draft .maker .faces {
+    gap: 5px;
+  }
+  .draft footer,
+  .draft.wide footer {
+    padding: 5px 13px 10px;
+  }
+  .draft .maker[data-mode='2'] {
+    grid-template-areas: 'preview family';
+  }
+  .draft .maker[data-mode='2'] .dogChoice {
+    display: none;
+  }
+}

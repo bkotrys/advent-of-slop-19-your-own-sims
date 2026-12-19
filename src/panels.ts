@@ -1,3 +1,4 @@
+import { coats } from './coats.ts';
 import { l, tr, button, icon, languages, face, esc, header, tip, cash, percent, actIcons } from './common.ts';
 import {
   type Life,
@@ -56,7 +57,7 @@ export function details(g: Life, i: number) {
     `<div class="body rows">
  <div class="heroFace">${face(a.portrait)}<div>
  <h3>${b ? tr(b.name) : l('Opiekun', 'Human')}</h3>
- ${b ? tip(tr(ages[stage(a)]!) + ' · ' + l('Razem dni', 'Days together') + ' ' + (a.age + 1)) : ''}
+ ${b ? tip(tr(ages[stage(a)]!) + ' · ' + tr((coats[a.portrait]![a.coat ?? 0] ?? coats[a.portrait]![0]!).name) + ' · ' + l('Razem dni', 'Days together') + ' ' + (a.age - (a.startAge ?? 0) + 1)) : ''}
  <b class="mood">${icon(ic)} ${tr(name)}</b>
  </div></div>
  ${p ? row('shot:' + i, 'camera', l('Portret psa', 'Dog portrait'), l('Zapisz zdjęcie na urządzeniu', 'Save a photo to your device')) : ''}

@@ -106,6 +106,8 @@ export type Actor = Point &
     portrait: number;
     accessory: number;
     neckwear?: 0 | 1;
+    coat?: number;
+    startAge?: number;
     trait: number;
     tint: number;
     routine: 'meal' | 'rest' | null;
@@ -311,17 +313,24 @@ export function progress(s: State, g: Goal) {
   if (g.key === 'bond') return Math.floor(Math.max(...s.family.slice(1).map((a) => a.bond)));
   return s.count[g.key] || 0;
 }
+export type PuppyOptions = { coat?: number; startAge?: number; neckwear?: 0 | 1 };
+function customize(a: Actor, opts: PuppyOptions) {
+  a.coat = opts.coat ?? 0;
+  a.startAge = a.age = opts.startAge ?? 0;
+  a.neckwear = opts.neckwear ?? a.neckwear;
+  return a;
+}
 export function fresh(
   name: string,
   person: number,
   tint: number,
-  pets: { name: string; breed: number; trait?: number }[],
+  pets: ({ name: string; breed: number; trait?: number } & PuppyOptions)[],
 ): State {
   const start = [pt(1.1, 1.3), pt(-2.39, 1.62), pt(2.42, -0.22), pt(-0.48, -0.8)];
   const family = [
     actor(pt(-0.74, 1), name, person + 8, tint),
     ...pets.map((p, i) => ({
-      ...actor(start[i]!, p.name, p.breed, 0),
+      ...customize(actor(start[i]!, p.name, p.breed, 0), p),
       trait: p.trait ?? traitDefault(p.breed),
     })),
   ];
@@ -499,10 +508,11 @@ export class Life {
     this.s.cash -= price;
     return true;
   }
-  adopt(name: string, breed: number, trait = traitDefault(breed)) {
+  adopt(name: string, breed: number, trait = traitDefault(breed), options: PuppyOptions = {}) {
     const s = this.s;
     if (this.here !== 6 || s.family.length >= 5 || !breeds[breed] || !this.pay(95)) return false;
     const a = actor(this.nav.nearest(pt(this.active.x + 1.6, this.active.z)), name, breed, 0);
+    customize(a, options);
     a.trait = trait;
     a.lastCare = s.minutes;
     s.family.push(a);
@@ -1538,6 +1548,8 @@ export function restore(raw: string | null): Life | null {
     s.chapter ??= 0;
     for (const a of [...s.family, ...s.town]) {
       a.accessory ??= 0;
+      a.coat ??= 0;
+      a.startAge ??= 0;
       a.neckwear ??= a.portrait === 0 && !a.tint ? 1 : 0;
       a.trait ??= traitDefault(a.portrait);
       a.routine ??= null;

@@ -22,7 +22,14 @@ import {
 const color = new T.Color(),
   up = new T.Vector3(0, 1, 0),
   plane = new T.Plane(up, -0.065);
-type Puppet = { skin: number; accessory: number; neckwear?: number; model: ReturnType<typeof character> };
+type Puppet = {
+  coat?: number;
+  senior: boolean;
+  skin: number;
+  accessory: number;
+  neckwear?: number;
+  model: ReturnType<typeof character>;
+};
 export class View {
   private scene = new T.Scene();
   private studio?: Studio;
@@ -497,12 +504,16 @@ export class View {
       let puppet = this.puppets.get(a);
       if (
         !puppet ||
+        puppet.coat !== a.coat ||
+        puppet.senior !== a.age >= 18 ||
         puppet.skin !== a.tint ||
         puppet.accessory !== a.accessory ||
         puppet.neckwear !== a.neckwear
       ) {
         puppet?.model.dispose();
         puppet = {
+          coat: a.coat,
+          senior: a.age >= 18,
           skin: a.tint,
           accessory: a.accessory,
           neckwear: a.neckwear,

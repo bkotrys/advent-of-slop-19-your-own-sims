@@ -1,6 +1,8 @@
 import { breeds, people, shirt } from './town.ts';
 import { l, tr, button, icon, circle, languages, face, esc, clean, hex, header, tip, $ } from './common.ts';
-import { type Life, fresh, day, time, traits, traitDefault } from './life.ts';
+import { coats } from './coats.ts';
+import { Photo } from './photos.ts';
+import { Life, fresh, day, time, traits, traitDefault, ages } from './life.ts';
 
 export function menu(saved: Life | null, on: boolean) {
   const title = l('Psia Przystań', 'Paw Haven');
@@ -25,10 +27,26 @@ export class Creation {
   slot = 0;
   names: string[] = breeds.map((b) => b.dog);
   traits = breeds.map((_, i) => traitDefault(i));
+  colors = breeds.map(() => 0);
+  stages = breeds.map(() => 0);
+  wraps = breeds.map((_, i): 0 | 1 => (i === 0 ? 1 : 0));
+  mode = 0;
+  choice(breed: number) {
+    return {
+      name: this.names[breed]!,
+      breed,
+      trait: this.traits[breed]!,
+      coat: this.colors[breed]!,
+      startAge: [0, 5, 18][this.stages[breed]!]!,
+      neckwear: this.wraps[breed]!,
+    };
+  }
   sync() {
     const dogName = $<HTMLInputElement>('dogName'),
       name = $<HTMLInputElement>('humanName');
     const trait = $<HTMLSelectElement>('trait');
+    const age = $<HTMLSelectElement>('lifeStage');
+    if (age) this.stages[this.breed] = Number(age.value);
     if (trait) this.traits[this.breed] = Number(trait.value);
     if (name) this.name = clean(name.value) || people[this.person]!;
     if (dogName) this.names[this.breed] = clean(dogName.value) || breeds[this.breed]!.dog;
@@ -39,42 +57,90 @@ export class Creation {
       this.name,
       this.person,
       this.tint,
-      this.pets.map((breed) => ({ name: this.names[breed]!, breed, trait: this.traits[breed]! })),
+      this.pets.map((breed) => this.choice(breed)),
+    );
+  }
+
+  preview(adopt: boolean) {
+    const pets = adopt ? [this.breed] : this.pets;
+    const state = fresh(
+      this.name,
+      this.person,
+      this.tint,
+      pets.map((b) => this.choice(b)),
+    );
+    return new Photo(
+      new Life(state),
+      this.mode === 1 ? state.family.length : this.mode === 2 ? 0 : pets.indexOf(this.breed) + 1,
     );
   }
   render(adopt = false) {
     const i = this.breed,
-      b = breeds[i]!,
-      has = this.pets.includes(i);
+      b = breeds[i]!;
+    const title = tr(b.name);
+    const coat = coats[i]![this.colors[i]!]!;
+    const modes = [l('Pies', 'Dog'), l('Opiekun', 'Human'), l('Razem', 'Family')];
+    const focus = this.mode === 1 ? this.name : this.mode === 2 ? l('Rodzina', 'Family') : this.names[i]!;
+    const choose = (key: string, name: string, active: boolean, body: string) =>
+      button(key, body, active ? 'picked' : '', name, `aria-pressed="${active}"`);
+    const person = `<section class="choose peopleChoice">
+      <h3>${l('Opiekun', 'Your human')}</h3>
+      <div class="faces small">${people.map((name, j) => choose('person:' + j, name, this.person === j, face(j + 8))).join('')}</div>
+      <label>${l('Imię', 'Name')}<input id="humanName" maxlength="16" autocomplete="off" value="${esc(this.name)}"></label>
+      <h4>${l('Kolor ubrania', 'Outfit color')}</h4>${swatches('tint', this.tint)}
+    </section>`;
+    const family = `<section class="roster">
+      <h4>${l('Twoja ekipa', 'Your family')} <small>${this.pets.length} / 4</small></h4>
+      <div class="family">${this.pets.map((k) => choose('breed:' + k, this.names[k]!, k === i && this.mode === 0, face(k))).join('')}
+      ${this.pets.length < 4 ? button('morepet', icon('add'), 'circle', l('Wybierz kolejnego psa', 'Pick another dog')) : ''}</div>
+      <div class="packActions">
+      ${this.pets.length < 4 ? button('morepet', icon('add') + l('Dodaj psa', 'Add a dog'), 'link addpet') : ''}
+      ${this.pets.length > 1 ? button('include', icon('minus') + l('Usuń psa', 'Remove dog'), 'link removeDog', l('Usuń z rodziny', 'Remove from family') + ' · ' + this.names[i]!) : ''}
+      </div>
+    </section>`;
+    const viewer = `<section class="studioCard">
+    ${adopt ? '' : `<div class="viewTabs" role="group" aria-label="${l('Podgląd', 'Preview')}">${modes.map((value, k) => choose('viewModel:' + k, value, this.mode === k, value)).join('')}</div>`}
+    <div class="modelStage">
+      <div id="turntable" role="img" aria-label="${esc(focus)}">${face(this.mode === 1 ? this.person + 8 : i)}</div>
+      <div class="spinBar">
+        ${circle('spinModel:-1', 'retry', l('Obróć w lewo', 'Turn left'))}
+        <b id="modelName">${esc(focus)}</b>
+        ${circle('spinModel:1', 'turn', l('Obróć w prawo', 'Turn right'))}
+      </div>
+    </div>
+    ${tip(this.mode === 1 ? l('Steruj opiekunem i pomagaj psom odkrywać okolicę.', 'Play as the human and help the dogs explore the neighborhood.') : this.mode === 2 ? l('Wybierz portret, żeby zmienić wygląd psa.', 'Choose a portrait to change how your dog looks.') : tr(b.desc))}
+    </section>`;
+    const puppy = `<section class="choose dogChoice">
+      <h3>${l('Wybierz psa', 'Choose a dog')}</h3>
+      <div class="faces">${breeds.map((item, k) => choose('breed:' + k, tr(item.name), k === i, face(k) + (!adopt && this.pets.includes(k) ? `<i>${icon('check')}</i>` : ''))).join('')}</div>
+      <h3 class="breedTitle">${title}</h3>
+      <div class="coatRow">
+        <div class="swatches" role="group" aria-label="${l('Umaszczenie', 'Coat')}">
+        ${coats[i]!.map(({ name, tone }, k) => button('fur:' + k, k === this.colors[i] ? icon('check') : '', '', tr(name), `aria-pressed="${k === this.colors[i]}" style="background:linear-gradient(145deg,${hex(tone.back)} 61%,${hex(tone.light)} 62%)"`)).join('')}
+        </div><span>${tr(coat.name)}</span>
+      </div>
+      <label>${l('Imię psa', 'Dog’s name')}<input id="dogName" maxlength="16" autocomplete="off" value="${esc(this.names[i]!)}"></label>
+      <div class="petFields">
+      <label>${l('Charakter', 'Personality')}<select id="trait">${traits.map((t, j) => `<option value="${j}" ${this.traits[i] === j ? 'selected' : ''}>${tr(t.name)}</option>`).join('')}</select></label>
+      <label>${l('Wiek', 'Age')}<select id="lifeStage">${ages.map((v, j) => `<option value="${j}" ${this.stages[i] === j ? 'selected' : ''}>${tr(v)}</option>`).join('')}</select></label>
+      </div>
+      <div class="wearTabs">${[l('Obroża', 'Collar'), l('Chusta', 'Bandana')].map((t, j) => choose('wrap:' + j, t, this.wraps[i] === j, t)).join('')}</div>
+      <p class="tip traitCopy">${tr(traits[this.traits[i]!]!.desc)}</p>
+    </section>`;
     return (
       header('paw', adopt ? l('Adopcja', 'Adoption') : l('Stwórz rodzinę', 'Create a family')) +
-      `<div class="body maker ${adopt ? 'single' : ''}">
-   ${
-     adopt
-       ? ''
-       : `<section class="choose">
-   <h3>${l('Opiekun', 'Your human')}</h3>
-   <div class="faces small">${people.map((name, j) => button('person:' + j, face(j + 8), this.person === j ? 'picked' : '', name)).join('')}</div>
-   <label>${l('Imię', 'Name')}<input id="humanName" maxlength="16" autocomplete="off" value="${esc(this.name)}"></label>
-   <h4>${l('Kolor ubrania', 'Outfit color')}</h4>${swatches('tint', this.tint)}
-   <h4>${l('Twoja ekipa', 'Your family')} <small>${this.pets.length} / 4</small></h4>
-   <div class="family">${this.pets.map((k) => button('breed:' + k, face(k), '', this.names[k]!)).join('')}${this.pets.length < 4 ? button('morepet', icon('add'), 'circle', l('Wybierz kolejnego psa', 'Pick another dog')) : ''}</div>${this.pets.length < 4 ? button('morepet', icon('add') + l('Dodaj psa', 'Add a dog'), 'link addpet') : ''}
-   </section>`
-   }
-   <section class="choose">
-    <h3>${l('Wybierz psa', 'Choose a dog')}</h3>
-    <div class="faces">${breeds.map((item, k) => button('breed:' + k, face(k) + (!adopt && this.pets.includes(k) ? `<i>${icon('check')}</i>` : ''), k === i ? 'picked' : '', tr(item.name))).join('')}</div>
-    <h3 class="breedTitle">${tr(b.name)}</h3>
-    ${tip(tr(b.desc))}
-    <label>${l('Imię psa', 'Dog’s name')}<input id="dogName" maxlength="16" autocomplete="off" value="${esc(this.names[i]!)}"></label>
-    <label>${l('Charakter', 'Personality')}<select id="trait">${traits.map((t, j) => `<option value="${j}" ${this.traits[i] === j ? 'selected' : ''}>${tr(t.name)}</option>`).join('')}</select></label>
-    ${adopt || this.pets.length === 1 ? '' : button('include', icon(has ? 'minus' : 'add') + (has ? l('Usuń z rodziny', 'Remove from family') : l('Dodaj do rodziny', 'Add to family')), 'secondary compact', '', (has && this.pets.length === 1) || (!has && this.pets.length === 4) ? 'disabled' : '')}
-   </section></div>
-   <footer>${adopt ? button('adopt', icon('heart') + l('Adoptuj · 95 monet', 'Adopt · 95 coins'), 'primary') : button('create', l('Zamieszkaj w miasteczku', 'Move to town') + icon('next'), 'primary')}</footer>`
+      `<div class="body maker ${adopt ? 'single' : ''}" data-mode="${this.mode}">
+     ${viewer}${adopt ? '' : family + person}${puppy}</div>
+     <footer>${adopt ? button('adopt', icon('heart') + l('Adoptuj · 95 monet', 'Adopt · 95 coins'), 'primary') : button('create', l('Zamieszkaj w miasteczku', 'Move to town') + icon('next'), 'primary')}</footer>`
     );
   }
   choose(key: string, num: number, adopt = false) {
     this.sync();
+    if (key === 'viewModel') this.mode = num;
+    else if (['tint', 'person'].includes(key)) this.mode = 1;
+    else this.mode = 0;
+    if (key === 'fur') this.colors[this.breed] = num;
+    if (key === 'wrap') this.wraps[this.breed] = num === 1 ? 1 : 0;
     if (key === 'person') {
       if (this.name === people[this.person]) this.name = people[num]!;
       this.person = num;
