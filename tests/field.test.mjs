@@ -456,3 +456,89 @@ test('The three telescope patterns are contained in the lens, playable as one st
     assert.ok(e.game.preview);
   }
 });
+import { wingScore, blossoms } from '../src/activities/flutter.ts';
+import { photoURL } from '../src/album.ts';
+test('All eight dogs can pose at the three flowers in any order, including across a reload', () => {
+  for (let trial = 0; trial < 8; trial++) {
+    let g = start(18, trial);
+    for (const k of [1, 2, 0]) {
+      const e = g.s.outing,
+        m = e.game;
+      assert.equal(m.step, 'choose');
+      if (trial % 2) eventKey(g, String(k + 1));
+      else pointAt(g, blossoms[k]);
+      assert.equal(m.bug, k);
+      tick(g, 3.8);
+      assert.equal(m.step, 'pose');
+      while (wingScore(m) < 3) g.step(1 / 60);
+      eventInput(g, 'shutter');
+      eventInput(g, 'shutter');
+      assert.equal(m.quality, 3);
+      assert.deepEqual(e.snapshot, { slot: k, stars: 3 });
+      assert.equal(m.album[k], 3);
+      delete e.snapshot;
+      g = restore(JSON.stringify(g.s));
+      tick(g, 3.5);
+    }
+    assert.equal(g.s.outing.result.stars, 3);
+    assert.equal(g.s.passport[18].play.visits, 1);
+  }
+});
+test('Album limits stored image formats, lengths and embedded data', () => {
+  assert.ok(photoURL('data:image/webp;base64,UkAAA='));
+  assert.ok(photoURL('data:image/jpeg;base64,zz+702/8=='));
+  for (const invalid of [
+    'data:image/svg+xml;base64,YQ==',
+    'http://example.test/x',
+    'data:image/webp;base64,UkAAA="bad',
+    'data:image/jpeg;base64,' + '0'.repeat(54000),
+  ])
+    assert.ok(!photoURL(invalid));
+});
+import { solution, cell, options } from '../src/activities/relic.ts';
+test('The castle has three solvable floors. Walks around the stone and mid-push saves preserve the best path', () => {
+  let arrangements = new Set();
+  for (let n = 0; n < 28; n++) {
+    let g = start(19, n);
+    let restored = false;
+    for (let i = 0; i < 60 * 82 && !g.s.outing.result; i++) {
+      const m = g.s.outing.game;
+      if (m.step === 'plan') {
+        if (m.level === 2 && !m.past.length) arrangements.add(m.floor.stone + '/' + m.floor.goal);
+        const d = solution(m.floor)[0];
+        assert.ok(d >= 0 && d <= 3);
+        const v = options(m.floor).find((o) => o.d === d);
+        assert.ok(v.path.every((j) => j !== m.floor.stone && !m.floor.walls.includes(j)));
+        if (n % 2) pointAt(g, cell(v.dest));
+        else eventKey(g, ['w', 'd', 's', 'a'][d]);
+      }
+      if (!restored && m.level === 1 && m.step === 'push' && m.slide > 0.27) {
+        g = restore(JSON.stringify(g.s));
+        restored = true;
+      }
+      g.step(1 / 60);
+    }
+    const e = g.s.outing;
+    assert.ok(restored);
+    assert.equal(e.game.cost, e.game.par);
+    assert.equal(e.result.stars, 3);
+    assert.deepEqual(e.snapshot, { slot: 3, stars: 3 });
+  }
+  assert.ok(arrangements.size > 10);
+});
+test('A cornered gem can be freed by undo or Enter help without restarting the board', () => {
+  const g = start(19),
+    m = g.s.outing.game;
+  for (let i = 0; i < 3; i++) {
+    eventKey(g, 'd');
+    tick(g, 3);
+  }
+  assert.ok(m.stuck);
+  eventInput(g, 'solve');
+  assert.ok(!m.stuck);
+  assert.equal(m.floor.stone, 19);
+  eventKey(g, 'z');
+  eventKey(g, 'z');
+  assert.equal(m.floor.stone, 17);
+  assert.equal(m.floor.dog, 31);
+});

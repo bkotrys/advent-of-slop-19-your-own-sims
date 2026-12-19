@@ -1,5 +1,6 @@
 import { styleNames, closet } from './rooms/wardrobe.ts';
 import { venueOption } from './rooms/hud.ts';
+import { albumLink } from './album-hud.ts';
 import { mainOuting, passportLink } from './outings/hud.ts';
 import { coats } from './coats.ts';
 import { l, tr, button, icon, languages, face, esc, header, tip, cash, percent, actIcons } from './common.ts';
@@ -292,6 +293,7 @@ export function journal(g: Life, tab: number) {
   let body =
     storyLink(g) +
     passportLink(g) +
+    albumLink(g) +
     `<div class="bonus">${icon('gift')}<div><small>${l('Zadanie dnia', 'Daily task')}${s.streak ? ' · ' + l('Seria ', 'Streak ') + s.streak : ''}</small><h3>${tr(actions[daily])}</h3></div>${s.daily ? icon('check') : cash(40)}</div>
  ${tip(l('Monety za wykonane zadania dostajesz od razu.', 'Rewards go straight into your wallet.'))}
  ${goals
@@ -322,6 +324,7 @@ export function journal(g: Life, tab: number) {
         l('Rodzinne zdjęcie', 'Family photo'),
         l('Zrób zdjęcie w obecnym miejscu', 'Take a picture at your current location'),
       ) +
+      albumLink(g) +
       s.family.map((a, i) => row('profile:' + i, face(a.portrait), esc(a.name), tr(mood(a)[1]))).join('') +
       `<div class="badges"><span>${icon('cup')} ${s.count.trophy || 0}</span><span>${icon('medal')} ${s.count.ribbon || 0}</span><span>${icon('meal')} ${s.food}</span><span>${icon('treat')} ${s.snacks}</span><span>${icon('map')} ${s.visited.length}/${places.length}</span></div>`;
   return (

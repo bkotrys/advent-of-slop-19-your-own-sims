@@ -11,6 +11,8 @@ import { OrchardProps, pickingCamera } from './fruit.ts';
 import { SnowSingers, wolfCamera } from './snow.ts';
 import { Band, concertCamera } from './band.ts';
 import { Fleet, portCamera } from './fleet.ts';
+import { PhotoBugs, flutterCamera } from './wings.ts';
+import { Vault, vaultCamera } from './vault.ts';
 import { Flock } from './flock.ts';
 
 function starCamera(aspect: number): Viewpoint {
@@ -48,6 +50,10 @@ export function fieldCamera(e: Event, aspect: number): Viewpoint {
       return portCamera(aspect);
     case 'stargaze':
       return starCamera(aspect);
+    case 'flutter':
+      return flutterCamera(e, m, aspect);
+    case 'relic':
+      return vaultCamera(m, aspect);
     case 'herd':
       return {
         x: 26,
@@ -75,6 +81,8 @@ export class FieldStage {
   private band?: Band;
   private fleet?: Fleet;
 
+  private bugs?: PhotoBugs;
+  private vault?: Vault;
   private flock?: Flock;
   constructor(private scene: T.Scene) {
     part(this.collar, 'ring', 0xffffd6, 0, 0.133, 0, 1.552, 1.552, 0.372, Math.PI / 2);
@@ -82,6 +90,8 @@ export class FieldStage {
   }
   dispose() {
     this.band?.dispose();
+    this.bugs?.dispose();
+    this.bugs = undefined;
     this.dog?.dispose();
     this.dog = undefined;
     this.handler?.dispose();
@@ -100,7 +110,7 @@ export class FieldStage {
     const a = e.player;
     if (!this.dog) {
       this.current = e;
-      this.dog = character(a, 0.948);
+      this.dog = character(a, e.game.kind === 'flutter' ? 1.04 : 0.948);
       this.scene.add(this.dog.root);
     }
     const m = e.game;
@@ -149,6 +159,14 @@ export class FieldStage {
         dog.pose(t, 0, { x: 0.213, y: 5.971, z: -62.164 });
         hand().pose(t, 0, { x: 0.938, y: 3.119, z: -64.013 });
         this.touch.feet(e.helper, hand());
+        break;
+      }
+      case 'flutter': {
+        (this.bugs ??= new PhotoBugs(this.scene)).draw(e, m, dog, t, items);
+        break;
+      }
+      case 'relic': {
+        support = (this.vault ??= new Vault()).draw(m, dog, t, items);
         break;
       }
       case 'herd': {

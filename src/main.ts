@@ -23,6 +23,7 @@ import {
   serviceBusy,
 } from './rooms/service.ts';
 
+import { album, postcard } from './album-hud.ts';
 import { passport, pointSpot } from './outings/hud.ts';
 import { eventKey, eventInput } from './activities/play.ts';
 import { beginOuting, chooseLanding, pointAt, suggest } from './outings/play.ts';
@@ -121,6 +122,12 @@ function drawPanel() {
       break;
     case 'settings':
       html = pausePanel(game || null, audio.on, audio.music);
+      break;
+    case 'album':
+      html = album(g);
+      break;
+    case 'postcard':
+      html = postcard(g, arg);
       break;
     case 'passport':
       html = passport(g);
@@ -561,6 +568,8 @@ function command(key: string) {
     case 'decor':
     case 'market':
     case 'passport':
+    case 'album':
+    case 'postcard':
     case 'neighbor':
     case 'profile':
       show(cmd, n);

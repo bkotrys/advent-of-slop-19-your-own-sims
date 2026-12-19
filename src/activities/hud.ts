@@ -11,6 +11,8 @@ import { type Concert, song, sheet, timing, range, hitOffset } from './concert.t
 import { type Beacon, fleet, ready, aligned } from './beacon.ts';
 import { type Stargaze, constellation } from './stargaze.ts';
 import { starlight } from './skylens.ts';
+import { type Flutter, blossoms, flowerTalk, missing, progress, wingScore } from './flutter.ts';
+import { type Relic, cell } from './relic.ts';
 import type { Herd } from './herding.ts';
 import './field.css';
 
@@ -46,6 +48,7 @@ export function eventScore(e: Event) {
  <p>${esc(tr(v.detail))}</p>
  <strong>${v.personal ? l('Nowy rekord!', 'Personal best!') + ' · ' : ''}${v.score} ${l('pkt', 'pts')}</strong>
  ${v.paid ? cash(v.paid) : ''}
+   ${['flutter', 'relic'].includes(e.game.kind) ? button('album', icon('camera') + l('Obejrzyj zdjęcia', 'View photos'), 'secondary albumPrize') : ''}
  <div>${button('cancel', l('Wróć', 'Back'), 'secondary')}${enterButton('again', icon('retry') + l('Jeszcze raz', 'Play again'), 'primary')}</div>
  </section>`;
 }
@@ -479,6 +482,100 @@ function stargazeBoard(e: Event, m: Stargaze): Display {
     },
   };
 }
+function flutterBoard(e: Event, m: Flutter): Display {
+  const choose = m.step === 'choose',
+    pose = m.step === 'pose',
+    shot = m.step === 'shot';
+  return {
+    key: [m.bug, m.step, m.quality, progress(m)].join('/'),
+    html: () => {
+      const head = headline(e, progress(m) + ' / 3', m.bug >= 0 ? tr(flowerTalk[m.bug]!) : undefined, false);
+      if (choose) {
+        const picks = blossoms
+          .map((_, k) =>
+            m.album[k]
+              ? ''
+              : button(
+                  'field:shutter/' + k,
+                  '<b>' + (k + 1) + '</b>' + tr(flowerTalk[k]!),
+                  'parkStation bugStation',
+                  '',
+                  `id="bugPin${k}"`,
+                ),
+          )
+          .join('');
+        return (
+          head +
+          picks +
+          instructions(
+            l('Wybierz motyla i podejdź z psem.', 'Choose a butterfly to approach with your dog.'),
+            fieldButton('shutter', 'camera', tr(flowerTalk[missing(m)]!), true),
+          )
+        );
+      }
+      if (!pose && !shot) return head;
+      const box = `<div id="viewfinder" class="${shot ? 'clicked' : ''}"><span id="rating" aria-hidden="true"></span></div>`;
+      return (
+        head +
+        box +
+        (pose
+          ? instructions(
+              l('Zrób zdjęcie, gdy motyl rozłoży skrzydła.', 'Take a photo as the wings open wide.'),
+              fieldButton('shutter', 'camera', l('Zrób zdjęcie', 'Take photo'), true),
+            )
+          : '')
+      );
+    },
+    tick: () => {
+      if (!pose && !shot) return;
+      const r = wingScore(m);
+      $('viewfinder')?.classList.toggle('sharp', r === 3);
+      txt('rating', '★'.repeat(r) + '☆'.repeat(3 - r));
+    },
+  };
+}
+function relicBoard(e: Event, m: Relic): Display {
+  return {
+    key: [m.level, m.step, m.cost, m.floor.stone, m.past.length].join('/'),
+    html: () => {
+      const head = headline(e, m.level + 1 + ' / 3', tr(missions[19]!.name) + ' · ' + m.cost, false);
+      if (m.step !== 'plan') return head;
+      const hint = m.stuck
+        ? l('Kryształ utknął. Cofnij ostatni ruch.', 'The crystal is stuck. Undo the last push.')
+        : l('Przesuń kryształ na łapkę. Użyj strzałek.', 'Push the crystal onto the paw. Use the arrows.');
+      const arrows = m.stuck
+        ? ''
+        : m.moves
+            .map(({ d }) =>
+              button(
+                'field:push/' + d,
+                icon('right'),
+                'vaultArrow' + (m.moves.find((v) => v.d === d)?.dest === m.floor.goal ? ' gemTarget' : ''),
+                [l('W górę', 'Up'), l('W prawo', 'Right'), l('W dół', 'Down'), l('W lewo', 'Left')][d],
+                `id="pushGem${d}" style="--spin:${(d - 1) * 90}deg"`,
+              ),
+            )
+            .join('');
+      const back = button(
+        'field:undo',
+        icon('retry') + l('Cofnij', 'Undo'),
+        'secondary',
+        '',
+        m.past.length ? '' : 'disabled',
+      );
+      return (
+        head +
+        arrows +
+        instructions(
+          hint,
+          m.stuck
+            ? fieldButton('solve', 'retry', l('Cofnij', 'Undo'), true)
+            : back + fieldButton('solve', 'paw', l('Pomóż', 'Help me'), true),
+        )
+      );
+    },
+  };
+}
 function herdBoard(e: Event, h: Herd): Display {
   return {
     key: [h.tucked, h.lead, h.bark > 0].join(':'),
@@ -526,6 +623,10 @@ function panel(e: Event): Display {
       return beaconBoard(e, m);
     case 'stargaze':
       return stargazeBoard(e, m);
+    case 'flutter':
+      return flutterBoard(e, m);
+    case 'relic':
+      return relicBoard(e, m);
     case 'herd':
       return herdBoard(e, m);
   }
@@ -553,6 +654,28 @@ export function locateTargets(e: Event, view: View) {
     }
   }
 
+  if (m.kind === 'flutter' && m.step === 'choose') {
+    for (const [k, p] of blossoms.entries()) {
+      const el = $('bugPin' + k);
+      if (!el) continue;
+      const pos = view.screen(p, 1.951);
+      el.style.transform = `translate(${Math.round(pos.x)}px,${Math.round(pos.y)}px) translate(-50%,-100%)`;
+    }
+  }
+  if (m.kind === 'relic' && m.step === 'plan') {
+    for (const opt of m.moves) {
+      const el = $('pushGem' + opt.d);
+      if (!el) continue;
+      const q = cell(opt.dest);
+      if (opt.dest === m.floor.dog) {
+        // Leave the dog visible after a push, especially on narrow screens.
+        if (opt.d % 2 === 0) q.x += 0.828;
+        else q.z += 0.766;
+      }
+      const pos = view.screen(q, 0.232);
+      el.style.transform = `translate(${Math.round(pos.x)}px,${Math.round(pos.y)}px) translate(-50%,-50%)`;
+    }
+  }
   if (m.kind === 'brook' && m.step === 'choose') {
     for (let k = 0; k < 2; k++) {
       const el = $('stoneJump' + k);

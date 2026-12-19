@@ -9,6 +9,8 @@ import { beginEcho, echoTap, echoAction, echoStep } from './echo.ts';
 import { beginConcert, concertAction, concertStep } from './concert.ts';
 import { beginBeacon, beaconTap, beaconAction, beaconStep } from './beacon.ts';
 import { beginStargaze, stargazeTap, stargazeAction, stargazeStep } from './stargaze.ts';
+import { beginFlutter, flutterTap, flutterAction, flutterStep } from './flutter.ts';
+import { beginRelic, relicTap, relicAction, relicStep } from './relic.ts';
 import { beginHerd, herdTap, herdAction, herdStep } from './herding.ts';
 
 export function createEvent(g: Life) {
@@ -29,6 +31,10 @@ export function createEvent(g: Life) {
       return beginBeacon(g);
     case 11:
       return beginStargaze(g);
+    case 18:
+      return beginFlutter(g);
+    case 19:
+      return beginRelic(g);
     case 12:
       return beginHerd(g);
   }
@@ -61,6 +67,12 @@ export function eventInput(g: Life, key: string, n = -1) {
       return;
     case 'stargaze':
       stargazeAction(e, m, key);
+      return;
+    case 'flutter':
+      flutterAction(g, e, m, key, n);
+      return;
+    case 'relic':
+      relicAction(g, e, m, key, n);
       return;
     case 'herd':
       herdAction(g, e, m, key, n);
@@ -95,6 +107,12 @@ export function eventPoint(g: Life, q: Point, drag = false) {
       return;
     case 'stargaze':
       stargazeTap(e, m, q, drag);
+      return;
+    case 'flutter':
+      flutterTap(g, e, m, q, drag);
+      return;
+    case 'relic':
+      relicTap(g, e, m, q, drag);
       return;
     case 'herd':
       herdTap(e, m, q, drag);
@@ -165,6 +183,21 @@ export function eventKey(g: Life, key: string) {
   if (m.kind === 'stargaze' && (key === ' ' || key === 'h')) {
     eventInput(g, key === ' ' ? 'trace' : 'guide');
     return true;
+  }
+  if (m.kind === 'flutter' && (key === ' ' || /^[1-3]$/.test(key))) {
+    eventInput(g, 'shutter', key === ' ' ? -1 : Number(key) - 1);
+    return true;
+  }
+  if (m.kind === 'relic') {
+    const d = ['arrowup', 'arrowright', 'arrowdown', 'arrowleft', 'w', 'd', 's', 'a'].indexOf(key);
+    if (d >= 0) {
+      eventInput(g, 'push', d % 4);
+      return true;
+    }
+    if ([' ', 'z', 'backspace', 'h'].includes(key)) {
+      eventInput(g, key === 'z' || key === 'backspace' ? 'undo' : 'solve');
+      return true;
+    }
   }
   if (m.kind === 'herd') {
     if (key === ' ' || key === 'b') {
@@ -254,6 +287,12 @@ export function eventStep(g: Life, e: Event, dt: number, steer?: Point) {
       break;
     case 'stargaze':
       stargazeStep(e, m, dt);
+      break;
+    case 'flutter':
+      flutterStep(e, m, dt);
+      break;
+    case 'relic':
+      relicStep(g, e, m, dt);
       break;
     case 'herd':
       herdStep(g, e, m, dt, steer);

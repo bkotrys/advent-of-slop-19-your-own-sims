@@ -1,3 +1,4 @@
+import type { Postcard } from './album.ts';
 import { type Guest, walkWithOwner } from './rooms/rescue.ts';
 import { type Entry, type Room, enterNow, exitRoom, stepRoom, syncPack, walkInside } from './rooms/inside.ts';
 import { hasDoor, nearDoor } from './rooms/layout.ts';
@@ -192,6 +193,7 @@ export type State = {
   wardrobe?: number[];
   outing?: Outing;
   passport?: Passport;
+  album?: Record<number, Postcard>;
   task: Task | null;
   travel: number;
   rng: number;

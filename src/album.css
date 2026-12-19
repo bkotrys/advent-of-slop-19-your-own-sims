@@ -1,0 +1,86 @@
+.albumGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  padding: 8px 0 15px;
+}
+.albumGrid .postcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 9px 9px 13px;
+  background: #fffefa;
+  border: 1px solid #e8dabc;
+  border-radius: 10px;
+  box-shadow: 0 3px 4px #814b2642;
+  overflow: hidden;
+}
+.postcard b,
+.postcard small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.postcard img,
+.bigPrint img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  margin-bottom: 7px;
+}
+.postcard:nth-child(odd) {
+  rotate: -1.6deg;
+}
+.postcard:nth-child(even) {
+  rotate: 1.6deg;
+}
+.postcard:hover {
+  rotate: 0deg;
+}
+.albumStars {
+  font-size: 19px;
+  color: #ce761a;
+  line-height: 1;
+}
+.bigPrint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.bigPrint img {
+  max-width: min(53dvh, 448px);
+  border: 8px solid white;
+  box-shadow: 0 3px 10px #69380729;
+}
+.bigPrint strong {
+  font: 800 21px/1.2 var(--display);
+}
+.bigPrint + footer a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+}
+@media (max-height: 500px) {
+  .bigPrint {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .bigPrint img {
+    width: 42dvh;
+    grid-row: span 2;
+  }
+  .bigPrint strong {
+    align-self: end;
+  }
+  .bigPrint span {
+    align-self: start;
+  }
+}

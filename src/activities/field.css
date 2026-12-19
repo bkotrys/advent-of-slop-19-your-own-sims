@@ -763,3 +763,104 @@
     font-size: 12px;
   }
 }
+#viewfinder {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(88vw, 59.7dvh);
+  aspect-ratio: 1;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 120vmax #13080b52,
+    0 1px 5px #0f181340;
+  z-index: -1;
+}
+.game-flutter {
+  isolation: isolate;
+}
+#viewfinder.sharp {
+  border-color: #89ffbe;
+  box-shadow:
+    0 0 0 120vmax #13080b52,
+    0 0 0 2px #14704d;
+}
+#rating {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: #ffe466;
+  font-size: 23px;
+  background: #1f3633ee;
+  border-radius: 22px;
+  padding: 2px 9px;
+}
+.sharp #rating {
+  background: #166a47;
+}
+#viewfinder.clicked {
+  animation: snapFocus 0.362s ease-out;
+}
+@keyframes snapFocus {
+  from {
+    background: white;
+  }
+  to {
+    background: #fff0;
+  }
+}
+.albumPrize {
+  margin: 10px auto 0;
+}
+@media (max-width: 520px) {
+  .outdoor .bugStation {
+    font-size: 13px;
+    gap: 4px;
+    padding: 6px 8px;
+    flex-direction: column;
+    border-radius: 18px;
+  }
+}
+@media (max-height: 500px) {
+  .eventScore .albumPrize {
+    margin: 3px 4px;
+    padding: 5px 9px;
+    min-height: 34px;
+  }
+}
+.vaultArrow {
+  width: clamp(38px, 5.56vw, 52px);
+  height: clamp(38px, 5.56vw, 52px);
+  border: 2px solid #fff9db;
+  border-radius: 50%;
+  box-shadow: 0 3px 4px #25122145;
+  position: absolute;
+  inset: 0 auto auto 0;
+  background: #165046ed;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+.vaultArrow svg {
+  rotate: var(--spin);
+  width: 72%;
+  height: 72%;
+  stroke-width: 3;
+}
+.vaultArrow:hover {
+  background: #ffdf60;
+  color: #52280a;
+}
+@media (max-height: 500px) {
+  .vaultArrow {
+    width: 33px;
+    height: 33px;
+  }
+}
+.gemTarget {
+  color: #562804;
+  background: #ffd661;
+  border-color: #fffacf;
+  box-shadow:
+    0 0 0 3px #a44f15,
+    0 1px 9px #46260f89;
+}

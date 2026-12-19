@@ -9,9 +9,12 @@ import type { Echo } from './echo.ts';
 import type { Concert } from './concert.ts';
 import type { Beacon } from './beacon.ts';
 import type { Stargaze } from './stargaze.ts';
+import type { Flutter } from './flutter.ts';
+import type { Relic } from './relic.ts';
 import type { Herd } from './herding.ts';
 
-export type FieldGame = Stargaze | Beacon | Concert | Echo | Orchard | Playground | Brook | Disc | Herd;
+export type FieldGame =
+  Flutter | Stargaze | Beacon | Concert | Echo | Orchard | Playground | Brook | Disc | Relic | Herd;
 export type FieldRecord = {
   visits: number;
   day: number;
@@ -37,6 +40,7 @@ export type Event = {
   helper: Actor;
   assisted: boolean;
   note?: FieldNote;
+  snapshot?: { slot: number; stars: number };
   result?: Victory;
 };
 export type Mission = { name: Phrase; button: Phrase; hint: Phrase; icon: string };
@@ -113,6 +117,24 @@ export const missions: Partial<Record<number, Mission>> = {
       'Trace three canine constellations through the telescope.',
     ),
     icon: 'scope',
+  },
+  18: {
+    name: say('Motyle w kadrze', 'Butterfly portraits'),
+    button: say('Zrób zdjęcia', 'Take photos'),
+    hint: say(
+      'Podejdź z psem do kwiatów i zrób zdjęcia, gdy motyle rozłożą skrzydła.',
+      'Take pictures of three butterflies with their wings open.',
+    ),
+    icon: 'camera',
+  },
+  19: {
+    name: say('Skarb z ruin', 'Treasure of the ruins'),
+    button: say('Otwórz skarbiec', 'Open the vault'),
+    hint: say(
+      'Przesuń trzy kryształy na pola z łapką, żeby otworzyć skrzynię.',
+      'Push three crystals onto their paw tiles to open the treasure chest.',
+    ),
+    icon: 'castle',
   },
   12: {
     name: say('Owce pod opieką', 'Shepherd for a day'),

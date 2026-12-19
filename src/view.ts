@@ -1,3 +1,4 @@
+import { saveFrame } from './album.ts';
 import type { Anchor } from './models/rig.ts';
 import { RoomStage } from './rooms/stage.ts';
 import { Planting } from './world/planting.ts';
@@ -482,6 +483,9 @@ export class View {
         // clear in photos, including the paws nearest the edge of frame.
         const posing = !!this.photo || show;
         const hide =
+          (field === 'relic' &&
+            f.place === 19 &&
+            (f.type === 'lantern' || (f.type === 'tree' && f.z > 28 && Math.abs(f.x - 61) < 9))) ||
           (field === 'beacon' && f.place === 23 && f.type === 'sailboat') ||
           (field === 'stargaze' && f.place === 11 && ['bench', 'tree'].includes(f.type) && f.z > -63) ||
           (field === 'concert' &&
@@ -592,6 +596,7 @@ export class View {
     if (this.field.draw(life, t, this.sight, items)) {
       this.animation.update(items);
       this.renderer.render(this.scene, this.cam);
+      saveFrame(life, this.canvas);
       return;
     }
     const main = life.round ? life.pup : life.active;
