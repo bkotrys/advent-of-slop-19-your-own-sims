@@ -1,3 +1,4 @@
+import { footCycle } from '../audio/landscape.ts';
 import { Vector3, Matrix4, Euler, Quaternion } from 'three';
 import type { Actor } from '../life.ts';
 import { sitOnSeat } from '../rest.ts';
@@ -73,6 +74,7 @@ export function animateKeeper(a: Actor, d: HumanPlan) {
     phase = snap
       ? a.stride / (3 * length * d.scale)
       : (phase + Math.max(0, a.stride - steps) / (3 * length * d.scale)) % 1;
+    if (a.move > 0) footCycle.set(a, phase % 1);
     steps = a.stride;
     const gait = m.walk;
     const swing = cos((phase - 0.19) * tau) * gait;

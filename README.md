@@ -24,6 +24,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - Take the family’s motorboat around 12 gates in the marina. Drag or use the arrow keys to steer, H toggles the pilot and Enter starts the engine or boosts. On the beach, select a mold with 1–6, paint the grid by dragging, or move the cursor with the arrow keys and place with Space. C changes colors and Z undoes. Place at least five pieces to keep your castle on the beach. In the cove, tap litter to clean up and use the orange marker or 1–3 to protect hatchlings.
 - Select the place name for local activities. Jump with Space on the agility course. Use 1–4 or tap the buttons in the scent game and trick show. While playing fetch, move the pointer to preview the landing spot, tap to throw or let the human aim.
 - At the lake, tap a duckling or steer with the arrow keys. Lead all three to their mother for a reward. Space toggles a guided route and Escape returns to the pier. A swim without collecting the ducklings still counts toward the story.
+- Pause to balance music, ambience and effects. Tap a track’s name to mute or restore it. Seven original scores follow the location, time and activity. At night, listen for an owl. On walks, listen for the sound of the dog's paws changing at each threshold.
 - Press P or tap the camera to take a portrait. Choose a pose and the meadow, party, night sky or current location. Drag to turn or reframe, pinch or scroll to zoom, C to reset and Escape to return. Save the finished picture as a high-resolution PNG.
 
 A WebGL 2 browser runs the entire simulation. Use **My families** to switch between three independent households. Open a home’s settings to restore the previous session or confirm a replacement. Your first household still uses its original save. Games and album pictures are stored locally in this browser, and clearing site data removes them. If two tabs try to save different progress in the same home, the game moves the second family to a free home when possible. A warning appears if changes can only be kept in the current tab.
@@ -37,7 +38,7 @@ A WebGL 2 browser runs the entire simulation. Use **My families** to switch betw
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 276,941,576 input tokens (273,528,911 cached) and 905,081 output tokens, totaling 277,846,657 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 282,181,307 input tokens (278,697,326 cached) and 928,048 output tokens, totaling 283,109,355 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

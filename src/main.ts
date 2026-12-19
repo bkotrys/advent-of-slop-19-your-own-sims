@@ -46,6 +46,7 @@ import { Photo } from './photos.ts';
 import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
 import { phrases } from './activities/melody.ts';
 import { Sound } from './sound.ts';
+import { tracks } from './audio/synth.ts';
 import type { View } from './view.ts';
 import type { Turntable } from './turntable.ts';
 const dialog = $<HTMLDialogElement>('dialog'),
@@ -155,7 +156,7 @@ function drawPanel() {
       html = creator.render(true);
       break;
     case 'settings':
-      html = pausePanel(game || null, audio.on, audio.music, saveFailed);
+      html = pausePanel(game || null, audio.on, audio.levels, saveFailed);
       break;
     case 'album':
       html = album(g);
@@ -223,6 +224,19 @@ function drawPanel() {
   dialog.classList.toggle('surveyPanel', page === 'survey');
   dialog.innerHTML = html;
   if (page === 'map') mapSearch(dialog);
+  if (page === 'settings') {
+    for (const channel of tracks) {
+      const f = $<HTMLInputElement>('level-' + channel);
+      f.oninput = () => {
+        audio.set(channel, f.valueAsNumber, true);
+        const value = audio.levels[channel] + '%';
+        $('value-' + channel).textContent = value;
+        f.setAttribute('aria-valuetext', value);
+        const b = dialog.querySelector<HTMLButtonElement>('[data-do="' + channel + '"]')!;
+        b.setAttribute('aria-pressed', String(audio.levels[channel] > 0));
+      };
+    }
+  }
   sheet =
     page === 'survey'
       ? survey(g, (p, instant) => {
@@ -333,7 +347,8 @@ function handleNews(g: Life) {
   if (!g.news.length) return;
   const list = g.news.splice(0);
   const last = list.at(-1)!;
-  audio.play(last.sound, g.s.family[last.who]?.portrait);
+  const source = g.s.family[last.who];
+  audio.play(last.sound, source?.portrait, source?.age);
   if (page === 'survey' || g.s.outing?.kind === 'event') return;
   if (g.s.room && (g.s.room.working || g.s.room.report || g.s.room.last || g.s.room.welcome > 2.65) && !page)
     return;
@@ -472,7 +487,7 @@ function select(i: number) {
   if (game.s.room) chooseMember(game, i);
   else game.select(i);
   view?.follow();
-  audio.play(i ? 'woof' : 'click', game.active.portrait);
+  audio.play(i ? 'woof' : 'click', game.active.portrait, game.active.age);
 }
 function action(act: Act, other = -1, where?: Point) {
   const g = game!;
@@ -595,8 +610,11 @@ function command(key: string) {
       else menu(saved, audio.on);
       break;
     case 'music':
-      audio.toggleMusic();
+    case 'effects':
+    case 'nature':
+      audio.mute(cmd);
       redraw();
+      dialog.querySelector<HTMLButtonElement>('[data-do="' + cmd + '"]')?.focus({ preventScroll: true });
       break;
     case 'full':
       if (document.fullscreenElement) void document.exitFullscreen();
@@ -978,7 +996,7 @@ function command(key: string) {
       else if (clue) {
         view?.follow();
         g.walk(clue);
-        audio.play('woof', g.active.portrait);
+        audio.play('woof', g.active.portrait, g.active.age);
         notify(tr(g.story!.goal), 'search');
       } else show('journal', 3);
       break;
@@ -1538,6 +1556,7 @@ document.onfullscreenchange = () => {
   if (!game) menu(saved, audio.on);
 };
 document.onvisibilitychange = () => {
+  audio.refresh();
   if (document.hidden && game) {
     save();
     if (!photo && !page && !game.round && !preview) show('settings');
@@ -1608,13 +1627,6 @@ function loop(now: number) {
       delete g.s.room.panel;
       command(cmd);
     }
-    const show = g.s.outing?.kind === 'event' ? g.s.outing : undefined;
-    const listen = show && [9, 21, 23].includes(show.place);
-    if (!listen && (g.s.room?.working?.kind !== 'clinic' || g.s.room.working.stage !== 'heart'))
-      audio.update(
-        !!(show?.player.move ?? g.s.room?.pack[g.s.active]?.move ?? g.active.move),
-        g.s.minutes % 1440 > 1150,
-      );
     handleNews(g);
     saveTime += dt;
     if (
@@ -1625,6 +1637,7 @@ function loop(now: number) {
       save();
   }
   view.draw(g, dt, preview, moving);
+  if (!page && !preview) audio.update(g);
   project(g, view, preview);
   uiTime -= dt;
   if (uiTime <= 0) {

@@ -1,3 +1,4 @@
+import { tracks, type Levels } from './audio/synth.ts';
 import { introduction, recap } from './visit-hud.ts';
 import { styleNames, closet } from './rooms/wardrobe.ts';
 import { venueOption } from './rooms/hud.ts';
@@ -352,15 +353,30 @@ export function decorator(g: Life) {
  </div>`
   );
 }
-export function pausePanel(g: Life | null, on: boolean, music: boolean, temporary = false) {
+export function pausePanel(g: Life | null, on: boolean, levels: Levels, temporary = false) {
+  const part = {
+    music: l('Muzyka', 'Music'),
+    effects: l('Efekty', 'Effects'),
+    nature: l('Otoczenie', 'Ambience'),
+  };
+  const mark = { music: 'music', effects: 'paw', nature: 'leaf' };
   return (
     header('gear', g ? l('Pauza', 'Paused') : l('Ustawienia', 'Settings')) +
     `<div class="body options">
  ${g && temporary ? tip(l('Ta gra jest dostępna tylko do zamknięcia karty.', 'This game is available only until you close this tab.')) : ''}
  ${g ? button('close', icon('play') + l('Wróć do gry', 'Resume'), 'primary') : ''}
  <div class="line"><b>${l('Język', 'Language')}</b>${languages()}</div>
- ${row('sound', on ? 'sound' : 'mute', l('Dźwięk', 'Sound'), '', icon(on ? 'check' : 'close'))}
- ${row('music', 'music', l('Muzyka', 'Music'), '', icon(music ? 'check' : 'close'))}
+ <section class="mixer">
+ ${button('sound', icon(on ? 'sound' : 'mute') + l('Dźwięk', 'Sound') + '<span>' + (on ? l('Włączony', 'On') : l('Wyciszony', 'Muted')) + '</span>', 'masterAudio', '', `aria-pressed="${on}"`)}
+ ${tracks
+   .map(
+     (k) => `<div class="volume">
+ ${button(k, icon(mark[k]) + part[k], 'trackControl', l('Włącz lub wycisz', 'Toggle') + ' · ' + part[k], `aria-pressed="${levels[k] > 0}"`)}
+ <input id="level-${k}" type="range" min="0" max="100" step="1" value="${levels[k]}" aria-label="${part[k]}" aria-valuetext="${levels[k]}%">
+ <output id="value-${k}" for="level-${k}">${levels[k]}%</output>
+ </div>`,
+   )
+   .join('')}</section>
  ${row('full', 'full', l('Pełny ekran', 'Full screen'))}
  ${row('help', 'help', l('Jak grać', 'How to play'))}
  ${g ? row('shot:0', 'camera', l('Rodzinne zdjęcie', 'Family photo')) : ''}

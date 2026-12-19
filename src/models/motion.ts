@@ -1,3 +1,4 @@
+import { footCycle } from '../audio/landscape.ts';
 import { Matrix4 } from 'three';
 import type { Actor } from '../life.ts';
 import { clamp } from '../town.ts';
@@ -110,6 +111,7 @@ export function strideState(a: Actor, d: DogPlan) {
       : (phase +
           (Math.max(0, distance) / scale + (m.swim * 2.11 + m.play * 4.11 + m.spin * 2.66) * dt) / g.stride) %
         1;
+    if (a.move > 0) footCycle.set(a, phase % 1);
     let facing = a.yaw;
     if (targets.spin) {
       spinTime = local * 0.951;

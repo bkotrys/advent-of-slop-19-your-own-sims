@@ -1,65 +1,94 @@
 import type { Cue } from './activities/melody.ts';
 import { read, write } from './common.ts';
-import type { SoundName } from './life.ts';
+import type { Life, SoundName } from './life.ts';
+import { Synth, defaults, pitchHz, volume, type Levels, type Track } from './audio/synth.ts';
+import { voice } from './audio/foley.ts';
+import { Player } from './audio/player.ts';
 export class Sound {
   on = read('sound') !== 'off';
-  music = read('music') !== 'off';
+  levels: Levels = {
+    music: read('music') === 'off' ? 0 : volume(read('volume.music'), 'music'),
+    nature: volume(read('volume.nature'), 'nature'),
+    effects: volume(read('volume.effects'), 'effects'),
+  };
   private ctx?: AudioContext;
-  private output?: GainNode;
-  private next = 0;
-  private beat = 0;
-  private moving = 0;
+  private studio?: Synth;
+  private player = new Player();
+  private unavailable = false;
+  private audition = 0;
+  get music() {
+    return this.levels.music > 0;
+  }
   start() {
-    if (!this.on || !window.AudioContext) return;
+    if (!this.on || this.unavailable || !window.AudioContext) return;
     if (!this.ctx) {
-      this.ctx = new AudioContext();
-      this.output = this.ctx.createGain();
-      this.output.gain.value = 0.5;
-      this.output.connect(this.ctx.destination);
+      try {
+        this.ctx = new AudioContext();
+        this.studio = new Synth(this.ctx, this.levels);
+      } catch {
+        this.unavailable = true;
+        return;
+      }
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {});
+  }
+  refresh() {
+    this.studio?.levels(this.on && !document.hidden, this.levels);
   }
   toggle() {
     this.on = !this.on;
     write('sound', this.on ? 'on' : 'off');
     if (this.on) this.start();
-    if (this.output) this.output.gain.value = this.on ? 0.5 : 0;
+    this.refresh();
   }
-  toggleMusic() {
-    this.music = !this.music;
-    write('music', this.music ? 'on' : 'off');
+  mute(key: Track) {
+    this.set(key, this.levels[key] ? 0 : volume(read('last.' + key), key) || defaults[key], true);
+  }
+  set(key: Track, value: number, sample = false) {
+    const n = volume(String(value), key);
+    if (this.levels[key] > 0 && !n)
+      write('last.' + key, String(this.levels[key] < 6 ? defaults[key] : this.levels[key]));
+    this.levels[key] = n;
+    if (key === 'music') write('music', n ? 'on' : 'off');
+    if (n || key !== 'music') write('volume.' + key, String(n));
+    this.refresh();
+    if (!sample || !this.on || !n) return;
+    this.start();
+    const s = this.studio;
+    if (!s || s.c.currentTime < this.audition) return;
+    this.audition = s.c.currentTime + 0.178;
+    if (key === 'music') {
+      for (const [i, pitch] of [0, 4, 7].entries())
+        s.note(
+          { instrument: 'felt', pitch: pitch + 5, gain: 0.076, pan: 0, length: 1.04, delay: 0.061 * i },
+          0.043,
+          s.track.music,
+        );
+    } else if (key === 'nature') {
+      s.noise(s.track.nature, 641, 0.631, 1.219, 0.126, 0.31, 0, -0.339, 1282);
+      s.tone(s.track.nature, 1698, 0.152, 0.036, 0.087, 'sine', 2194, 0.023);
+      s.tone(s.track.nature, 2382, 0.163, 0.028, 0.245, 'sine', 1831, 0.024);
+    } else this.play('happy');
   }
   private tone(hz: number, len: number, amp: number, delay = 0, wave: OscillatorType = 'sine', end = hz) {
-    const c = this.ctx;
-    if (!c || !this.on) return;
-    const t = c.currentTime + delay;
-    const v = c.createGain(),
-      o = c.createOscillator();
-    o.frequency.setValueAtTime(hz, t);
-    o.frequency.exponentialRampToValueAtTime(end, t + len);
-    o.type = wave;
-    v.gain.setValueAtTime(0.0001, t);
-    v.gain.exponentialRampToValueAtTime(amp, t + 0.014);
-    v.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(v);
-    v.connect(this.output!);
-    o.start(t);
-    o.stop(t + len + 0.01);
+    if (!this.on || !this.studio || !this.levels.effects) return;
+    this.studio.tone(this.studio.track.effects, hz, len, amp, delay, wave, end);
   }
   perform({ voice, pitch, duration, level, delay }: Cue) {
-    if (!this.on || !this.ctx) return;
-    const hz = 261.625565 * 2 ** (pitch / 12);
+    if (!this.on || !this.ctx || !this.studio) return;
+    const hz = pitchHz(pitch);
+    const band = (...args: Parameters<Sound['tone']>) => this.studio!.tone(this.studio!.track.music, ...args);
     if (voice === 'bass' || voice === 'kit' || voice === 'pluck') {
       if (!this.music) return;
       if (voice === 'kit') {
-        this.tone(hz, 0.172, 0.181 * level, delay, 'sine', 52);
-        this.tone(1381, 0.052, 0.045 * level, delay, 'triangle', 344);
+        band(hz, 0.172, 0.181 * level, delay, 'sine', 52);
+        band(1381, 0.052, 0.045 * level, delay, 'triangle', 344);
       } else if (voice === 'bass') {
-        this.tone(hz, duration, 0.135 * level, delay, 'triangle', hz * 0.995);
-        this.tone(hz * 2, duration * 0.56, 0.029 * level, delay);
+        band(hz, duration, 0.135 * level, delay, 'triangle', hz * 0.995);
+        band(hz * 2, duration * 0.56, 0.029 * level, delay);
       } else {
-        this.tone(hz, duration, 0.109 * level, delay, 'triangle');
-        this.tone(hz * 2.01, duration * 0.438, 0.052 * level, delay + 0.006);
+        band(hz, duration, 0.109 * level, delay, 'triangle');
+        band(hz * 2.01, duration * 0.438, 0.052 * level, delay + 0.006);
       }
     } else if (voice === 'chime' || voice === 'signal') {
       this.tone(hz, duration, 0.221 * level, delay);
@@ -90,35 +119,24 @@ export class Sound {
         v.gain.exponentialRampToValueAtTime(gain * 0.681, t + duration * 0.637);
         v.gain.exponentialRampToValueAtTime(0.0001, t + duration);
         o.connect(v);
-        v.connect(this.output!);
+        v.connect(this.studio.track.effects);
         o.start(t);
         o.stop(t + duration + 0.01);
       }
       if (far) this.tone(hz, duration + 0.231, 0.057 * level, delay + 0.253, 'triangle', hz * 0.965);
     }
   }
-  play(name: SoundName, portrait = 0) {
+  play(name: SoundName, portrait = 0, age = 3) {
+    if (!this.studio || !this.on || !this.levels.effects) return;
     if (name === 'pulse') {
       this.tone(140, 0.235, 0.293, 0, 'sine', 52);
       this.tone(163, 0.172, 0.143, 0.122, 'sine', 67);
     } else if (name === 'woof' || name === 'howl') {
-      const howl = name === 'howl';
-      const pitch = [0.93, 0.99, 1.12, 1.57, 0.82, 1.39, 1.04, 1.27][portrait] ?? 1;
-      for (let j = 0; j < (howl ? 1 : 2); j++) {
-        for (let i = 1; i <= 5; i++) {
-          this.tone(
-            (howl ? 285 : 218) * i * pitch,
-            howl ? 1.31 : 0.161,
-            0.16 / i,
-            0.214 * j,
-            'triangle',
-            (howl ? 469 : 97) * i * pitch,
-          );
-        }
-      }
+      voice(this.studio, portrait, name === 'howl', age < 3);
     } else if (name === 'water') {
-      for (let i = 0; i < 11; i++)
-        this.tone(470 + Math.random() * 490, 0.167, 0.084, i * 0.059, 'sine', 1260 + Math.random() * 170);
+      this.studio.noise(this.studio.track.effects, 836, 0.611, 0.859, 0.19, 0.042, 0, 0, 2656);
+      for (let i = 0; i < 6; i++)
+        this.tone(470 + Math.random() * 490, 0.167, 0.061, i * 0.059, 'sine', 1260 + Math.random() * 170);
     } else if (name === 'click') this.tone(533, 0.104, 0.097, 0, 'sine', 350);
     else {
       const notes = {
@@ -132,24 +150,9 @@ export class Sound {
       notes.forEach((v, i) => this.tone(v, 0.489, 0.101, 0.092 * i));
     }
   }
-  update(moving: boolean, night: boolean) {
-    if (!this.on || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    if (moving && now >= this.moving) {
-      this.moving = now + 0.193;
-      this.tone(142, 0.107, 0.041, 0, 'triangle', 64);
-    }
-    if (!this.music || now < this.next) return;
-    this.next = now + (night ? 0.436 : 0.32);
-    const n = this.beat++ % 64;
-    const root = [261.63, 220, 174.61, 196, 261.63, 329.63, 174.61, 196][Math.floor(n / 8)]!;
-    const seq = [1, 1.5, 2, 2.52, 3, 2, 1.5, 2];
-    if (n % 4 === 0) this.tone(root * 0.5, 1.523, 0.084, 0, 'triangle');
-    if (n % 8 !== 5) this.tone(root * seq[n % 8]!, 1.3, night ? 0.026 : 0.052);
-    if (n % 8 === 0) this.tone(root * 1.5, 2.18, 0.026, 0.076, 'triangle');
-    if (!night && n % 11 === 5) {
-      this.tone(1831, 0.149, 0.015, 0, 'sine', 2316);
-      this.tone(2354, 0.162, 0.014, 0.196, 'sine', 1892);
-    }
+
+  update(g: Life) {
+    if (!this.on || !this.ctx || !this.studio || this.ctx.state !== 'running') return;
+    this.player.frame(g, this.studio, this.levels);
   }
 }
