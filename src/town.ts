@@ -1,11 +1,6 @@
-export type Phrase = readonly [string, string];
-export type Lang = 'pl' | 'en';
-export const say = (pl: string, en: string): Phrase => [pl, en];
-export type Point = { x: number; z: number };
-export const pt = (x: number, z: number) => ({ x, z });
-export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-export const clamp = (a: number, l = 0, h = 100) => Math.min(h, Math.max(l, a));
-
+import { outdoors } from './outdoors.ts';
+import { say, pt, clamp, distance, places, edge, coast, type Point } from './atlas.ts';
+export * from './atlas.ts';
 export const breeds = [
   {
     name: say('Husky syberyjski', 'Siberian husky'),
@@ -106,73 +101,6 @@ export const breeds = [
 ] as const;
 export const people = ['Ola', 'Leon', 'Maja', 'Roman'];
 export const shirt = [0x239880, 0x357aca, 0xffac20, 0xc94a43, 0x985fcc, 0xee779d];
-export const places = [
-  {
-    name: say('Leśny szlak', 'Pine trail'),
-    desc: say('Tropy i ukryte skarby', 'Scents and hidden treasure'),
-    icon: 'trees',
-    p: pt(-26, -26),
-    color: '#467e55',
-  },
-  {
-    name: say('Psi park', 'Dog park'),
-    desc: say('Przyjaciele i aportowanie', 'Friends and fetch'),
-    icon: 'tree',
-    p: pt(0, -26),
-    color: '#5a9940',
-  },
-  {
-    name: say('Tor agility', 'Agility arena'),
-    desc: say('Trening i puchary', 'Training and trophies'),
-    icon: 'cup',
-    p: pt(26, -26),
-    color: '#da7b29',
-  },
-  {
-    name: say('Weterynarz', 'Vet clinic'),
-    desc: say('Badania i leczenie', 'Checkups and treatment'),
-    icon: 'vet',
-    p: pt(-26, 0),
-    color: '#e05962',
-  },
-  {
-    name: say('Nasz dom', 'Home'),
-    desc: say('Opieka, odpoczynek i wystrój', 'Care, rest and decorating'),
-    icon: 'home',
-    p: pt(0, 0),
-    color: '#dc7e38',
-  },
-  {
-    name: say('Psi sklep', 'Pet shop'),
-    desc: say('Akcesoria, karma i zabawki', 'Gear, food and toys'),
-    icon: 'shop',
-    p: pt(26, 0),
-    color: '#a460af',
-  },
-  {
-    name: say('Schronisko', 'Shelter'),
-    desc: say('Adopcje i wolontariat', 'Adopt or volunteer'),
-    icon: 'paw',
-    p: pt(-26, 26),
-    color: '#259e91',
-  },
-  {
-    name: say('Kawiarnia', 'Café'),
-    desc: say('Praca i nowe znajomości', 'Jobs and new friends'),
-    icon: 'cafe',
-    p: pt(0, 26),
-    color: '#a56b43',
-  },
-  {
-    name: say('Jezioro', 'Lake'),
-    desc: say('Kaczątka, kąpiel i piknik', 'Ducklings, swimming and picnics'),
-    icon: 'water',
-    p: pt(26, 26),
-    color: '#328eb8',
-  },
-] as const;
-export const district = (p: Point) =>
-  clamp(Math.round(p.x / 26) + 1, 0, 2) + 3 * clamp(Math.round(p.z / 26) + 1, 0, 2);
 export const decor = [
   { type: 'plant', name: say('Monstera', 'Monstera'), price: 25 },
   { type: 'rug', name: say('Dywan w paski', 'Striped rug'), price: 40 },
@@ -243,7 +171,7 @@ export function seeded(seed: number) {
   };
 }
 const random = seeded(19126);
-for (const [i, place] of places.entries()) {
+for (const [i, place] of places.slice(0, 9).entries()) {
   for (let j = 0; j < (i === 0 ? 36 : 14); j++) {
     const x = (random() - 0.5) * 22,
       z = (random() - 0.5) * 22;
@@ -254,14 +182,35 @@ for (const [i, place] of places.entries()) {
     add(i === 0 || random() < 0.33 ? 'pine' : 'tree', i, x, z, 0.71, 0.71, random() * 6);
   }
 }
+outdoors(fixtures, add, seeded(245671));
 export const obstacles = fixtures.filter((f) => f.w > 0);
 export const inside = (p: Point, f: Point, w: number, d: number) =>
   Math.abs(p.x - f.x) < w * 0.5 && Math.abs(p.z - f.z) < d * 0.5;
-export const edge = 40;
+// The same spatial buckets accelerate grid generation, steering and the
+// exact segment tests that trim the corners of a path. Expand a bucket by
+// half a stride between samples so even a paper-thin rail is caught.
+const cellSize = 4;
+const reach = 0.5 * cellSize + 0.35;
+const tile = (value: number) => Math.floor(value / cellSize);
+const key = (x: number, z: number) => x + z * 128;
+const nearby = new Map<number, Fixture[]>();
+const blank: Fixture[] = [];
+const around = (x: number, z: number) => nearby.get(key(tile(x), tile(z))) ?? blank;
+for (const f of obstacles) {
+  for (let i = tile(f.x - f.w * 0.5 - reach); i <= tile(f.x + f.w * 0.5 + reach); i++) {
+    for (let j = tile(f.z - f.d * 0.5 - reach); j <= tile(f.z + f.d * 0.5 + reach); j++) {
+      const id = key(i, j);
+      const area = nearby.get(id) ?? [];
+      area.push(f);
+      nearby.set(id, area);
+    }
+  }
+}
 export const walkable = (p: Point, pad = 0.35) =>
   Math.abs(p.x) < edge + 0.17 &&
-  Math.abs(p.z) < edge + 0.17 &&
-  !obstacles.some((f) => inside(p, f, f.w + pad * 2, f.d + pad * 2));
+  p.z > -edge - 0.17 &&
+  p.z < coast + 0.17 &&
+  !(pad > reach ? obstacles : around(p.x, p.z)).some((f) => inside(p, f, f.w + pad * 2, f.d + pad * 2));
 // Static grid shared by homes. Each edited layout changes just the relevant cells.
 const center = edge * 2,
   N = center * 2 + 1,
@@ -315,12 +264,19 @@ export class Navigation {
         hiX = vx ? (dx + Math.sign(vx) * w) / vx : Infinity;
       const loZ = vz ? (dz - Math.sign(vz) * d) / vz : -Infinity,
         hiZ = vz ? (dz + Math.sign(vz) * d) / vz : Infinity;
-      return Math.max(loX, loZ, 0) < Math.min(hiX, hiZ, 1);
+      // A tangent touches one corner for zero duration. Rounding must
+      // not turn a safe reverse search into a collision on the walk back.
+      return Math.max(loX, loZ, 0) + 1e-11 < Math.min(hiX, hiZ, 1);
     };
-    return !obstacles.some(hits) && !this.extras.some(hits);
+    const samples = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz)) / cellSize));
+    for (let i = 0; i < samples; i++) {
+      const u = (i + 0.5) / samples;
+      if (around(a.x + vx * u, a.z + vz * u).some(hits)) return false;
+    }
+    return !this.extras.some(hits);
   }
   nearest(p: Point) {
-    const origin = pt(clamp(p.x, -edge, edge), clamp(p.z, -edge, edge));
+    const origin = pt(clamp(p.x, -edge, edge), clamp(p.z, -edge, coast));
     if (this.walkable(origin)) return origin;
     for (let r = 0.5; r < 14; r += 0.5)
       for (let k = 0; k < 24; k++) {

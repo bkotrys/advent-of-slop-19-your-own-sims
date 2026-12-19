@@ -5,6 +5,7 @@ import { clamp, distance, fixtures, type Point } from '../town.ts';
 import { lightWindows } from './joinery.ts';
 import { breeze } from './sprigs.ts';
 import { groundWeather } from './terrain.ts';
+import { Lighthouse } from './lighthouse.ts';
 import { Halo } from './halo.ts';
 import { Rain } from './rain.ts';
 import type { Sight } from './visibility.ts';
@@ -21,6 +22,14 @@ function lanterns() {
   }
   for (const tent of fixtures.filter((f) => f.type === 'tent'))
     sources.push(lamp(tent.x + 0.997, 0.462, tent.z + 1.661, 4.87, 2.81));
+  for (const f of fixtures) {
+    if (f.type === 'archway')
+      for (const s of [-1, 1]) sources.push(lamp(f.x + s * 1.651, 2.491, f.z + 0.963, 13, 2.726));
+    if (f.type === 'aerostat') sources.push(lamp(f.x, 3.031, f.z, 19, 3.97));
+    if (f.type === 'beacon') sources.push(lamp(f.x, 2.474, f.z + 2.873, 17));
+    if (f.type === 'bandstand')
+      for (const s of [-1, 1]) sources.push(lamp(f.x + s * 2.557, 3.854, f.z + 1.977, 24, 3.78));
+  }
   return sources;
 }
 export class Daylight {
@@ -33,6 +42,7 @@ export class Daylight {
   private sites = lanterns();
   private rain: Rain;
   private halos: Halo;
+  private lighthouse: Lighthouse;
   private forecast = skyAt(480);
   constructor(scene: T.Scene) {
     scene.background = this.horizon;
@@ -49,6 +59,7 @@ export class Daylight {
     this.fill.position.set(6, 5, -11);
     this.rain = new Rain(scene);
     this.halos = new Halo(scene);
+    this.lighthouse = new Lighthouse(scene);
     scene.add(this.sky, this.fill, this.sun, this.sun.target, ...this.lights);
   }
   position(g: Life, focus: Point) {
@@ -91,6 +102,7 @@ export class Daylight {
     groundWeather(t, shower, day, cloud);
     breeze(t, wind);
     this.halos.begin(sight);
+    this.lighthouse.draw(t, lamps, sight, this.halos);
     if (lamps > 0.001) {
       const sites = this.sites.concat(
         g.s.furnishings.filter((p) => p.kind === 3).map((p) => lamp(p.x, 2.112, p.z, 19, 3.39)),

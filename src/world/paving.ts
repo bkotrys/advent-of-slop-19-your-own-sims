@@ -1,4 +1,4 @@
-import { places, fixtures, seeded } from '../town.ts';
+import { places, fixtures, seeded, paper, mapOrder } from '../town.ts';
 
 type Paint = CanvasRenderingContext2D;
 type Ink = string | CanvasGradient;
@@ -73,7 +73,6 @@ function way(c: Paint, x: number, z: number, n: number, spacing: number, color: 
 // The paving is drawn in world units, so paths and thresholds stay aligned
 // with the interactive lots even when the map is viewed from the other side.
 function street(c: Paint, random: Rand) {
-  tile(c, '#90b868', -48, -48, 96, 96, 4);
   tile(c, '#e1ba86', -41.26, -41.26, 82.52, 82.52, 2.44);
   tile(c, '#eccc99', -41.01, -41.01, 82.02, 82.02, 2.21);
   const corners = [-39, -13, 13, 39];
@@ -390,11 +389,12 @@ function entry(c: Paint, random: Rand) {
 }
 export function paintGround(c: Paint, width: number) {
   const r = seeded(912152);
-  c.setTransform(width / 96, 0, 0, width / 96, width / 2, width / 2);
+  c.setTransform(width / paper, 0, 0, width / paper, width / 2, width / 2);
   c.lineJoin = 'round';
   c.lineCap = 'round';
+  country(c, seeded(191978));
   street(c, r);
-  for (const [i, p] of places.entries())
+  for (const [i, p] of places.slice(0, 9).entries())
     wrap(c, p.p.x, p.p.z, 0, () => {
       kerb(c, r);
       lawn(c, i, r);
@@ -433,4 +433,211 @@ export function paintGround(c: Paint, width: number) {
       }
     });
   c.setTransform(1, 0, 0, 1, 0, 0);
+}
+function country(c: Paint, r: Rand) {
+  // Connected paths extend from both sidewalks and weave through much larger
+  // tracts of open country. They are the same paths used by the grass mask.
+  const horizon = c.createLinearGradient(0, -88, 0, 85);
+  for (const [u, tone] of [
+    [0, '#788c64'],
+    [0.249, '#8dbc5c'],
+    [0.346, '#acd36a'],
+    [0.592, '#a4cd65'],
+    [0.729, '#94bf5e'],
+    [0.798, '#c4ce6c'],
+    [0.826, '#f3d37e'],
+    [0.907, '#f5d686'],
+    [0.954, '#ffe7ae'],
+    [1, '#73bcba'],
+  ] as const)
+    horizon.addColorStop(u, tone);
+  c.fillStyle = horizon;
+  c.fillRect(-paper / 2, -paper / 2, paper, paper);
+  for (let i = 0; i < 1360; i++) {
+    const x = r() * 175 - 87,
+      z = r() * 164 - 86;
+    if (Math.max(Math.abs(x), Math.abs(z)) < 35) continue;
+    const sunny = i % 3 !== 0;
+    stain(
+      c,
+      x,
+      z,
+      2.4 + r() * 6.17,
+      2.42 + r() * 3.79,
+      z > 54 ? (sunny ? '#fff4c475' : '#dc8f4464') : sunny ? '#fff00051' : '#33865871',
+    );
+  }
+  // A lingering snowfield in the north-west, with a mottled margin.
+  const pack = c.createRadialGradient(-70, -75, 2, -68, -72, 40);
+  pack.addColorStop(0, '#f7faff');
+  pack.addColorStop(0.592, '#dbedf0');
+  pack.addColorStop(0.77, '#c5e0dcf9');
+  pack.addColorStop(0.878, '#d7e4cbe6');
+  pack.addColorStop(1, '#8ea69000');
+  c.fillStyle = pack;
+  c.fillRect(-96, -96, 84, 86);
+  for (let i = 0; i < 184; i++) {
+    const a = r() * tau,
+      d = r() * 36.44;
+    const x = -68 + Math.cos(a) * d,
+      z = -72 + Math.sin(a) * d;
+    ellipse(c, i % 3 ? '#effdff61' : '#a7cdd633', x, z, 0.713 + r() * 2.68, 0.481 + r() * 2.33, a);
+  }
+  function wayBetween(a: number, b: number) {
+    const from = places[a]!.p,
+      to = places[b]!.p;
+    const dx = to.x - from.x,
+      dz = to.z - from.z;
+    const bend = (r() - 0.5) * 0.479;
+    c.beginPath();
+    c.moveTo(from.x, from.z);
+    c.bezierCurveTo(
+      from.x + dx * 0.392 + dz * bend,
+      from.z + dz * 0.392 - dx * bend,
+      to.x - dx * 0.29 - dz * bend * 0.316,
+      to.z - dz * 0.29 + dx * bend * 0.316,
+      to.x,
+      to.z,
+    );
+    const snowy = a === 9 || b === 9,
+      sand = a >= 20 || b >= 20;
+    trace(c, snowy ? '#98bfce83' : sand ? '#aa703a4e' : '#44692f48', 3.371);
+    trace(c, snowy ? '#aed6df' : sand ? '#ffd479' : '#caa852', 3.077);
+    trace(c, snowy ? '#e7f2eb' : sand ? '#ffdca1' : '#edc776', 2.867);
+  }
+  for (let z = 0; z < 5; z++) {
+    for (let x = 0; x < 5; x++) {
+      const a = mapOrder[z]![x]!;
+      for (const b of [mapOrder[z]![x + 1], mapOrder[z + 1]?.[x]]) {
+        if (b === undefined || (a < 9 && b < 9)) continue;
+        wayBetween(a, b);
+      }
+    }
+  }
+  for (const i of [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]) {
+    const { p } = places[i]!;
+    wrap(c, p.x, p.z, 0, () => {
+      const snow = i === 9;
+      ellipse(c, snow ? '#e8f4f3' : i >= 20 ? '#ffdda0' : '#edc776', 0, 0, 1.92);
+      if (i === 14) {
+        for (const x of [-12.985, -7.791, -2.597, 2.597, 7.791, 12.985]) {
+          for (let j = 0; j < 3; j++) {
+            const z = -7.12 + 6.37 * j;
+            stain(c, x, z, 2.69, 2.61, '#596623ba');
+            ellipse(c, '#71472d88', x, z, 0.81, 0.787, j);
+          }
+        }
+      }
+      if (i === 10) {
+        stain(c, -3.1, -0.369, 5.46, 14.4, '#30574cba');
+        ellipse(c, '#70a09b', -3.1, 0, 2.77, 14.091);
+      }
+      if (i === 11) {
+        for (const [r, col] of [
+          [4.076, '#ac8c7d'],
+          [3.958, '#ffe2ae'],
+          [3.781, '#9b9091'],
+          [3.647, '#d2b798'],
+        ] as const)
+          ellipse(c, col, 0, -2.472, r);
+        for (let j = 0; j < 16; j++) {
+          const a = (j * tau) / 16,
+            rad = j % 2 === 0 ? 3.29 : 2.33;
+          c.beginPath();
+          c.moveTo(0.353 * Math.cos(a + 0.954), -2.472 + 0.353 * Math.sin(a + 0.954));
+          c.lineTo(rad * Math.cos(a), -2.472 + rad * Math.sin(a));
+          c.lineTo(0.336 * Math.cos(a - 0.951), -2.472 + 0.336 * Math.sin(a - 0.951));
+          c.fillStyle = j % 2 ? '#fce5a4' : '#ae8061';
+          c.fill();
+        }
+      }
+      if (i === 12 || i === 15) {
+        const w = i === 12 ? 18.88 : 31,
+          d = i === 12 ? 20.41 : 16.87;
+        const z = i === 12 ? -1 : 0;
+        tile(c, '#578643', -w * 0.5 - 0.146, z - d * 0.5 - 0.146, w + 0.292, d + 0.292, 1.563);
+        tile(c, i === 12 ? '#8cbc57' : '#7abb57', -w * 0.5, z - d * 0.5, w, d, 1.416);
+        c.save();
+        c.clip();
+        for (let j = 0; j < 9; j++)
+          tile(c, '#e1f5592e', -w * 0.5 + (w * j) / 8, z - d * 0.5, w * 0.0625, d, 0.011);
+        for (let j = 0; j < 184; j++)
+          stain(
+            c,
+            (r() - 0.5) * w,
+            z + (r() - 0.5) * d,
+            0.31 + r() * 2,
+            0.37 + r() * 1.7,
+            j % 2 ? '#bbce4158' : '#2884413d',
+          );
+        c.restore();
+        if (i === 12) {
+          stain(c, 0, -8, 4.79, 4.17, '#b87539b6');
+          tile(c, '#dbc172', -3.4, -10.07, 6.8, 4.17, 0.23);
+          for (let j = 0; j < 317; j++) {
+            const x = (r() - 0.5) * 6.7,
+              h = -10 + r() * 3.938;
+            ellipse(c, j % 2 ? '#88511973' : '#fbeaa7', x, h, 0.144, 0.024, r() * 4);
+          }
+        } else {
+          tile(c, 'transparent', -14.26, -7.36, 28.52, 14.72, 1.296);
+          trace(c, '#e7ffd1', 0.143);
+          for (const d of [4, 8, 12]) {
+            for (const sign of [-1, 1]) {
+              c.beginPath();
+              c.moveTo(d * sign, -7.27);
+              c.lineTo(d * sign, 7.27);
+              trace(c, '#efffecb5', 0.096);
+            }
+          }
+          ellipse(c, '#96c547', 0, 0, 2.531);
+          trace(c, '#ffffcd', 0.134);
+          stamp(c, 0, 0.37, 1.117, 0.04, '#ffffdc');
+        }
+      }
+      if (i === 16) {
+        tile(c, '#a69b44', -17.993, -12.265, 30.82, 20.78, 0.376);
+        tile(c, '#e7c976', -17.753, -12.12, 30.46, 20.46, 0.36);
+        for (let j = 0; j < 836; j++)
+          ellipse(
+            c,
+            '#a0713339',
+            -17.58 + r() * 30.07,
+            -12 + r() * 20,
+            0.029 + r() * 0.083,
+            0.048 + r() * 0.033,
+            2.19 * r(),
+          );
+      }
+      if (i === 17) {
+        for (const [x, z, r, col] of [
+          [-3.74, -3.11, 4.072, '#ee9353'],
+          [3.735, -0.886, 3.519, '#4ab6ae'],
+          [-4.327, 3.952, 3.074, '#dca044'],
+        ] as const) {
+          ellipse(c, cream, x, z, r);
+          ellipse(c, col, x, z, r - 0.166);
+          stamp(c, x + 1.714, z + 1, 0.58, 0.137, cream);
+        }
+      }
+      if (i === 19)
+        paving(c, r, ['#b1aa8a', '#beb490', '#c5b495', '#ccd3af'], -8.7, -6.47, 17.4, 8, 1.26, 0.714);
+      if (i === 21) paving(c, r, flagstone, -5.79, -7.78, 11.58, 10.989, 2.1, 0.708);
+      if (i >= 20) {
+        way(c, 0.576, 70.21 - p.z, 6, 0.679, '#ac712762');
+        way(c, 0.081, 70.112 - p.z, 6, 0.659, '#ac712762');
+      }
+    });
+  }
+  for (let i = 0; i < 13224; i++) {
+    const x = r() * 172 - 86,
+      z = r() * 155 - 82;
+    if (Math.max(Math.abs(x), Math.abs(z)) < 39.821) continue;
+    const a = r() * tau;
+    ellipse(c, i % 2 ? '#312f2925' : '#fff9e963', x, z, 0.044 + r() * 0.139, 0.027 + r() * 0.067, a);
+  }
+  for (const f of fixtures.filter((f) => f.place >= 9 && f.w)) {
+    const tree = ['tree', 'pine', 'palm', 'snowPine'].includes(f.type);
+    stain(c, f.x, f.z, tree ? 2.54 : f.w * 0.77 + 0.491, tree ? 2.41 : f.d * 0.83 + 0.471, '#42322165');
+  }
 }

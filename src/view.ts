@@ -3,6 +3,11 @@ import { settling } from './rest.ts';
 import { bathMotion, bathtub } from './home.ts';
 import { Clues } from './world/clues.ts';
 import { GroundContact } from './world/contact.ts';
+import { sea } from './world/surf.ts';
+import { Expedition, scriptedCamera } from './outings/scenery.ts';
+import { airfield } from './outings/balloon.ts';
+import { scenic } from './outdoors.ts';
+import { timeOutside } from './world/highlands.ts';
 import { waterClock } from './world/fountain.ts';
 import { Butterflies } from './world/butterflies.ts';
 import { Daylight } from './world/daylight.ts';
@@ -26,6 +31,8 @@ import { type Life, type Actor, dog, size } from './life.ts';
 import {
   places,
   edge,
+  coast,
+  sectors,
   pt,
   distance,
   decor,
@@ -123,6 +130,8 @@ export class View {
   private clues = new Clues(this.scene);
   private contact = new GroundContact();
   private wet = new WetTrails(this.scene);
+  private expedition = new Expedition(this.scene);
+  private scriptYaw?: number;
   private swimming = false;
   private lakeYaw = 0;
   private race = false;
@@ -136,7 +145,7 @@ export class View {
     r.shadowMap.type = T.PCFShadowMap;
     this.daylight = new Daylight(this.scene);
     const field = terrain();
-    this.scene.add(field.plane);
+    this.scene.add(field.plane, sea());
     const nectar: T.Vector3[] = [];
     this.meadow = garden(this.scene, field.meadow, nectar);
     this.butterflies = new Butterflies(this.scene, nectar);
@@ -154,6 +163,19 @@ export class View {
             'pine',
             'tree',
             'stand',
+            'aerostat',
+            'tower',
+            'archway',
+            'snowPine',
+            'apple',
+            'beacon',
+            'palm',
+            'mill',
+            'bandstand',
+            'arbour',
+            'telescope',
+            'summit',
+            'parasol',
             'tent',
             'lantern',
             'mail',
@@ -227,10 +249,10 @@ export class View {
     const a = this.projectDown(innerWidth / 2, innerHeight / 2),
       b = this.projectDown(innerWidth / 2 + dx, innerHeight / 2 + dy);
     const old = this.snapped ? this.focus : this.pan;
-    this.centerAt(pt(clamp(old.x + a.x - b.x, -edge, edge), clamp(old.z + a.z - b.z, -edge, edge)));
+    this.centerAt(pt(clamp(old.x + a.x - b.x, -edge, edge), clamp(old.z + a.z - b.z, -edge, coast)));
   }
   direction(x: number, y: number) {
-    const a = this.swimming ? this.lakeYaw : this.angle;
+    const a = this.scriptYaw ?? (this.swimming ? this.lakeYaw : this.angle);
     return pt(Math.cos(a) * x + Math.sin(a) * y, Math.cos(a) * y - Math.sin(a) * x);
   }
   projectDown(x: number, y: number, height = 0.065) {
@@ -243,6 +265,17 @@ export class View {
     const lot = this.scenery[place];
     if (!lot || !this.lots[place]?.root.visible) return;
     const interactive = [
+      ...scenic.filter((t) => t !== 'hedge'),
+      'spring',
+      'arbour',
+      'apple',
+      'starmap',
+      'archway',
+      'paddock',
+      'crossing',
+      'parasol',
+      'sailboat',
+      'signpost',
       'building',
       'stand',
       'cafeTable',
@@ -290,6 +323,9 @@ export class View {
     return { x: ((1 + v.x) * innerWidth) / 2, y: ((1 - v.y) * innerHeight) / 2 };
   }
   private camera(life: Life, dt: number) {
+    const script = scriptedCamera(life, innerWidth / innerHeight);
+    if (this.scriptYaw !== script?.yaw) this.initialized = false;
+    this.scriptYaw = script?.yaw;
     const race = life.round?.kind === 'race';
     const show = life.round?.kind === 'show';
     const focus = life.s.task?.started ? life.s.family[life.s.task.who]! : life.active;
@@ -305,8 +341,8 @@ export class View {
           : resting && focus.rest
             ? focus.rest.seat
             : focus;
-    const target = swim ? pool : (this.photo?.origin ?? (this.snapped ? center : this.pan));
-    const m = 1 - Math.exp(-dt * 8.6);
+    const target = script ?? (swim ? pool : (this.photo?.origin ?? (this.snapped ? center : this.pan)));
+    const m = script?.steady ? 1 : 1 - Math.exp(-dt * 8.6);
     if (
       !this.initialized ||
       this.race !== race ||
@@ -336,7 +372,7 @@ export class View {
             : this.zoom) -
         this.scale) *
       m;
-    const frame = this.photo?.compose(innerWidth / innerHeight);
+    const frame = script ?? this.photo?.compose(innerWidth / innerHeight);
     const lakeHeight = portrait
       ? Math.max(17.66, (10.81 * innerHeight) / innerWidth)
       : Math.max(innerHeight < 490 ? 12.026 : 10.566, (16.748 * innerHeight) / innerWidth);
@@ -349,7 +385,7 @@ export class View {
       w = (h * innerWidth) / innerHeight;
     const x = this.focus.x,
       z = this.focus.z;
-    const alpha = swim ? this.lakeYaw : frame || show ? 0 : this.angle;
+    const alpha = script?.yaw ?? (swim ? this.lakeYaw : frame || show ? 0 : this.angle);
     const elevation = swim
       ? portrait
         ? 0.908
@@ -390,13 +426,19 @@ export class View {
       projected.x,
       height,
       projected.z,
-      frame || show || main.pose === 'sleep' ? 0 : main.pose === 'rest' ? 0.821 : closeup ? 1.119 : 1.087,
+      this.photo || show || main.pose === 'sleep' || life.s.outing?.kind === 'balloon'
+        ? 0
+        : main.pose === 'rest'
+          ? 0.821
+          : closeup
+            ? 1.119
+            : 1.119,
     );
     // Cut away only scenery that intersects the line of sight to the character.
 
     for (const [i, l] of this.lots.entries()) {
       const center = places[i]!.p;
-      l.root.visible = this.sight.covers(center.x, 3, center.z, 17);
+      l.root.visible = this.sight.covers(center.x, 3, center.z, sectors[i]!.radius + 2.67);
       if (!l.root.visible) continue;
       const lot = this.scenery[i]!;
       let change = false;
@@ -410,17 +452,18 @@ export class View {
         // clear in photos, including the paws nearest the edge of frame.
         const posing = !!this.photo || show;
         const hide =
-          posing &&
-          f.z > z &&
-          f.z - z < length + halfD &&
-          Math.abs(f.x - x) < halfW + (this.photo?.solo ? 1.27 : 2.86);
+          (life.s.outing?.kind === 'balloon' && f.type === 'aerostat' && distance(f, airfield) < 0.118) ||
+          (posing &&
+            f.z > z &&
+            f.z - z < length + halfD &&
+            Math.abs(f.x - x) < halfW + (this.photo?.solo ? 1.27 : 2.86));
         if (node.visible === hide) {
           node.visible = !hide;
           change = true;
         }
       }
       if (change) l.update([lot.root]);
-      l.show(this.sight);
+      l.show(this.sight, this.stageTime);
     }
   }
   private drawPortrait(t: number, scene: T.Scene) {
@@ -441,12 +484,14 @@ export class View {
       this.drawPortrait(t, this.studio!.scene);
       return;
     }
+    timeOutside.value = t;
     waterClock(t);
     const warm = this.daylight.draw(life, t, this.focus, this.sight, this.cam, !!this.photo);
     this.butterflies.draw(t, dt, warm, s.family, this.sight);
     if (this.photo) this.plants.draw([], this.sight, life, undefined, t);
     this.lake.draw(items, this.sight, t, life);
     this.clues.draw(life, this.sight);
+    this.expedition.draw(items, life, t);
     const key = s.floor + ':' + !!this.photo + ':' + moving + JSON.stringify(s.furnishings);
     if (this.furnKey !== key) {
       this.layout = interior(
@@ -525,9 +570,11 @@ export class View {
     const actors = [...s.family, ...s.town];
     const modelOf = (who: Actor) => this.puppets.get(who)?.model;
     for (const a of actors.sort((a, b) => Number(dog(b)) - Number(dog(a)))) {
+      const rider = s.outing?.kind === 'balloon' && (a === life.human || a === life.pup);
+      if (s.outing && s.family.includes(a) && !rider && a !== life.pup) continue;
       const extent = a.pose === 'swim' ? 7.26 : a.move ? 2.387 : 2.02;
       const acting = s.task?.started && (a === life.pup || a === life.human);
-      if (a !== main && !acting && !this.sight.covers(a.x, 1.173, a.z, extent)) continue;
+      if (!rider && a !== main && !acting && !this.sight.covers(a.x, 1.173, a.z, extent)) continue;
       let puppet = this.puppets.get(a);
       if (
         !puppet ||
@@ -591,12 +638,17 @@ export class View {
         root.rotation.y +=
           Math.atan2(Math.sin(a.yaw - root.rotation.y), Math.cos(a.yaw - root.rotation.y)) * nap.t;
       }
+      if (rider) {
+        this.expedition.seatAt(root, a === life.human);
+        root.visible = true;
+        continue;
+      }
       if (dip) positionInWater(dip, root, a.portrait);
       else root.position.y += boardHeight(root.position.x, root.position.z);
       root.visible = true;
       this.contact.feet(a, puppet.model);
       if (a.wet) this.wet.animal(a, puppet.model, items, t);
-      if (a === main && !life.round && !nap && !bath && a.pose !== 'sleep') {
+      if (a === main && (!life.round || s.outing?.kind === 'hike') && !nap && !bath && a.pose !== 'sleep') {
         this.ring.position.set(
           root.position.x,
           boardHeight(root.position.x, root.position.z),
@@ -604,7 +656,7 @@ export class View {
         );
         this.ring.scale.setScalar(dog(a) ? 0.845 : 0.931);
         items.push(this.ring);
-        if (a.path.length && a.pose !== 'fetch') {
+        if (!s.outing && a.path.length && a.pose !== 'fetch') {
           let prev: Point = a,
             k = 0;
           for (const q of a.path) {

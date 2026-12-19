@@ -1,5 +1,5 @@
 import { T } from '../sculpt.ts';
-import { places, fixtures, seeded } from '../town.ts';
+import { places, fixtures, seeded, sectors } from '../town.ts';
 import { Sprigs } from './sprigs.ts';
 import type { Sight } from './visibility.ts';
 import type { Meadow } from './terrain.ts';
@@ -109,11 +109,25 @@ export function garden(scene: T.Scene, plant: Meadow, nectar: T.Vector3[] = []) 
   const areas: T.Mesh[] = [];
   // Use 3 by 3 patches per lot so distant meadows are not submitted for drawing.
   for (const [place, { p }] of places.entries()) {
-    const patches = Array.from({ length: 9 }, () => new Sprigs());
+    const outer = place >= 9,
+      pasture = place === 12 || place === 15;
+    const { left, right, top, bottom } = sectors[place]!;
+    const w = outer ? right - left - 2.31 : 21.87,
+      d = outer ? bottom - top - 2.31 : 21.87;
+    const across = outer ? Math.ceil(w / 10) : 3,
+      rows = outer ? Math.ceil(d / 10) : 3;
+    const patches = Array.from({ length: across * rows }, () => new Sprigs());
+    const fromX = outer ? left + 1.155 : p.x - w * 0.5,
+      fromZ = outer ? top + 1.155 : p.z - d * 0.5;
+    const picker = (x: number, z: number) =>
+      Math.min(across - 1, Math.max(0, Math.floor(((x - fromX) / w) * across))) +
+      across * Math.min(rows - 1, Math.max(0, Math.floor(((z - fromZ) / d) * rows)));
     const pick = (x: number, z: number) =>
       patches[
-        Math.min(2, Math.max(0, Math.floor((x - p.x + 12) / 8))) +
-          3 * Math.min(2, Math.max(0, Math.floor((z - p.z + 12) / 8)))
+        outer
+          ? picker(x, z)
+          : Math.min(2, Math.max(0, Math.floor((x - p.x + 12) / 8))) +
+            3 * Math.min(2, Math.max(0, Math.floor((z - p.z + 12) / 8)))
       ]!;
     const random = seeded(1913471 + place);
     const grove = place === 0;
@@ -121,9 +135,11 @@ export function garden(scene: T.Scene, plant: Meadow, nectar: T.Vector3[] = []) 
     const within = (x: number, z: number, r: number) =>
       plant(x, z, r) &&
       !blocks.some((f) => Math.abs(x - f.x) < f.w * 0.5 + r && Math.abs(z - f.z) < f.d * 0.5 + r);
-    for (let j = 0; j < 1138; j++) {
-      const x = p.x + (random() - 0.5) * 21.87,
-        z = p.z + (random() - 0.5) * 21.87;
+    const count = place === 18 ? 2352 : outer ? Math.floor(w * d * 0.731) : 1138;
+    for (let j = 0; j < count; j++) {
+      const x = fromX + random() * w,
+        z = fromZ + random() * d;
+      if (pasture && Math.abs(z - p.z) < 9.445 && Math.abs(x - p.x) < (place === 12 ? 9.58 : 15.49)) continue;
       if (!plant(x, z, 0.121)) continue;
       const patch = pick(x, z);
       const h = 0.085 + random() * 0.107;
@@ -138,8 +154,8 @@ export function garden(scene: T.Scene, plant: Meadow, nectar: T.Vector3[] = []) 
           meadow[(j + b) % 6]!,
         );
       }
-      if (j % 31 === 0 && within(x, z, 0.416)) {
-        const hue = j % 8 === 0 ? violet : sunny;
+      if (j % (place === 18 ? 10 : 31) === 0 && within(x, z, 0.416)) {
+        const hue = (place === 18 && random() < 0.58) || j % 8 === 0 ? violet : sunny;
         const n = 2 + Math.floor(random() * 4);
         for (let i = 0; i < n; i++) {
           const a = i * 2.399 + random(),
@@ -160,8 +176,10 @@ export function garden(scene: T.Scene, plant: Meadow, nectar: T.Vector3[] = []) 
     }
     const planted: { x: number; z: number }[] = [];
     for (let j = 0; j < (grove ? 61 : 27); j++) {
-      const x = p.x + (random() - 0.5) * 20.42,
-        z = p.z + (random() - 0.5) * 20.42;
+      const x = fromX + 0.73 + random() * (w - 1.45),
+        z = fromZ + 0.73 + random() * (d - 1.45);
+      if (pasture && Math.abs(z - p.z) < 11.378 && Math.abs(x - p.x) < (place === 12 ? 9.58 : 16.49))
+        continue;
       const r = 0.399 + random() * 0.434;
       if (Math.max(Math.abs(x - p.x), Math.abs(z - p.z)) < (grove ? 4.5 : 7.13)) continue;
       if (!within(x, z, r + 0.175) || planted.some((q) => Math.hypot(q.x - x, q.z - z) < r + 0.685)) continue;

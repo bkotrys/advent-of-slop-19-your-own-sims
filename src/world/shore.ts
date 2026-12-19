@@ -197,6 +197,8 @@ export function pier(g: Group) {
   }
 }
 export function boardHeight(x: number, z: number) {
+  if (z > 63.98 && Math.abs(x + 61) < 1.674)
+    return Math.max(0, Math.min(1, (z - 64.194) / 0.521, (1.67 - Math.abs(x + 61)) / 0.173)) * 0.147;
   const across = Math.abs(x - pool.deck.x);
   return (
     Math.max(0, Math.min(1, (1.24 - across) / 0.307, (25.775 - z) / 0.461, (z - 22.98) / 0.25)) *

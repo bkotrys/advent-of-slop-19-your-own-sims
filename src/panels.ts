@@ -1,3 +1,4 @@
+import { mainOuting, passportLink } from './outings/hud.ts';
 import { coats } from './coats.ts';
 import { l, tr, button, icon, languages, face, esc, header, tip, cash, percent, actIcons } from './common.ts';
 import {
@@ -73,30 +74,6 @@ export function details(g: Life, i: number) {
 }
 function stat(label: string, v: number, c: string) {
   return `<div class="stat"><div>${label} <small>${Math.floor(v)}%</small></div>${percent(v, c)}</div>`;
-}
-export function mapPanel(g: Life, sel: number) {
-  const s = g.s;
-  const dest = places[sel]!;
-  return (
-    header('map', l('Mapa Przystani', 'Haven map')) +
-    `<div class="body">
- <div class="townMap">
- ${places
-   .map((q, i) => {
-     const here = g.here === i;
-     return button(
-       'dest:' + i,
-       `<b>${icon(q.icon)}${tr(q.name)}</b>${here ? `<em>${icon('pin')}</em>` : s.delivery === i ? `<em>${icon('pack')}</em>` : s.visited.includes(i) ? `<em class="visited">${icon('check')}</em>` : ''}`,
-       'district d' + i + (i === sel ? ' picked' : ''),
-       '',
-       `style="--mark:${q.color}" aria-pressed="${sel === i}"`,
-     );
-   })
-   .join('')}
- </div>
- <div class="where"><div><h3>${tr(dest.name)}</h3>${tip(tr(dest.desc))}</div>${g.here === sel ? button('place', l('Zajęcia', 'Activities') + icon('right'), 'secondary compact') : `<b>${Math.round(distance(g.active, dest.p))} m</b>`}</div>
- </div><footer>${button('walkto:' + sel, icon('walk') + l('Pieszo', 'Walk'), 'secondary')}${button('goto:' + sel, icon('fast') + l('Szybka podróż', 'Fast travel'), 'primary')}</footer>`
-  );
 }
 export function care(g: Life) {
   const a = g.active,
@@ -238,6 +215,19 @@ export function placePanel(g: Life) {
         ) +
         act('dig');
       break;
+    default:
+      options =
+        mainOuting(g) +
+        act('dig') +
+        act('train') +
+        act('fetch') +
+        row(
+          'picnic',
+          'food',
+          l('Piknik', 'Picnic'),
+          l('Zjedzcie razem w plenerze', 'Share a snack outside'),
+          cash(14),
+        );
   }
   if (i === s.delivery)
     options = act('delivery', l('Przekaż przesyłkę', 'Hand over the parcel'), cash(58)) + options;
@@ -281,6 +271,7 @@ export function journal(g: Life, tab: number) {
   ];
   let body =
     storyLink(g) +
+    passportLink(g) +
     `<div class="bonus">${icon('gift')}<div><small>${l('Zadanie dnia', 'Daily task')}${s.streak ? ' · ' + l('Seria ', 'Streak ') + s.streak : ''}</small><h3>${tr(actions[daily])}</h3></div>${s.daily ? icon('check') : cash(40)}</div>
  ${tip(l('Monety za wykonane zadania dostajesz od razu.', 'Rewards go straight into your wallet.'))}
  ${goals
@@ -312,7 +303,7 @@ export function journal(g: Life, tab: number) {
         l('Zrób zdjęcie w obecnym miejscu', 'Take a picture at your current location'),
       ) +
       s.family.map((a, i) => row('profile:' + i, face(a.portrait), esc(a.name), tr(mood(a)[1]))).join('') +
-      `<div class="badges"><span>${icon('cup')} ${s.count.trophy || 0}</span><span>${icon('medal')} ${s.count.ribbon || 0}</span><span>${icon('meal')} ${s.food}</span><span>${icon('treat')} ${s.snacks}</span><span>${icon('map')} ${s.visited.length}/9</span></div>`;
+      `<div class="badges"><span>${icon('cup')} ${s.count.trophy || 0}</span><span>${icon('medal')} ${s.count.ribbon || 0}</span><span>${icon('meal')} ${s.food}</span><span>${icon('treat')} ${s.snacks}</span><span>${icon('map')} ${s.visited.length}/${places.length}</span></div>`;
   return (
     header('book', l('Dziennik', 'Journal')) +
     `<div class="body options"><div class="tabs">${items.map((label, j) => button('journal:' + j, label, j === tab ? 'sel' : '')).join('')}</div>${body}</div>`

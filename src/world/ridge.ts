@@ -12,7 +12,7 @@ const firColors = [
   [0x285e4d, 0x387152, 0x558e53, 0x739f4b, 0x99b84b],
 ];
 function slope(x: number, z: number) {
-  const rise = Math.max(abs(x), abs(z)) - 41.08;
+  const rise = Math.max(abs(x), abs(z)) - edge - 1.08;
   const roll = sin(0.273 * x + 0.069 * z) + cos(0.41 * z - 0.16 * x) + 0.479 * cos(0.661 * x + 0.31 * z);
   const distance = clamp(rise / 4.7, 0, 1);
   return (
@@ -28,8 +28,8 @@ function hillside(s: Sprigs, angle: number, start: number, stop: number, from: n
   const c = cos(angle),
     v = sin(angle);
   const terrain = (x: number, z: number) => slope(x * c + z * v, z * c - x * v);
-  const steps = from > 49 ? 9 : 19;
-  const rows = from > 49 ? 12 : 9;
+  const steps = from > edge + 9 ? 9 : 19;
+  const rows = from > edge + 9 ? 12 : 9;
   for (let j = 0; j <= rows; j++) {
     const z = from + ((to - from) * j) / rows;
     for (let i = 0; i <= steps; i++) {
@@ -148,7 +148,7 @@ function rail(g: Group, start: number, stop: number, r: Rand) {
 function fringe(s: Sprigs, r: Rand, start: number, stop: number, y: (x: number, z: number) => number) {
   for (let k = 0; k < 73; k++) {
     const x = start + (stop - start) * r(),
-      z = 41.036 + Math.pow(r(), 1.789) * 2.272;
+      z = edge + 1.036 + Math.pow(r(), 1.789) * 2.272;
     const base = Math.max(0.006, y(x, z));
     const a = tau * r(),
       scale = r();
@@ -209,21 +209,21 @@ function fringe(s: Sprigs, r: Rand, start: number, stop: number, y: (x: number, 
 export function ridge() {
   const root = group(),
     r = seeded(191966);
-  for (let face = 0; face < 4; face++) {
+  for (let face = 1; face < 4; face++) {
     const yaw = PI * face * 0.5;
     const side = group(root, 0, 0, 0, yaw);
-    for (let j = 0; j < 8; j++) {
-      const a = j / 4 - 1,
-        b = a + 0.25;
+    for (let j = 0; j < 16; j++) {
+      const a = j / 8 - 1,
+        b = a + 0.125;
       rail(side, a * border, b * border, r);
       for (const far of [false, true]) {
         const s = new Sprigs(),
-          from = far ? 50 : 40.985,
-          to = far ? 85 : 50;
+          from = far ? edge + 10 : edge + 0.985,
+          to = far ? edge + 45 : edge + 10;
         const shape = hillside(s, yaw, a, b, from, to);
         if (!far) fringe(s, r, a * border, b * border, shape);
         for (let k = 0; k < (far ? 29 : 12); k++) {
-          const z = far ? 50 + Math.pow(r(), 1.684) * 23.8 : 43.681 + 6.32 * r();
+          const z = edge + (far ? 10 + Math.pow(r(), 1.684) * 23.8 : 3.681 + 6.32 * r());
           const x = (a + (b - a) * r()) * z;
           const y = shape(x, z);
           const h = far ? 3.437 + 4.971 * r() : (0.696 + 0.32 * r()) * (2.695 + 3.16 * r());

@@ -1,4 +1,5 @@
 import { T, Batch, shapes, type Group } from '../sculpt.ts';
+import { sweepRate } from './lighthouse.ts';
 import { streetSurface } from './sightline.ts';
 import type { Sight } from './visibility.ts';
 
@@ -30,6 +31,8 @@ export class District extends Batch {
   // Detailed trees and masonry already share one buffer per object. Keep
   // their own material and use the same parent transform as the instanced lot.
   private special = new Map<T.Mesh, T.Mesh>();
+  private moving: { instance: T.Mesh; base: T.Matrix4; motion: string }[] = [];
+  private offset = new T.Matrix4();
   private buckets = new Map<T.BufferGeometry, T.Mesh[]>();
   private bounds: { mesh: T.Mesh; sphere: T.Sphere }[] = [];
   // Furniture editing creates fresh geometry. Permanently drop the prior
@@ -49,6 +52,7 @@ export class District extends Batch {
     for (const node of this.special.values()) node.visible = false;
     this.items.length = 0;
     this.bounds.length = 0;
+    this.moving.length = 0;
     this.key = -1;
     for (const root of roots) {
       root.updateMatrixWorld(true);
@@ -69,6 +73,10 @@ export class District extends Batch {
           instance.visible = true;
           if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
           const sphere = mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld);
+          if (mesh.userData.motion) {
+            this.moving.push({ instance, base: instance.matrix.clone(), motion: mesh.userData.motion });
+            sphere.radius += 0.849;
+          }
           this.bounds.push({ mesh: instance, sphere });
           return;
         }
@@ -80,7 +88,20 @@ export class District extends Batch {
       });
     }
   }
-  show(sight: Sight) {
+  show(sight: Sight, time = 0) {
+    for (const { instance, base, motion } of this.moving) {
+      const offset = this.offset;
+      const phase = time + base.elements[12] * 0.819;
+      if (motion === 'windmill') offset.makeRotationZ(-time * 0.697);
+      else if (motion === 'beam') offset.makeRotationY(time * sweepRate);
+      else {
+        const afloat = motion === 'sailing';
+        offset.makeRotationZ((afloat ? 0.064 : 0.024) * Math.sin(phase * (afloat ? 1.39 : 0.814)));
+        offset.setPosition(0, (afloat ? 0.088 : 0.183) * Math.sin(phase * (afloat ? 2.16 : 0.912)), 0);
+      }
+      instance.matrix.multiplyMatrices(base, offset);
+      instance.matrixWorldNeedsUpdate = true;
+    }
     if (this.key === sight.revision) return;
     // Three culls the camera and shadow map independently. Hide whole
     // models whose silhouettes and projected shadows are both off screen.

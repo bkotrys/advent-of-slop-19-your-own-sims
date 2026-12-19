@@ -1,3 +1,6 @@
+import { type Outing, type Passport, outingStep, openRound } from './outings/play.ts';
+import { groupAt } from './locator.ts';
+import { meetingPoints } from './outdoors.ts';
 import { rainCoat, weather } from './climate.ts';
 import { type RestSpot, restSpot } from './rest.ts';
 import { type Dip, enter, advanceSwim, pool } from './swim.ts';
@@ -101,7 +104,7 @@ export const needNames: Record<Need, Phrase> = {
 export const ages = [say('Szczeniak', 'Puppy'), say('Dorosły pies', 'Adult dog'), say('Senior', 'Senior')];
 export type Memory = {
   day: number;
-  what: Act | 'adopt' | 'friend' | 'birthday' | 'trophy' | 'ill';
+  what: Act | 'outing' | 'adopt' | 'friend' | 'birthday' | 'trophy' | 'ill';
   who: string;
 };
 export type Actor = Point &
@@ -175,6 +178,8 @@ export type State = {
   awards: string[];
   furnishings: Decor[];
   planted?: number[];
+  outing?: Outing;
+  passport?: Passport;
   task: Task | null;
   travel: number;
   rng: number;
@@ -310,11 +315,20 @@ export const goals = [
   { key: 'track', n: 1, title: say('Rozwiąż leśną zagadkę', 'Solve the trail puzzle'), pay: 40 },
   { key: 'show', n: 1, title: say('Wystąp w pokazie sztuczek', 'Enter a trick show'), pay: 50 },
   { key: 'race', n: 1, title: say('Ukończ bieg agility', 'Finish an agility run'), pay: 50 },
-  { key: 'visits', n: 9, title: say('Poznaj całe miasteczko', 'Explore the whole town'), pay: 75 },
+  { key: 'visits', n: 9, title: say('Odwiedź 9 miejsc', 'Visit 9 places'), pay: 75 },
   { key: 'family', n: 2, title: say('Miej w rodzinie dwa psy', 'Have two dogs in the family'), pay: 60 },
   { key: 'friend', n: 1, title: say('Zaprzyjaźnij się z sąsiadem', 'Befriend a neighbor'), pay: 50 },
   { key: 'bond', n: 100, title: say('Zdobądź pełne zaufanie', 'Earn full trust'), pay: 100 },
+  { key: 'visits', n: 16, title: say('Odwiedź 16 miejsc', 'Visit 16 places'), pay: 120 },
+  { key: 'stamp', n: 4, title: say('Zbierz cztery pieczątki', 'Collect four stamps'), pay: 85 },
   { key: 'trophy', n: 3, title: say('Zdobądź trzy puchary', 'Win three trophies'), pay: 150 },
+  {
+    key: 'visits',
+    n: places.length,
+    title: say('Poznaj wszystkie zakątki Przystani', 'Explore every corner of the Haven'),
+    pay: 250,
+  },
+  { key: 'stamp', n: 16, title: say('Uzupełnij paszport wypraw', 'Fill your adventure passport'), pay: 320 },
 ] as const;
 export type Goal = (typeof goals)[number];
 export const badge = (g: Goal) => g.key + g.n;
@@ -392,6 +406,7 @@ export function mood(a: Actor): [string, Phrase] {
 }
 export const memoryNames = {
   ...actions,
+  outing: say('Wyprawa z opiekunem', 'Out with my human'),
   adopt: say('Nowy dom', 'New home'),
   friend: say('Nowa przyjaźń', 'New friendship'),
   birthday: say('Urodziny', 'Birthday'),
@@ -439,7 +454,7 @@ export function partnerDistance(a: Actor, act: Act) {
   return nose + 0.753;
 }
 export type Round = {
-  kind: 'race' | 'track' | 'show' | 'swim';
+  kind: 'race' | 'track' | 'show' | 'swim' | 'outing';
   hits: number;
   index: number;
   elapsed: number;
@@ -630,6 +645,10 @@ export class Life {
   }
   cancel() {
     const s = this.s;
+    if (s.outing) {
+      this.stop(this.pup);
+      delete s.outing;
+    }
     this.round = null;
     this.pathBall = null;
     for (const member of s.family)
@@ -653,18 +672,35 @@ export class Life {
     if (!dest || this.round) return;
     this.cancel();
     this.s.travel = i;
+    const group = i >= 9 ? meetingPoints(i, this.s.family.length, this.s.active, this.nav) : undefined;
     this.s.family.forEach((a, j) => {
       const to = this.nav.nearest(
-        pt(
-          dest.x + (this.active === a ? 0 : (j % 2 ? 1 : -1) * (1.15 + 0.71 * j)),
-          dest.z + (this.active === a ? 0 : 1 + (j % 3) * 0.51),
-        ),
+        group?.[j] ??
+          pt(
+            dest.x + (this.active === a ? 0 : (j % 2 ? 1 : -1) * (1.15 + 0.71 * j)),
+            dest.z + (this.active === a ? 0 : 1 + (j % 3) * 0.51),
+          ),
       );
       if (instant) {
         this.stop(a);
         Object.assign(a, to);
       } else this.go(a, to);
     });
+    if (instant) this.arrive(i);
+  }
+  navigate(target: Point, instant = false) {
+    if (this.round) return;
+    const s = this.s;
+    const group = groupAt(target, this.nav, s.active, s.family.length);
+    const i = district(group[s.active]!);
+    this.cancel();
+    s.travel = i;
+    for (const [j, a] of s.family.entries()) {
+      if (instant) {
+        this.stop(a);
+        Object.assign(a, group[j]);
+      } else this.go(a, group[j]!);
+    }
     if (instant) this.arrive(i);
   }
   private arrive(place: number) {
@@ -1422,7 +1458,7 @@ export class Life {
     this.advanceStory(a, act);
     this.cancel();
   }
-  private advance(a: Actor, dt: number) {
+  advance(a: Actor, dt: number) {
     const dest = a.path[0];
     if (!dest) {
       a.move = 0;
@@ -1618,6 +1654,11 @@ export class Life {
     const s = this.s,
       r = this.round,
       j = s.task;
+    if (r?.kind === 'outing' && s.outing) {
+      outingStep(this, dt, steering);
+      if (!s.outing) this.addTime(11);
+      return;
+    }
     if (r) {
       if (r.kind === 'swim' && j?.dip) {
         const d = j.dip;
@@ -1777,6 +1818,10 @@ export function restore(raw: string | null): Life | null {
       const d = (s.task.dip ??= enter(s.count.swim ?? 0));
       game.round = swimRound(d);
     }
+    if (s.outing && !s.task) {
+      if (s.outing.kind === 'hike' || s.outing.kind === 'balloon') game.round = openRound();
+      else delete s.outing;
+    } else delete s.outing;
     if (s.task?.ball) game.pathBall = s.task.ball;
     return game;
   } catch {

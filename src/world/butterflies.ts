@@ -4,7 +4,7 @@ import { indoors } from '../climate.ts';
 import type { Sight } from './visibility.ts';
 
 const { sin, cos, PI } = Math;
-const max = 96;
+const max = 240;
 // The forewing and hindwing share one hinge. Ink along the rim, pale
 // eyespots and veins remain legible as the pair closes over the thorax.
 function wing() {
@@ -60,9 +60,9 @@ function flights(perches: T.Vector3[]) {
     indoors(p) ||
     hazards.some((f) => Math.abs(p.x - f.x) < f.w * 0.5 + 0.196 && Math.abs(p.z - f.z) < f.d * 0.5 + 0.196);
   const occupied = new Set<T.Vector3>();
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 25; i++) {
     const choices = perches.filter((f) => district(f) === i);
-    const target = routes.length + 4;
+    const target = routes.length + (i === 18 ? 19 : i >= 9 ? 2 : 4);
     if (i === 4) choices.sort((a, b) => Math.abs(a.z - 4.686) - Math.abs(b.z - 4.686));
     for (const a of choices) {
       if (occupied.has(a)) continue;

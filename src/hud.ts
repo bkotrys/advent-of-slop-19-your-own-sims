@@ -14,6 +14,8 @@ import {
   residents,
   tricks,
 } from './life.ts';
+import { hikeMarkers, startKey, outingPad } from './outings/hud.ts';
+import { minimap, radar } from './radar.ts';
 import type { View } from './view.ts';
 import { type Decor, places, distance, decor } from './town.ts';
 import { $, txt, tr, l, button, circle, icon, esc, actIcons, cash, face, percent } from './common.ts';
@@ -53,7 +55,7 @@ export function buildHud(g: Life) {
  ${button('decor', icon('furnish') + '<span>' + l('Wystrój', 'Decor') + '</span>', 'quick')}
  </div>
  <div id="goal"></div><div id="scent"></div>
- <div id="camera">${circle('zoom:1', 'plus', l('Przybliż', 'Zoom in'))}${circle('zoom:-1', 'less', l('Oddal', 'Zoom out'))}${circle('rotate:-1', 'retry', l('Obróć w lewo', 'Turn left'))}${circle('rotate:1', 'turn', l('Obróć w prawo', 'Turn right'))}${circle('follow', 'center', l('Wróć do postaci', 'Find character'))}</div>
+ ${minimap()}<div id="camera">${circle('zoom:1', 'plus', l('Przybliż', 'Zoom in'))}${circle('zoom:-1', 'less', l('Oddal', 'Zoom out'))}${circle('rotate:-1', 'retry', l('Obróć w lewo', 'Turn left'))}${circle('rotate:1', 'turn', l('Obróć w prawo', 'Turn right'))}${circle('follow', 'center', l('Wróć do postaci', 'Find character'))}</div>
  <div id="squad"><div id="portraits"></div>${button('current', `<span class="who"><b id="who"></b><span id="feeling"></span>${icon('right')}</span><span class="meters">${needs.map((n, k) => `<span class="need" title="${tr(needNames[n])}" style="color:${tones[k]}">${icon(needIcons[k]!)}${percent(0, tones[k]!)}</span>`).join('')}</span>`, 'box current', l('Karta postaci', 'Character profile'))}</div>
  <div id="context"></div>
  <div id="dock"></div><div id="busy"></div>`;
@@ -66,6 +68,7 @@ function move(el: HTMLElement, v: { x: number; y: number }) {
   el.style.transform = `translate(${Math.round(v.x)}px,${Math.round(v.y)}px) translate(-50%,-100%)`;
 }
 export function project(g: Life, view: View, placement?: Decor) {
+  if (g.s.outing) hikeMarkers(g, view);
   const hide = !!g.round || !!placement;
   const a = g.active,
     el = $('marker');
@@ -136,6 +139,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
     a = g.active,
     h = g.here,
     d = day(s);
+  if (!g.round) radar(g);
   txt('time', time(s.minutes));
   txt('day', l('Dzień ', 'Day ') + d);
   txt('speed', speed + '×');
@@ -219,6 +223,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
       'pill sniffKey',
     );
   }
+  if (!text && h >= 9 && !task && !a.path.length && s.travel === -1 && !g.round) text = startKey(g);
   set($('scent'), text);
   const activity = task
     ? tr(actions[task.act]) +
@@ -244,6 +249,10 @@ export function gamepad(g: Life) {
   if (!r) {
     if (el.childElementCount) el.replaceChildren();
     el.dataset.key = '';
+    return;
+  }
+  if (g.s.outing) {
+    outingPad(g, el);
     return;
   }
   if (r.kind === 'swim' && g.dip) {

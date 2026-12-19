@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { grain, painted } from './textures.ts';
+import { paper } from '../atlas.ts';
 import { paintGround } from './paving.ts';
 
 export type Meadow = (x: number, z: number, radius?: number) => boolean;
@@ -7,12 +8,12 @@ export type Meadow = (x: number, z: number, radius?: number) => boolean;
 // vegetation out of the arena and the open floor of the house.
 export function meadow(map: T.CanvasTexture): Meadow {
   const c = document.createElement('canvas');
-  const w = (c.width = c.height = 480);
+  const w = (c.width = c.height = paper * 5);
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(map.image as HTMLCanvasElement, 0, 0, w, w);
   const bytes = g.getImageData(0, 0, w, w).data;
   const green = (x: number, z: number) => {
-    const i = 4 * (Math.floor((x + 48) * 5) + w * Math.floor((z + 48) * 5));
+    const i = 4 * (Math.floor((x + paper / 2) * 5) + w * Math.floor((z + paper / 2) * 5));
     return bytes[i + 1]! > bytes[i]! + 5 && bytes[i + 1]! > bytes[i + 2]! + 12;
   };
   return (x, z, r = 0) => {
@@ -26,9 +27,9 @@ export function groundWeather(time: number, shower: number, light: number, cloud
   sky.value.set(time, shower, light, cloud);
 }
 export function terrain() {
-  const map = painted(innerWidth < 680 ? 1536 : 2048, paintGround);
-  const width = 152;
-  map.repeat.setScalar(width / 96);
+  const map = painted(innerWidth < 680 ? 2304 : 3584, paintGround);
+  const width = 256;
+  map.repeat.setScalar(width / paper);
   map.center.set(0.5, 0.5);
   const material = new T.MeshStandardMaterial({ map, roughness: 0.957 });
   material.customProgramCacheKey = () => 'meadow-strokes-1';
@@ -44,7 +45,7 @@ export function terrain() {
           '#include <map_fragment>',
           `
       #include <map_fragment>
-      vec2 turfUv=vMapUv*11.;
+      vec2 turfUv=vMapUv*22.;
       vec4 hue=texture2D(uGrain,turfUv);
       vec4 dab=texture2D(uGrain,turfUv*vec2(1.63,1.949)+vec2(.34,.08)*hue.rg);
       vec3 ink=diffuseColor.rgb;
@@ -53,7 +54,7 @@ export function terrain() {
       float detail=.124*(hue.a-.5)+.065*(hue.b-.5);
       ink*=1.+turf*(.488+.512*grass)+detail;
       ink+=grass*vec3(.039,.032,-.011)*(hue.r+dab.r-.92);
-      vec2 yard=(vMapUv-.5)*vec2(96.,-96.);
+      vec2 yard=(vMapUv-.5)*vec2(${paper}.,-${paper}.);
       float weatherTime=uSky.x;
       float wet=uSky.y;
       float light=uSky.z;

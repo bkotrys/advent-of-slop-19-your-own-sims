@@ -1,0 +1,663 @@
+#hud .radar {
+  --diameter: clamp(126px, min(14vw, 20dvh), 184px);
+  width: var(--diameter);
+  height: var(--diameter);
+  position: absolute;
+  display: block;
+  right: var(--edge);
+  bottom: calc(var(--safe) + 52px);
+  border: 4px solid #fff9db;
+  background: #fff8df;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #a887533d,
+    0 4px 0 #89633db8,
+    0 8px 18px #3b2e184b;
+}
+.radar canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  pointer-events: none;
+}
+.radar i,
+.radar b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font:
+    900 12px/1 'Nunito Variable',
+    sans-serif;
+  color: #fff9dd;
+  text-shadow: 0 1px 2px #0005;
+  background: #15594e;
+  border: 2px solid #fff6cf;
+  box-shadow: 0 2px 6px #18312a70;
+}
+.radar i {
+  left: 50%;
+  top: -9px;
+  translate: -50% 0;
+  padding: 2px 7px;
+  border-radius: 11px;
+}
+.radar b {
+  bottom: 0;
+  right: 0;
+  font-size: 14px;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+}
+.radar:hover b {
+  color: #15493f;
+  background: #ffca50;
+}
+@media (min-width: 901px) and (max-height: 726px) {
+  #hud .radar {
+    --diameter: clamp(96px, 16.3dvh, 131px);
+  }
+  #hud #quick {
+    top: 45%;
+  }
+}
+@media (min-width: 681px) and (max-width: 900px) {
+  #hud .radar {
+    --diameter: clamp(104px, 15dvh, 128px);
+    bottom: calc(var(--safe) + 49px);
+  }
+}
+@media (max-width: 680px) {
+  #hud .radar {
+    --diameter: clamp(88px, 26vw, 123px);
+    bottom: calc(var(--safe) + 80px);
+    border-width: 3px;
+  }
+  .radar b {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+  .radar i {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  #hud #camera {
+    top: 44%;
+    bottom: auto;
+    left: var(--edge);
+    right: auto;
+    translate: 0 -50%;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+@media (max-height: 680px) and (min-height: 551px) {
+  #hud .radar {
+    --diameter: 96px;
+  }
+  #hud #quick {
+    top: 27%;
+    translate: none;
+    gap: 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #hud .radar {
+    --diameter: clamp(84px, 24dvh, 122px);
+    right: calc(var(--edge) + 56px);
+    bottom: calc(var(--safe) + 44px);
+    border-width: 3px;
+  }
+  #hud #camera {
+    flex-direction: row;
+    bottom: var(--safe);
+    right: var(--edge);
+    left: auto;
+    top: auto;
+    translate: none;
+  }
+  .radar b {
+    width: 23px;
+    height: 23px;
+    font-size: 10px;
+  }
+  .radar i {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+}
+dialog.surveyPanel {
+  --chart: min(75dvh, 772px, calc(93vw - 250px));
+  width: max-content;
+  max-height: 96dvh;
+}
+.surveyPanel header {
+  padding: 9px 16px;
+  gap: 12px;
+}
+.surveyBody {
+  padding: 10px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: var(--chart) 220px;
+  align-items: stretch;
+}
+.overhead {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  align-self: start;
+}
+#world {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: crosshair;
+  touch-action: none;
+}
+#world:active {
+  cursor: grabbing;
+}
+.surveyTools {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.surveyTools .circle {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.surveyControls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 12px 8px 6px 0;
+  justify-content: center;
+}
+.routeNow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px dashed #e2c491;
+  padding-bottom: 14px;
+}
+.routeNow > svg {
+  color: #147156;
+  font-size: 26px;
+}
+.routeNow small {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.routeNow h3 {
+  margin-top: 3px;
+}
+.mapLead {
+  font-size: 16px;
+  line-height: 1.26;
+  font-weight: 900;
+  color: #183f34;
+}
+.mapHelp {
+  font-size: 14px;
+  line-height: 1.25;
+  color: #7a5738;
+}
+.switchTravel {
+  background: #f0d7a2;
+  border-radius: 22px;
+  padding: 4px;
+  display: flex;
+  gap: 2px;
+}
+.switchTravel button {
+  flex: 1;
+  padding: 9px 7px;
+  color: #613f22;
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 900;
+  gap: 4px;
+  border-radius: 26px;
+}
+.switchTravel [aria-pressed='true'] {
+  color: white;
+  background: #196558;
+  box-shadow: 0 2px 2px #6037093b;
+}
+.toggleNames {
+  padding: 7px 10px;
+  font-size: 15px;
+  border: 1px solid #d5bd85;
+  border-radius: 12px;
+  background: #fffdf6;
+}
+.toggleNames[aria-pressed='true'] {
+  color: #fffce6;
+  background: #207964;
+}
+.surveyControls .primary {
+  font-size: 18px;
+  padding: 12px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 6px;
+  color: #69421d;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend span:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fffdfa;
+  border-radius: 50%;
+  background: #1064ce;
+  box-shadow: 0 2px 2px #7f532440;
+}
+.legend span + span:before {
+  background: #843da5;
+}
+#mapHint {
+  position: absolute;
+  background: #fff9e6ef;
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+  translate: -50% -50%;
+  padding: 5px 11px;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--pine);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#routeProgress .compactHelp {
+  display: none;
+}
+#routeProgress {
+  color: #155948;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-height: 41px;
+  font-size: 14px;
+  font-weight: 900;
+}
+#routeProgress button {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+#routeProgress button:hover {
+  background: #f8df99;
+}
+@media (max-height: 705px) {
+  .surveyControls {
+    gap: 9px;
+    padding-top: 6px;
+  }
+  .routeNow {
+    padding-bottom: 8px;
+  }
+  .surveyControls .primary {
+    font-size: 16px;
+    padding: 10px;
+  }
+  .mapHelp {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 795px), (max-width: 580px) {
+  dialog.surveyPanel {
+    --chart: min(calc(93vw - 17px), calc(95dvh - 278px));
+  }
+  .surveyPanel header {
+    padding: 7px 10px;
+    gap: 7px;
+  }
+  .surveyPanel header h2 {
+    font-size: clamp(18px, 5.6vw, 23px);
+  }
+  .surveyPanel header > svg {
+    display: none;
+  }
+  .surveyBody {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 7px;
+    width: calc(max(79vw, var(--chart)) + 14px);
+  }
+  .overhead {
+    width: var(--chart);
+    margin: auto;
+  }
+  .surveyControls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+    padding: 0 4px 5px;
+  }
+  .routeNow {
+    gap: 4px;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .routeNow > svg,
+  .mapHelp,
+  .legend {
+    display: none;
+  }
+  .routeNow small {
+    font-size: 12px;
+  }
+  .routeNow h3 {
+    font-size: 17px;
+    margin: 0;
+  }
+  .mapLead {
+    grid-column: 1/3;
+    grid-row: 1;
+    text-align: center;
+    font-size: 14px;
+  }
+  .switchTravel {
+    padding: 3px;
+  }
+  .switchTravel button {
+    font-size: 14px;
+    padding: 9px 8px;
+  }
+  .switchTravel svg,
+  .surveyControls .primary svg {
+    display: none;
+  }
+  .toggleNames {
+    font-size: 14px;
+    min-height: 39px;
+    padding: 6px;
+  }
+  #routeProgress {
+    grid-column: 1/3;
+    grid-row: 3;
+    min-height: 30px;
+  }
+  .routeNow h3 {
+    line-height: 1;
+    height: 2em;
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+  .routeNow > div {
+    max-width: 100%;
+  }
+  .routeNow small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .surveyControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #routeProgress .compactHelp {
+    display: block;
+    font-size: 12px;
+    color: #795125;
+  }
+  @media (max-width: 350px) {
+    .surveyControls {
+      gap: 4px;
+    }
+    .routeNow h3 {
+      font-size: 14px;
+    }
+    .switchTravel button {
+      min-width: 0;
+      line-height: 1;
+    }
+  }
+  .surveyControls .primary {
+    font-size: 15px;
+    padding: 10px 6px;
+  }
+  .surveyTools {
+    gap: 6px;
+    right: 6px;
+    top: 6px;
+  }
+  .surveyTools .circle {
+    width: 31px;
+    height: 31px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  dialog.surveyPanel {
+    --chart: min(calc(96dvh - 65px), calc(93vw - 217px));
+  }
+  .surveyBody {
+    padding: 5px;
+    grid-template-columns: var(--chart) 193px;
+  }
+  .surveyPanel header {
+    padding: 4px 10px;
+  }
+  .surveyPanel h2 {
+    font-size: 19px;
+  }
+  .surveyPanel header .circle {
+    width: 28px;
+    height: 28px;
+  }
+  .surveyPanel .mapToggle {
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+  .surveyControls {
+    gap: 7px;
+    padding: 2px 5px 4px 0;
+  }
+  .surveyControls .primary {
+    padding: 8px 6px;
+    font-size: 15px;
+  }
+  .legend,
+  .mapHelp,
+  .routeNow > svg {
+    display: none;
+  }
+  .routeNow {
+    padding: 0;
+    border: none;
+  }
+  .routeNow h3 {
+    font-size: 17px;
+  }
+  .routeNow small,
+  .mapLead {
+    font-size: 13px;
+  }
+  .toggleNames {
+    font-size: 13px;
+    padding: 5px;
+  }
+  #routeProgress {
+    font-size: 13px;
+    min-height: 29px;
+  }
+  .surveyTools .circle {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 425px) {
+  .havenMap .surveySwitch {
+    display: none;
+  }
+}
+@media (max-width: 349px) {
+  #hud .radar {
+    --diameter: 80px;
+  }
+  #squad #portraits {
+    gap: 4px;
+    padding-left: 1px;
+  }
+  #squad .portrait {
+    font-size: 10px;
+  }
+  .switchTravel button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 796px) and (min-height: 570px) {
+  .surveyBody .overhead {
+    overflow: visible;
+  }
+  .surveyBody #world {
+    border-radius: 18px;
+  }
+  .surveyBody .surveyTools {
+    right: -222px;
+    top: 3px;
+    flex-direction: row;
+    gap: 12px;
+    width: 210px;
+    justify-content: center;
+  }
+  .surveyBody .surveyControls {
+    padding-top: 48px;
+  }
+}
+@media (orientation: portrait) and (max-width: 795px), (max-width: 580px) {
+  .surveyBody .overhead {
+    overflow: visible;
+    margin-bottom: 37px;
+  }
+  .surveyBody #world {
+    border-radius: 16px;
+  }
+  .surveyBody .surveyTools {
+    flex-direction: row;
+    gap: 16px;
+    right: 50%;
+    translate: 50% 0;
+    top: auto;
+    bottom: -36px;
+  }
+  .airChart .toggleNames {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .airChart .primary {
+    grid-column: 1/3;
+  }
+  .surveyBody .surveyTools .circle {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (min-width: 581px) and (max-height: 569px) and (orientation: landscape),
+  (min-width: 581px) and (max-width: 795px) and (orientation: landscape) {
+  .surveyBody .overhead {
+    overflow: visible;
+  }
+  .surveyBody #world {
+    border-radius: 16px;
+  }
+  .surveyBody .surveyTools {
+    right: -39px;
+    top: 3px;
+    flex-direction: column;
+    gap: 10px;
+    width: 32px;
+    align-items: center;
+  }
+  .surveyBody {
+    column-gap: 49px;
+  }
+  dialog.surveyPanel {
+    --chart: min(calc(96dvh - 76px), calc(93vw - 285px));
+  }
+  .surveyBody .surveyControls {
+    padding-top: 4px;
+  }
+  .surveyTools .circle {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-width: 580px) and (orientation: landscape) {
+  .surveyBody .overhead {
+    margin-bottom: 0;
+  }
+  .surveyBody .surveyTools {
+    left: 6px;
+    right: auto;
+    translate: none;
+    top: 6px;
+    bottom: auto;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .surveyBody {
+    display: grid;
+    width: max-content;
+    column-gap: 8px;
+  }
+  .surveyControls {
+    display: flex;
+  }
+  .surveyPanel .routeNow {
+    display: none;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .airChart .routeNow h3 {
+    font-size: 15px;
+  }
+  .airChart .surveyControls {
+    gap: 4px;
+  }
+  .airChart .surveyTools {
+    gap: 10px;
+  }
+}
+@media (max-width: 580px) and (orientation: landscape) {
+  .surveyBody .overhead {
+    overflow: visible;
+  }
+  .surveyBody .surveyTools {
+    right: -36px;
+    left: auto;
+    top: 3px;
+    gap: 7px;
+  }
+  .surveyBody {
+    column-gap: 42px;
+  }
+  dialog.surveyPanel {
+    --chart: min(calc(96dvh - 76px), calc(93vw - 245px));
+  }
+}

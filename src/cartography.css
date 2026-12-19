@@ -1,0 +1,458 @@
+dialog.wide.havenMap {
+  width: min(95vw, 1080px, max(818px, calc((100dvh - 211px) * 1.5)));
+  max-height: calc(100dvh - 36px);
+  overscroll-behavior: contain;
+}
+.havenMap header {
+  padding: 10px 15px 10px 20px;
+  gap: 12px;
+}
+.mapToggle,
+.seenCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 900;
+}
+.mapToggle {
+  color: var(--pine);
+  background: #fffaf0;
+  border: 1px solid #e6ca8e;
+  border-radius: 22px;
+  padding: 8px 14px;
+}
+.seenCount {
+  font-size: 15px;
+  color: #245b4e;
+}
+.seenCount svg {
+  color: white;
+  background: #237954;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  padding: 3px;
+  stroke-width: 4;
+}
+.havenMap :is(.townMap, .searchMap) {
+  position: relative;
+  margin: 12px 12px 0;
+  height: min(calc((min(95vw, 1080px) - 32px) / 1.5), max(334px, calc(100dvh - 212px)));
+  border-radius: 17px;
+  overflow: hidden;
+}
+.townMap {
+  display: grid;
+  /* Paths on the illustrated map sit at these image coordinates. */
+  grid-template-columns: 21% 19.8% 19.2% 19.7% 20.3%;
+  grid-template-rows: 19.2% 19.2% 18.9% 18.6% 24.1%;
+  background: #aacc6f url(./haven-map.webp) center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 12px #39341275;
+}
+.district {
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  border-radius: 14px;
+  padding: 0 1px 2px;
+  color: #402d20;
+}
+.district b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: #fff9e6f5;
+  border: 1.75px solid #fffef7;
+  box-shadow: 0 3px 4px #40250866;
+  border-radius: 24px;
+  max-width: 100%;
+  padding: 3px 10px;
+  font: 800 clamp(13px, 1.58vw, 16px)/1.04 var(--display);
+  white-space: nowrap;
+  transform: translateY(25%);
+}
+.shortName {
+  display: none;
+}
+.district:nth-last-child(-n + 5) {
+  padding-bottom: 7px;
+}
+.district:nth-last-child(-n + 5) b {
+  transform: none;
+}
+.district[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 4px #ffcf39,
+    inset 0 0 0 6px #fff8cc,
+    inset 0 0 22px #8834149e;
+  z-index: 1;
+}
+.district:focus-visible {
+  outline-offset: -5px;
+}
+.district[aria-pressed='true'] b,
+.district:hover b {
+  background: #165748;
+  color: white;
+}
+.havenMap em {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid #fffbe7;
+  box-shadow: 0 2px 6px #221f1366;
+  font-size: 17px;
+  padding: 0.29em;
+  color: #fff;
+}
+.district em {
+  position: absolute;
+  top: 8%;
+  right: 6%;
+}
+.havenMap em.stop-pin {
+  background: #d54b2b;
+}
+.havenMap em.stop-pack {
+  background: #3682cd;
+}
+.havenMap em.stop-book {
+  background: #864db0;
+}
+.havenMap em.stop-check {
+  background: #228262;
+  font-size: 12px;
+}
+.havenMap em svg {
+  stroke-width: 3;
+}
+.havenMap footer.journey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px 15px 21px;
+  gap: 15px;
+  position: sticky;
+  bottom: 0;
+  background: var(--cream);
+  z-index: 4;
+}
+.journeyKeys,
+.journeyTitle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.journeyKeys {
+  flex: none;
+}
+.journeyTitle {
+  min-width: 0;
+}
+.journeyTitle > svg {
+  color: var(--mark);
+  font-size: 31px;
+  flex-shrink: 0;
+}
+.journeyTitle h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 23px;
+}
+.journeyTitle h3 span {
+  color: #7f5632;
+  font:
+    900 14px/1 'Nunito Variable',
+    sans-serif;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.journeyTitle p {
+  margin: 1px 0 0;
+  color: #74502d;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.26;
+}
+.journeyKeys :is(.primary, .secondary) {
+  font-size: 17px;
+  white-space: nowrap;
+  padding: 0.69em 1.06em;
+}
+.searchMap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.searchMap label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  color: #616748;
+  border: 2px solid var(--tan);
+  background: #fffcf5;
+  border-radius: 15px;
+}
+.searchMap label:focus-within {
+  border-color: var(--leaf);
+}
+.searchMap input {
+  border: none;
+  outline: none;
+  width: 100%;
+  padding: 0 4px;
+  background: none;
+  font-weight: 800;
+}
+.destinationList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 2px 5px 5px 2px;
+}
+.destination {
+  gap: 11px;
+  justify-content: flex-start;
+  padding: 10px 12px;
+  color: #31412e;
+  background: #fffef6;
+  border: 2px solid #eddcb9;
+  border-radius: 16px;
+  text-align: left;
+}
+.destination svg {
+  font-size: 19px;
+  flex: none;
+}
+.destination > svg:first-child {
+  color: var(--mark);
+  font-size: 23px;
+}
+.destination span {
+  flex: 1;
+}
+.destination b {
+  font: 800 19px/1 var(--display);
+}
+.destination small {
+  display: block;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.destination:is(:hover, [aria-pressed='true']) {
+  background: #e2f6d8;
+  border-color: #358768;
+}
+.destination:focus-visible {
+  outline-offset: -4px;
+}
+#noPlace {
+  padding: 10px;
+  grid-column: 1/-1;
+}
+@media (max-width: 895px) {
+  .journeyKeys {
+    gap: 7px;
+  }
+  .journeyKeys :is(.primary, .secondary) {
+    font-size: 15px;
+    padding-inline: 0.83em;
+  }
+  .journeyTitle h3 {
+    font-size: 20px;
+  }
+  .journeyTitle p {
+    font-size: 14px;
+  }
+  .district b {
+    padding: 3px 7px;
+    font-size: clamp(12px, 1.66vw, 15px);
+  }
+}
+@media (max-width: 716px) {
+  .havenMap header {
+    gap: 8px;
+    padding: 8px 10px 8px 13px;
+  }
+  .havenMap header h2 {
+    font-size: clamp(17px, 4.87vw, 23px);
+  }
+  .havenMap header > svg {
+    display: none;
+  }
+  .seenCount {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .seenCount svg {
+    width: 16px;
+    height: 16px;
+  }
+  .mapToggle {
+    font-size: 14px;
+    padding: 8px 11px;
+  }
+  .havenMap :is(.townMap, .searchMap) {
+    height: min(max(311px, calc(100dvh - 253px)), 95vw);
+    margin: 8px 6px 0;
+  }
+  .havenMap .searchMap {
+    height: max(288px, calc(100dvh - 253px));
+  }
+  .destinationList {
+    grid-template-columns: 1fr;
+  }
+  .district {
+    border-radius: 8px;
+  }
+  .district b {
+    padding: 3px 4px;
+    font-size: clamp(11px, 2.77vw, 15px);
+    border-width: 1px;
+  }
+  .district b span:first-child {
+    display: none;
+  }
+  .district .shortName {
+    display: block;
+  }
+  .district em,
+  .district em.stop-check {
+    font-size: 11px;
+    right: 5%;
+    top: 5%;
+    border-width: 1.5px;
+  }
+  .district[aria-pressed='true'] {
+    box-shadow:
+      inset 0 0 0 3px #ffbd24,
+      inset 0 0 0 4.5px #fff8cc;
+  }
+  .havenMap footer.journey {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+    padding: 10px 12px 13px;
+  }
+  .journeyTitle {
+    min-height: 54px;
+  }
+  .journeyTitle > svg {
+    font-size: 24px;
+  }
+  .journeyTitle h3 {
+    font-size: 21px;
+  }
+  .journeyTitle p {
+    font-size: 14px;
+  }
+  .journeyKeys {
+    justify-content: space-evenly;
+  }
+  .journeyKeys :is(.secondary, .primary) {
+    font-size: 16px;
+    padding: 0.712em 0.91em;
+  }
+  .journeyKeys:has(> :nth-child(3)) :is(.secondary, .primary) {
+    font-size: clamp(13px, 3.8vw, 16px);
+    padding-inline: 0.671em;
+  }
+}
+@media (max-width: 398px) {
+  .havenMap header {
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .mapToggle {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .mapToggle svg {
+    display: none;
+  }
+  .district b {
+    font-size: clamp(10px, 2.84vw, 11.3px);
+    padding-inline: 3px;
+  }
+  .journeyKeys:has(> :nth-child(3)) svg {
+    display: none;
+  }
+  .seenCount {
+    font-size: 12px;
+  }
+}
+@media (max-height: 545px) and (min-width: 590px) {
+  dialog.havenMap.wide {
+    max-height: 97dvh;
+    width: min(96vw, 890px);
+  }
+  .havenMap header {
+    padding: 4px 9px;
+  }
+  .havenMap header h2 {
+    font-size: 20px;
+  }
+  .havenMap header .circle {
+    width: 29px;
+    height: 29px;
+  }
+  .havenMap .mapToggle {
+    font-size: 13px;
+    padding: 5px 11px;
+  }
+  .havenMap :is(.townMap, .searchMap) {
+    height: max(206px, calc(97dvh - 119px));
+    margin: 4px 8px 0;
+  }
+  .havenMap footer.journey {
+    padding: 7px 12px 9px;
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+  }
+  .journeyKeys :is(.primary, .secondary) {
+    font-size: 14px;
+    padding: 0.68em 0.79em;
+  }
+  .journeyTitle > svg,
+  .journeyKeys:has(> :nth-child(3)) svg {
+    display: none;
+  }
+  .journeyTitle {
+    min-height: 45px;
+  }
+  .journeyTitle h3 {
+    font-size: 18px;
+  }
+  .journeyTitle p {
+    font-size: 12px;
+  }
+  .district b {
+    font-size: 12px;
+    line-height: 1;
+    padding: 2px 7px;
+    border-width: 1.25px;
+  }
+  .district em {
+    font-size: 12px;
+    top: 7%;
+    right: 8%;
+  }
+  .district:nth-last-child(-n + 5) {
+    padding-bottom: 3px;
+  }
+  .destinationList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

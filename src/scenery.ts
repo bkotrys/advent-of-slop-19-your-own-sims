@@ -1,3 +1,4 @@
+import { expanse } from './world/expanse.ts';
 import { fountain, pierSign } from './world/fountain.ts';
 import { fallenTree, campsite } from './world/outpost.ts';
 import { allotment, bench, mailbox, streetLamp, fence } from './world/yard.ts';
@@ -176,8 +177,9 @@ export function lot(i: number) {
   for (const f of fixtures.filter((f) => f.place === i)) {
     const h = group(root, f.x, 0.016, f.z, f.angle);
     h.userData.fixture = f;
-    furniture(f.type, h, undefined, i);
-    if (f.w && f.type !== 'pond') shadow(h, 0, 0, f.w * 1.648, f.d * 1.63, 0.058);
+    if (i < 9 || !expanse(h, f)) furniture(f.type, h, undefined, i);
+    if (f.w && f.type !== 'pond' && f.type !== 'stream' && f.type !== 'cascade')
+      shadow(h, 0, 0, f.w * 1.648, f.d * 1.63, 0.058);
   }
   if (i === 4) {
     for (const s of sides)

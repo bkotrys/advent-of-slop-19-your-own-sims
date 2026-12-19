@@ -872,7 +872,6 @@ select {
 .heroFace,
 .bonus,
 .goalRow,
-.where,
 .memory {
   display: flex;
   align-items: center;
@@ -1217,83 +1216,6 @@ select {
   background: #ffe194;
   color: #753915;
   padding: 9px 16px;
-}
-.where {
-  justify-content: space-between;
-  margin-top: 17px;
-}
-.townMap {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: 30% 34% 36%;
-  width: 100%;
-  aspect-ratio: 1.55;
-  max-height: 54vh;
-  min-height: 264px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: #a2c865 url(./town-map.webp) center/100% 100% no-repeat;
-  box-shadow: inset 0 0 5px #4733225c;
-}
-.district {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 0;
-  border-radius: 17px;
-  padding-bottom: 7px;
-  isolation: isolate;
-  color: var(--pine);
-}
-.district b {
-  font: 800 clamp(12px, 2.4vw, 16px)/1 var(--display);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 22px;
-  padding: 5px 13px 5px 8px;
-  box-shadow: 0 3px 4px #42391e63;
-  border: 2px solid #fffbea;
-  background: var(--cream);
-}
-.district b svg {
-  color: var(--mark);
-  width: 1.14em;
-  height: 1.14em;
-}
-.district em {
-  position: absolute;
-  right: 9px;
-  top: 8px;
-  display: grid;
-  place-items: center;
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px #27281b7d;
-  border-radius: 50%;
-  color: #fff;
-  background: #c34d30;
-  font-size: 15px;
-  padding: 4px;
-}
-.district .visited {
-  background: #267357;
-  font-size: 11px;
-}
-.district.picked {
-  box-shadow:
-    inset 0 0 0 4px #ffcf39,
-    inset 0 0 0 6px #fff8cc,
-    inset 0 0 19px #51311096;
-}
-.district.picked b,
-.district:hover b {
-  background: #1b6857;
-  color: white;
-}
-.district.picked b svg,
-.district:hover b svg {
-  color: #ffdc63;
 }
 .heroFace > .face {
   width: 92px;
@@ -1644,40 +1566,6 @@ select {
   }
   .gridTwo .option > svg {
     display: none;
-  }
-  .townMap {
-    aspect-ratio: 1.13;
-  }
-  .district {
-    border-radius: 11px;
-    padding-bottom: 6px;
-  }
-  .district b {
-    font-size: clamp(10px, 3vw, 14px);
-    padding: 4px 5px;
-    line-height: 1.1;
-    border-width: 1px;
-  }
-  .district b svg {
-    display: none;
-  }
-  .district em {
-    font-size: 10px;
-    right: 4px;
-    top: 4px;
-    padding: 3px;
-  }
-  .where h3 {
-    font-size: 17px;
-  }
-  .where b {
-    white-space: nowrap;
-  }
-  .where .tip {
-    font-size: 13px;
-  }
-  .where button {
-    font-size: 13px;
   }
   footer .primary,
   footer .secondary {

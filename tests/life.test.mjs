@@ -50,7 +50,7 @@ function race(game, hits = 3) {
 test('all pairs of districts and 300 seeded destinations have a collision-free route', () => {
   const points = places.map((q) => q.p);
   const random = seeded(1919);
-  const any = () => nearest(pt(random() * 76 - 38, random() * 76 - 38));
+  const any = () => nearest(pt(random() * 168 - 84, random() * 157 - 84));
   for (const [a, b] of [
     ...points.flatMap((x) => points.map((y) => [x, y])),
     ...Array.from({ length: 300 }, () => [any(), any()]),

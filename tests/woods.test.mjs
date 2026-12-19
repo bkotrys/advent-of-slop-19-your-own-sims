@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, Life } from '../src/life.ts';
-import { fixtures, Navigation, pt, edge, distance } from '../src/town.ts';
+import { fixtures, Navigation, pt, edge, coast, distance } from '../src/town.ts';
 const pack = () =>
   new Life(
     fresh('Dan', 2, 1, [
@@ -16,7 +16,7 @@ test('The corner paths are walkable all the way to the new rail and never wrap a
     for (const z of [-1, 1]) {
       const destination = pt(95 * x, 95 * z);
       const path = nav.route(from, destination);
-      assert.deepEqual(path.at(-1), pt(x * edge, z * edge));
+      assert.deepEqual(path.at(-1), pt(x * edge, z > 0 ? coast : -edge));
       assert.ok(!nav.walkable(destination));
       for (const to of path) {
         assert.ok(nav.line(from, to));

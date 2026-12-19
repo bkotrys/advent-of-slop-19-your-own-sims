@@ -16,8 +16,8 @@ let ttl = 0,
 for (let n = 0; n < 1000; n++) {
   if (n % 7 === 0) g = restore(JSON.stringify(g.s));
   if (n % 3 === 0) g.select(pick([0, 1, 2, 3, 4]));
-  if (n % 6 === 0) g.travel(Math.floor(random() * 9), random() > 0.5);
-  else if (n % 9 === 1) g.walk(pt(random() * 76 - 38, random() * 76 - 38));
+  if (n % 6 === 0) g.travel(Math.floor(random() * 25), random() > 0.5);
+  else if (n % 9 === 1) g.walk(pt(random() * 168 - 84, random() * 157 - 84));
   else {
     const act = pick([
       'meal',
@@ -44,7 +44,7 @@ for (let n = 0; n < 1000; n++) {
     ]);
     g.begin(act, act === 'play' ? pick([1, 2, 3, 4]) : 0);
   }
-  for (let step = 0; step < 2200; step++) {
+  for (let step = 0; step < 5600; step++) {
     if (g.round && random() < 0.12) g.input(Math.floor(random() * 4));
     g.step(1 / 30);
     ttl++;
@@ -57,7 +57,7 @@ for (let n = 0; n < 1000; n++) {
         for (let need of needs) assert.ok(Number.isFinite(p[need]) && p[need] >= 0 && p[need] <= 100);
       }
     if (!g.s.task && g.s.travel < 0 && !g.active.path.length) break;
-    if (step >= 2199) throw new Error('task stuck ' + JSON.stringify(g.s.task));
+    if (step >= 5599) throw new Error('task stuck ' + JSON.stringify(g.s.task));
   }
   g.news.length = 0;
 }

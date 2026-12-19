@@ -1,21 +1,17 @@
 import './style.css';
+import { passport, pointSpot } from './outings/hud.ts';
+import { beginOuting, chooseLanding, pointAt, suggest } from './outings/play.ts';
+import { exit as mazeExit } from './outings/hike.ts';
+import { flightHeight } from './outings/balloon.ts';
+import { survey, livePanel } from './radar.ts';
+import { mapPanel, nextPlace, focusPlace, updateDestination, mapSearch } from './cartography.ts';
 import { chooseTarget, comeBack, guide as guideSwim } from './swim.ts';
 import './creator.css';
 import { type Life, Life as World, restore, dog, actions, type Act } from './life.ts';
 import { pt, clamp, distance, decor, fixtures, places, type Point, type Decor } from './town.ts';
 import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguage } from './common.ts';
 import { Creation, menu, guide } from './start.ts';
-import {
-  mapPanel,
-  care,
-  placePanel,
-  details,
-  neighbor,
-  market,
-  pausePanel,
-  journal,
-  decorator,
-} from './panels.ts';
+import { care, placePanel, details, neighbor, market, pausePanel, journal, decorator } from './panels.ts';
 import { Photo } from './photos.ts';
 import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
 import { trail, gifts } from './trail.ts';
@@ -34,6 +30,8 @@ let creator = new Creation(),
   page = '',
   arg = 0,
   history: { page: string; arg: number }[] = [];
+let listMap = false;
+let sheet: ReturnType<typeof survey> | undefined;
 let speed = 1,
   previous = 0,
   uiTime = 0,
@@ -99,8 +97,14 @@ function drawPanel() {
     case 'settings':
       html = pausePanel(game || null, audio.on, audio.music);
       break;
+    case 'passport':
+      html = passport(g);
+      break;
+    case 'survey':
+      html = livePanel(g);
+      break;
     case 'map':
-      html = mapPanel(g, arg);
+      html = mapPanel(g, arg, listMap);
       wide = true;
       break;
     case 'place':
@@ -137,7 +141,27 @@ function drawPanel() {
       break;
   }
   dialog.classList.toggle('wide', wide);
+  dialog.classList.toggle('havenMap', page === 'map');
+  dialog.classList.toggle('surveyPanel', page === 'survey');
   dialog.innerHTML = html;
+  if (page === 'map') mapSearch(dialog);
+  sheet =
+    page === 'survey'
+      ? survey(g, (p, instant) => {
+          if (g.s.outing?.kind === 'balloon') {
+            chooseLanding(g, p);
+            close();
+            save();
+            return;
+          }
+          g.navigate(p, instant);
+          view?.follow();
+          dirty = true;
+          save();
+          handleNews(g);
+          if (instant) audio.play('bell');
+        })
+      : undefined;
   const drafting = page === 'create' || page === 'adopt';
   dialog.classList.toggle('draft', drafting);
   if (drafting) {
@@ -161,14 +185,17 @@ function drawPanel() {
 }
 function show(next: string, n = 0, replace = false) {
   if (page && !replace) history.push({ page, arg });
+  if (next === 'map' && page !== 'map') listMap = false;
   page = next;
   arg = n;
   keys.clear();
   pointers.clear();
   drawPanel();
   if (!dialog.open) dialog.showModal();
+  sheet?.update(true);
   dialog.scrollTop = 0;
-  dialog.querySelector<HTMLButtonElement>('header button')?.focus({ preventScroll: true });
+  if (page === 'map') focusPlace(dialog, arg);
+  else dialog.querySelector<HTMLButtonElement>('header button')?.focus({ preventScroll: true });
 }
 function redraw() {
   const scroll = dialog.scrollTop;
@@ -185,6 +212,7 @@ function close(all = true) {
   dialog.close();
   history = [];
   page = '';
+  sheet = undefined;
   keys.clear();
   previous = performance.now();
   dirty = true;
@@ -216,6 +244,7 @@ function handleNews(g: Life) {
   const list = g.news.splice(0);
   const last = list.at(-1)!;
   audio.play(last.sound, g.s.family[last.who]?.portrait);
+  if (page === 'survey') return;
   if (page) {
     message(tr(last.msg));
     return;
@@ -286,7 +315,7 @@ async function start(g: Life) {
   hud(g, speed, false);
   audio.play('start');
   save();
-  if (!g.s.count.pet && !g.s.task)
+  if (!g.round && !g.s.count.pet && !g.s.task && g.s.travel < 0)
     notify(
       l(
         'Kliknij ziemię, by iść. Wybierz serce, by przytulić psa.',
@@ -477,6 +506,7 @@ function command(key: string) {
     case 'care':
     case 'decor':
     case 'market':
+    case 'passport':
     case 'neighbor':
     case 'profile':
       show(cmd, n);
@@ -496,11 +526,35 @@ function command(key: string) {
     case 'speed':
       speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
       break;
+    case 'survey':
+      show('survey', 0, page === 'map');
+      break;
+    case 'returnPlay':
+      close();
+      break;
+    case 'locate':
+    case 'closer':
+    case 'farther':
+    case 'entire':
+    case 'onfoot':
+    case 'express':
+    case 'labels':
+    case 'stoptrip':
+      sheet?.action(cmd);
+      save();
+      break;
     case 'map':
-      show('map', g.here);
+      show('map', g.here, page === 'survey');
+      break;
+    case 'listmap':
+      listMap = !listMap;
+      show('map', arg, true);
       break;
     case 'dest':
-      show('map', n, page === 'map');
+      if (page === 'map') {
+        arg = n;
+        updateDestination(g, dialog, arg);
+      } else show('map', n);
       break;
     case 'goto':
     case 'walkto':
@@ -523,8 +577,31 @@ function command(key: string) {
       select(n);
       action('vet');
       break;
+    case 'outing':
+      close();
+      if (beginOuting(g, value ?? '')) {
+        view?.follow();
+        keys.clear();
+        $('notice').hidden = true;
+        save();
+      }
+      break;
+    case 'land':
+      chooseLanding(g);
+      break;
+    case 'sniffNext':
+      suggest(g);
+      break;
+    case 'findspot': {
+      const h = g.s.outing;
+      if (h?.kind === 'hike') pointAt(g, h.spots[n] ?? mazeExit);
+      break;
+    }
     case 'cancel':
       g.cancel();
+      keys.clear();
+      pointers.clear();
+      save();
       setMode();
       break;
     case 'shot':
@@ -770,12 +847,23 @@ function clickWorld(x: number, y: number) {
   g.walk(p);
   audio.play('click');
 }
+function guideOuting(e: PointerEvent) {
+  const g = game!;
+  const o = g.s.outing!;
+  const q = view!.projectDown(e.clientX, e.clientY, o.kind === 'balloon' ? flightHeight(o) : 0.087);
+  pointAt(g, pointSpot(g, q));
+}
 let dragged = false;
 canvas.onpointerdown = (e) => {
-  if (!game || (game.round && !game.dip) || page || e.button !== 0) return;
+  if (!game || (game.round && !game.dip && !game.s.outing) || page || e.button !== 0) return;
   if (!pointers.size) dragged = false;
   pointers.set(e.pointerId, pt(e.clientX, e.clientY));
   canvas.setPointerCapture(e.pointerId);
+  if (game.s.outing && view) {
+    dragged = true;
+    guideOuting(e);
+    return;
+  }
   if (game.dip && view) {
     dragged = true;
     chooseTarget(game.dip, view.projectDown(e.clientX, e.clientY, 0.386));
@@ -788,6 +876,14 @@ canvas.onpointermove = (e) => {
   }
   const q = pointers.get(e.pointerId);
   if (!q || !view) return;
+  if (game?.s.outing) {
+    const p = pt(e.clientX, e.clientY);
+    if (distance(q, p) > 5.2) {
+      guideOuting(e);
+      pointers.set(e.pointerId, p);
+    }
+    return;
+  }
   if (game?.dip) {
     if (distance(q, pt(e.clientX, e.clientY)) >= 4) {
       chooseTarget(game.dip, view.projectDown(e.clientX, e.clientY, 0.386));
@@ -818,6 +914,42 @@ canvas.onwheel = (e) => {
   if (!page && !game?.round) (photo ?? view)?.magnify(Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022));
 };
 document.onkeydown = (e) => {
+  if (game && page === 'survey' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const key = e.key.toLowerCase();
+    if (e.repeat) return;
+    const cmd = (
+      { '+': 'closer', '=': 'closer', '-': 'farther', c: 'locate', '0': 'entire' } as Record<string, string>
+    )[key];
+    if (key === 'n') {
+      e.preventDefault();
+      close(false);
+    } else if (key === 'm' && !game.round) {
+      e.preventDefault();
+      command('map');
+    } else if (cmd) {
+      e.preventDefault();
+      sheet?.action(cmd);
+    }
+    return;
+  }
+  if (game && page === 'map' && !listMap && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const sel = nextPlace(arg, e.key);
+    if (sel !== undefined) {
+      e.preventDefault();
+      arg = sel;
+      updateDestination(game, dialog, arg);
+    }
+    if (!e.repeat && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      close(false);
+      return;
+    }
+    if (!e.repeat && e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      command('survey');
+      return;
+    }
+  }
   if (
     !game ||
     page ||
@@ -846,6 +978,20 @@ document.onkeydown = (e) => {
         e.preventDefault();
         command(keys[key]!);
       }
+    }
+    return;
+  }
+  if (game.s.outing) {
+    const o = game.s.outing,
+      balloon = o.kind === 'balloon';
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowright', 'arrowleft'].includes(key)) {
+      e.preventDefault();
+      keys.add(key);
+    } else if (key === 'escape') command('cancel');
+    else if (balloon && (key === 'm' || key === 'n') && o.phase !== 'land') command('survey');
+    else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      command(balloon ? 'land' : 'sniffNext');
     }
     return;
   }
@@ -879,6 +1025,7 @@ document.onkeydown = (e) => {
     escape: 'pause',
     ' ': 'pause',
     m: 'map',
+    n: 'survey',
     p: 'shot:0',
     q: 'rotate:-1',
     e: 'rotate:1',
@@ -926,7 +1073,23 @@ function loop(now: number) {
   requestAnimationFrame(loop);
   const dt = clamp((now - previous) / 1000, 0, 0.2);
   previous = now;
-  if (!game || !view || document.hidden || (page && !dirty)) return;
+  if (!game || !view || document.hidden) return;
+  if (sheet) {
+    if (game.s.travel >= 0 && !game.round) {
+      let remaining = dt * speed;
+      while (remaining > 0) {
+        const n = Math.min(remaining, 1 / 45);
+        game.step(n);
+        remaining -= n;
+      }
+      saveTime += dt;
+      if (saveTime >= 3 || game.s.travel < 0) save();
+      handleNews(game);
+    }
+    sheet.update();
+    return;
+  }
+  if (page && !dirty) return;
   const g = game;
   if (photo) {
     view.draw(g, dt);

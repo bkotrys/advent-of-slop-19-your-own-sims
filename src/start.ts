@@ -227,8 +227,8 @@ export function guide() {
       'save',
       l('Gra zapisuje się sama', 'Your game saves itself'),
       l(
-        'Postępy są przechowywane w tej przeglądarce. Spacja wstrzymuje czas. M otwiera mapę.',
-        'Progress stays in this browser. Space pauses the game. Press M for the map.',
+        'Postępy są przechowywane w tej przeglądarce. Spacja wstrzymuje czas. M otwiera spis miejsc. N lub minimapa w prawym dolnym rogu otwiera mapę na żywo. Kliknij punkt, by tam pójść.',
+        'Progress stays in this browser. Space pauses time. Press M for places. Press N or tap the mini-map in the lower right to open the live map. Click anywhere to go there.',
       ),
     ],
   ];
