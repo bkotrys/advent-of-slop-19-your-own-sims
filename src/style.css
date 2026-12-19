@@ -2255,3 +2255,22 @@ select {
     display: none;
   }
 }
+.enterHint {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 520px) {
+  .enterHint {
+    display: inline-flex;
+    align-items: center;
+    font:
+      900 12px/1 'Nunito Variable',
+      sans-serif;
+    border-radius: 6px;
+    padding: 4px 6px;
+    background: #fff8df;
+    color: #613508;
+    border: 1px solid #aa631e91;
+    box-shadow: 0 1.6px 0 #995215aa;
+    margin: 0 1px 2px 3px;
+  }
+}

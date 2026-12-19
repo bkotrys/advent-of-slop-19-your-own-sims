@@ -18,7 +18,21 @@ import { hikeMarkers, startKey, outingPad } from './outings/hud.ts';
 import { minimap, radar } from './radar.ts';
 import type { View } from './view.ts';
 import { type Decor, places, distance, decor } from './town.ts';
-import { $, txt, tr, l, button, circle, icon, esc, actIcons, cash, face, percent } from './common.ts';
+import {
+  $,
+  txt,
+  tr,
+  l,
+  button,
+  enterButton,
+  circle,
+  icon,
+  esc,
+  actIcons,
+  cash,
+  face,
+  percent,
+} from './common.ts';
 import { swatches } from './start.ts';
 import { type Photo, poses, sets, greeting } from './photos.ts';
 
@@ -212,7 +226,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
   let text = '';
   if (track && !task && !a.path.length && s.travel === -1) {
     const d = distance(track, a);
-    text = button(
+    text = enterButton(
       'scent',
       icon('search') +
         (!dog(a)

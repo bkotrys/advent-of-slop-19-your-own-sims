@@ -8,7 +8,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 
 ## Controls
 
-- Click or tap the ground to move. WASD and the arrow keys also work. Choose a portrait or use 1–5 to change characters.
+- Click or tap the ground to move. WASD and the arrow keys also work. Enter activates the highlighted action, including scent hints, searches and balloon rides. Choose a portrait or use 1–5 to change characters.
 - Tap a dish to feed a dog, a bed or a bench to nap, or a bathtub to wash. The kitchen feeds the human. The shelf opens the journal. Water your garden to grow daisies, sunflowers, carrots, berries and pumpkins.
 - Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the illustrated atlas, J opens the journal and Space pauses.
 - Click the mini-map in the lower right or press N. Choose Walk and point anywhere on the live map to lead the family there. Click again to change direction. Drag to pan, pinch or scroll to zoom, or choose Fast travel for an instant trip. The gold arrow is you, blue dots are your family and purple dots are neighbors.
@@ -28,7 +28,7 @@ A WebGL 2 browser runs the entire simulation. One household is saved in this bro
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 153,207,233 input tokens (151,202,768 cached) and 542,764 output tokens, totaling 153,749,997 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 166,639,883 input tokens (164,523,702 cached) and 576,810 output tokens, totaling 167,216,693 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

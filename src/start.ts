@@ -187,8 +187,8 @@ export function guide() {
       'pointer',
       l('Ruszaj na spacer', 'Go for a walk'),
       l(
-        'Dotknij ziemi albo użyj klawiszy WASD lub strzałek. Przeciągaj mapę, zbliżaj dwoma palcami lub kółkiem myszy. Obracaj kamerę przyciskami lub Q i E.',
-        'Tap the ground or use WASD or the arrow keys. Drag to explore, pinch or scroll to zoom. Rotate with the buttons or Q and E.',
+        'Dotknij ziemi albo użyj klawiszy WASD lub strzałek. Naciśnij Enter, żeby wykonać akcję z żółtego przycisku. Przeciągaj mapę, zbliżaj dwoma palcami lub kółkiem myszy. Obracaj kamerę przyciskami lub Q i E.',
+        'Tap the ground or use WASD or the arrow keys. Press Enter for the action on the yellow button. Drag to explore, pinch or scroll to zoom. Rotate with the buttons or Q and E.',
       ),
     ],
     [

@@ -276,6 +276,16 @@ export const cash = (n: number) => `<span class="money"><i class="coin">${icon('
 export function button(key: string, body: string, cls = '', tip = '', extra = '') {
   return `<button type="button" class="${cls}" data-do="${key}" ${tip ? `title="${esc(tip)}" aria-label="${esc(tip)}"` : ''} ${extra}>${body}</button>`;
 }
+// Mark the one on-screen action that Enter can trigger while exploring.
+export function enterButton(key: string, body: string, cls = 'pill sniffKey') {
+  return button(
+    key,
+    body + '<kbd class="enterHint" aria-hidden="true">Enter</kbd>',
+    cls,
+    '',
+    'aria-keyshortcuts="Enter"',
+  );
+}
 export const circle = (key: string, name: string, label: string, cls = '') =>
   button(key, icon(name), 'circle ' + cls, label);
 export function languages() {

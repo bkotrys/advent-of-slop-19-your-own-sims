@@ -913,7 +913,20 @@ canvas.onwheel = (e) => {
   e.preventDefault();
   if (!page && !game?.round) (photo ?? view)?.magnify(Math.exp(-clamp(e.deltaY, -125, 125) * 0.0022));
 };
+let tabFocus = false;
+document.addEventListener(
+  'pointerdown',
+  () => {
+    tabFocus = false;
+  },
+  true,
+);
 document.onkeydown = (e) => {
+  if (e.key === 'Enter' && e.repeat && game && !e.isComposing) {
+    e.preventDefault();
+    return;
+  }
+  if (e.key !== 'Enter' && e.key !== 'Shift') tabFocus = e.key === 'Tab';
   if (game && page === 'survey' && !e.ctrlKey && !e.metaKey && !e.altKey) {
     const key = e.key.toLowerCase();
     if (e.repeat) return;
@@ -959,6 +972,18 @@ document.onkeydown = (e) => {
     (e.target instanceof Element && e.target.closest('advent-badge,input'))
   )
     return;
+  if (e.key === 'Enter' && !e.isComposing && !photo && !preview && !e.shiftKey) {
+    if (tabFocus && e.target instanceof HTMLButtonElement) return;
+    const action = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('#play button[aria-keyshortcuts="Enter"]:not(:disabled)'),
+    ).find((b) => b.getClientRects().length > 0);
+    if (action) {
+      e.preventDefault();
+      if (e.target instanceof HTMLButtonElement) e.target.blur();
+      action.click();
+      return;
+    }
+  }
   if (e.repeat) return;
   const key = e.key.toLowerCase();
   if (photo) {

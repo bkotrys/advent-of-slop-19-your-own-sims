@@ -1,7 +1,7 @@
 import { type Life } from '../life.ts';
 import { type Point, places, district, distance } from '../atlas.ts';
-import { $, l, button, circle, icon, esc, header, tr } from '../common.ts';
-import { type View } from '../view.ts';
+import { $, l, button, enterButton, circle, icon, esc, header, tr } from '../common.ts';
+import type { View } from '../view.ts';
 import { treats, nearestSpot, exit } from './hike.ts';
 import { stamps } from './play.ts';
 import { airRadar } from '../radar.ts';
@@ -82,7 +82,7 @@ export function startKey(g: Life) {
       : i === 16
         ? l('Wejdź do labiryntu', 'Enter the maze')
         : l('Szukaj', 'Search') + ' · ' + collection(i);
-  return button(i === 13 ? 'outing:balloon' : 'outing:hike', icon(iconFor(i)) + label, 'pill sniffKey');
+  return enterButton(i === 13 ? 'outing:balloon' : 'outing:hike', icon(iconFor(i)) + label, 'pill sniffKey');
 }
 const arrival = (dest: number) => tr(places[dest]!.name);
 export function outingPad(g: Life, el: HTMLElement) {
@@ -105,7 +105,7 @@ export function outingPad(g: Life, el: HTMLElement) {
         touch
           ? `<div class="airTools">
        <p>${l('Wskaż kierunek na ziemi lub użyj strzałek.', 'Tap the ground to steer or use the arrow keys.')}</p>
-       <div>${button('survey', icon('map') + l('Wybierz cel', 'Set course'), 'primary')}${button('land', icon('pin') + l('Ląduj tutaj', 'Land here'), 'secondary')}</div>
+       <div>${enterButton('survey', icon('map') + l('Wybierz cel', 'Set course'), 'primary')}${button('land', icon('pin') + l('Ląduj tutaj', 'Land here'), 'secondary')}</div>
       </div>${button('survey', '<canvas id="airCompass"></canvas>', 'flightMap', l('Ustal kurs', 'Set course'))}`
           : ''
       }
@@ -134,7 +134,7 @@ export function outingPad(g: Life, el: HTMLElement) {
     el.innerHTML = `<section class="searchGame">
      <div class="box excursionTitle">${icon('search')}<div><b>${title} · ${o.taken.length}/3</b><small>${detail}</small></div>${circle('cancel', 'close', l('Zakończ', 'Quit'))}</div>
      <div id="trailMarkers">${o.spots.map((_, i) => (o.taken.includes(i) ? '' : button('findspot:' + i, icon('down'), 'findSpot', title + ' ' + (i + 1), `id="mark${i}"`))).join('')}${last ? button('findspot:3', icon('flag'), 'findSpot', title, 'id="mark3"') : ''}</div>
-     <div class="hikeTools">${button('sniffNext', icon('paw') + l('Weź trop', 'Pick up scent'), 'primary')}<span class="pill" id="hikeTime"></span></div>
+     <div class="hikeTools">${enterButton('sniffNext', icon('paw') + l('Weź trop', 'Pick up scent'), 'primary')}<span class="pill" id="hikeTime"></span></div>
    </section>`;
   }
   const clock = $('hikeTime');
