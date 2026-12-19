@@ -12,6 +12,7 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 - Tap a dish to feed a dog, a bed or a bench to nap, or a bathtub to wash. The shelf opens the journal.
 - Tap the garden or press G at home. Choose seeds, then tap a plot to sow, water or harvest. Ask your dog for help to double the crop. Rain waters dry beds. Select a bed with 1–6, change seeds with Q/E and press Enter to work. Use B to make a bouquet from three flowers for the living room.
 - Open the kitchen or press K at home. Have a meal, or pick a biscuit recipe with 1–5. Add both ingredients, stir in circles, roll the dough up and down and cut out six biscuits. Change cutters with 1–3. Enter works at each step. Stop the oven in the green zone for three stars and a chef’s hat. Feed your dog, fill the jar or pack a box for the shelter. Feed a rescue dog there to share the box with all three dogs.
+- Open Settings to choose Smooth, Balanced or Sharp rendering. You can turn off the automatic close-ups during pet care. The game remembers both options on this device.
 - Drag to pan, pinch or scroll to zoom, press Q/E to rotate and C to center. M opens the illustrated atlas, J opens the journal and Space pauses.
 - Dogs may bring a ball or ask for a cuddle. Click the speech bubble or press R to grant a wish and earn trust. Enter works too when there is no yellow location action. Two dogs can start a game of tag by themselves, or pick their playmate under **More**. Older dogs prefer a quiet greeting.
 - In the journal, open **Neighbors** to invite someone for a walk. Tap their card under the clock to follow the two stops. Play tag with a guest dog, build friendships and earn a downloadable group portrait. Rescue dogs placed with a neighbor get their own walks, too.
@@ -40,7 +41,7 @@ A WebGL 2 browser runs the entire simulation. Use **My families** to switch betw
 
 ## How it was made
 
-OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 299,323,916 input tokens (295,595,125 cached) and 989,413 output tokens, totaling 300,313,329 tokens. The counts include repeated context reads.
+OpenAI Codex used the `gpt-6.3-astra` model for implementation, simulation testing and visual checks with Browser Use and Chrome. At the pre-publication checkpoint, the Day 19 session counters recorded 310,981,516 input tokens (307,156,618 cached) and 1,010,574 output tokens, totaling 311,992,090 tokens. The counts include repeated context reads.
 
 Use the Node version in `.nvmrc` and pnpm.
 

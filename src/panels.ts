@@ -1,5 +1,6 @@
 import { tracks, type Levels } from './audio/synth.ts';
 import { introduction, recap } from './visit-hud.ts';
+import { displayPanel } from './display.ts';
 import { styleNames, closet } from './rooms/wardrobe.ts';
 import { venueOption } from './rooms/hud.ts';
 import { albumLink } from './album-hud.ts';
@@ -389,6 +390,7 @@ export function pausePanel(g: Life | null, on: boolean, levels: Levels, temporar
  </div>`,
    )
    .join('')}</section>
+ ${displayPanel()}
  ${row('full', 'full', l('Pełny ekran', 'Full screen'))}
  ${row('help', 'help', l('Jak grać', 'How to play'))}
  ${g ? row('shot:0', 'camera', l('Rodzinne zdjęcie', 'Family photo')) : ''}

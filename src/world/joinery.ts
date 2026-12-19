@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { half } from './attributes.ts';
 import { sightline } from './sightline.ts';
 import { grain } from './textures.ts';
 
@@ -444,9 +445,9 @@ export class Joinery {
     const geo = new T.BufferGeometry();
     geo.setIndex(this.indices);
     geo.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3));
-    geo.setAttribute('normal', new T.Float32BufferAttribute(this.normals, 3));
-    geo.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3));
-    geo.setAttribute('layer', new T.Float32BufferAttribute(this.layers, 1));
+    geo.setAttribute('normal', half(this.normals));
+    geo.setAttribute('color', half(this.colors));
+    geo.setAttribute('layer', new T.Uint8BufferAttribute(this.layers, 1));
     geo.setAttribute('pattern', new T.Float32BufferAttribute(this.patterns, 3));
     geo.computeBoundingSphere();
     const mesh = new T.Mesh(geo, material);

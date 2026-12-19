@@ -45,6 +45,11 @@ export class District extends Batch {
     this.special.clear();
     this.update(roots);
   }
+  unload() {
+    this.root.visible = false;
+    this.replace([]);
+    this.buckets.clear();
+  }
   protected override finish(m: T.Mesh) {
     return m.geometry === shapes.shadow ? m.material : streetSurface;
   }

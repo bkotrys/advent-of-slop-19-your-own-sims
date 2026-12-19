@@ -56,6 +56,40 @@ export class Sight {
     this.dzShadow = sz;
     this.revision++;
   }
+  // Project the whole camera rectangle onto the ground and the top of
+  // a district. Its footprint is a longer rotated rectangle. Test separation
+  // on both camera axes AND both world axes before building any geometry.
+  crosses(box: { left: number; right: number; top: number; bottom: number }, height: number, slack = 2.3) {
+    const x = (box.left + box.right) * 0.5 - this.x,
+      z = (box.top + box.bottom) * 0.5 - this.z;
+    const w = (box.right - box.left) * 0.5 + slack,
+      d = (box.bottom - box.top) * 0.5 + slack;
+    const u = this.halfWidth + 0.86;
+    const v = (this.halfHeight + 0.86) / Math.max(this.sine, 0.001);
+    const cot = this.cosine / Math.max(this.sine, 0.001);
+    const sx = this.dx,
+      sz = this.dz,
+      ax = Math.abs(sx),
+      az = Math.abs(sz);
+    const overlap = (cx: number, cz: number, rx: number, rz: number, depth: number, extra: number) => {
+      const dv = v + extra;
+      const dx = cx - depth * sx,
+        dz = cz - depth * sz;
+      return (
+        Math.abs(dx) <= rx + u * az + dv * ax &&
+        Math.abs(dz) <= rz + u * ax + dv * az &&
+        Math.abs(dx * sz - dz * sx) <= u + rx * az + rz * ax &&
+        Math.abs(dx * sx + dz * sz) <= dv + rx * ax + rz * az
+      );
+    };
+    const ground = -this.y * cot,
+      reach = height * cot * 0.5;
+    if (overlap(x, z, w, d, ground + reach, reach)) return true;
+    // Offscreen canopies can cast a sunset shadow onto the visible ground.
+    const du = this.dxShadow * height * 0.5,
+      dv = this.dzShadow * height * 0.5;
+    return overlap(x + du, z + dv, w + Math.abs(du), d + Math.abs(dv), ground, 0);
+  }
   // Test in camera right and up directions. An object's feet can be outside
   // the picture while its crown or projected shadow is still visible.
   covers(x: number, y: number, z: number, radius: number, shadow = true) {
@@ -75,4 +109,18 @@ export class Sight {
     const spare = radius * 0.53;
     return Math.abs(flatU) <= w + spare && Math.abs(flatV) <= h + spare;
   }
+}
+// Preserve recently visited places while walking along a border. A wide shot
+// may need more districts than the budget, so never evict a visible district.
+export function coldSpots<T extends { rendered: number }>(
+  places: Map<number, T>,
+  revision: number,
+  limit: number,
+) {
+  if (places.size <= limit) return [];
+  return [...places.entries()]
+    .filter(([, v]) => v.rendered !== revision)
+    .sort((a, b) => a[1].rendered - b[1].rendered)
+    .slice(0, places.size - limit)
+    .map(([i]) => i);
 }

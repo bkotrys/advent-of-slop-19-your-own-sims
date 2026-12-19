@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3, OrthographicCamera } from 'three';
-import { seeded } from '../src/town.ts';
-import { Sight } from '../src/world/visibility.ts';
+import { seeded, fixtures, places } from '../src/town.ts';
+import { nearby } from '../src/world/stream.ts';
+import { half } from '../src/world/attributes.ts';
+import { Sight, coldSpots } from '../src/world/visibility.ts';
 
 test('Culling keeps props and projected shadows inside both landscape and portrait views', () => {
   const sight = new Sight();
@@ -36,6 +38,8 @@ test('Culling keeps props and projected shadows inside both landscape and portra
         if (Math.max(Math.abs(screen.x), Math.abs(screen.y)) <= 1) {
           samples++;
           assert.ok(sight.covers(v.x, v.y, v.z, 0, true));
+          const region = { left: v.x - 0.172, right: v.x + 0.426, top: v.z - 0.943, bottom: v.z + 0.11 };
+          assert.ok(sight.crosses(region, v.y, 0), 'on-screen footprint or shadow must load');
         }
       }
     }
@@ -54,4 +58,55 @@ test('Standing still reuses visible geometry while walking invalidates its bound
   view(25);
   assert.notEqual(sight.revision, old);
   assert.ok(sight.covers(25, 1, 0, 2));
+});
+test('The initial camera loads the area around the family and does not lose props on the waterfront or at the edges', () => {
+  const sight = new Sight();
+  sight.set(0, 0.65, 0, 0.51, 0.75, 21.52, 13.45, 900, 0.91, -0.4);
+  const loaded = places.map((_, k) => nearby(sight, k));
+  assert.ok(loaded[4]);
+  assert.ok(loaded.filter(Boolean).length < 10);
+  for (const f of fixtures) {
+    sight.set(f.x, 0.6, f.z, f.x * 0.163, 0.754, 8, 7.3, 800, -0.89, -0.42);
+    assert.ok(nearby(sight, f.place), f.place + ' missing ' + f.type);
+  }
+});
+test('Eviction protects every currently visible district even on an ultrawide display', () => {
+  const rows = new Map(
+    [8, 3, 14, 19, 10, 7, 13, 16, 6].map((n, i) => [n, { rendered: [8, 5, 9, 10, 10, 10, 10, 10, 6][i] }]),
+  );
+  assert.deepEqual(coldSpots(rows, 10, 9), []);
+  assert.deepEqual(coldSpots(rows, 10, 7), [3, 6]);
+  assert.deepEqual(coldSpots(rows, 10, 3), [3, 6, 8, 14]);
+});
+test('Compact vertex buffers preserve signed normals, subtle colours, and highlights brighter than white', () => {
+  const data = [-1, 0.001, 1, 1.63, 0.346, -0.556];
+  const attr = half(data);
+  assert.equal(attr.array.byteLength, data.length * 2);
+  assert.equal(attr.count, 2);
+  for (let i = 0; i < attr.count; i++) {
+    const values = [attr.getX(i), attr.getY(i), attr.getZ(i)];
+    values.forEach((v, j) => assert.ok(Math.abs(v - data[i * 3 + j]) < 0.001));
+  }
+});
+import { presets, quality, pixelRatio } from '../src/resolution.ts';
+test('Low resolution preserves UI size and the canvas stays within budget even on a wide high-DPI screen', () => {
+  assert.equal(quality(null), 'normal');
+  assert.equal(quality('bad-option'), 'normal');
+  const caps = [864000, 2350000, 3888000];
+  for (const [w, h, dpr] of [
+    [390, 844, 3],
+    [844, 390, 2],
+    [1440, 900, 1],
+    [1440, 900, 2],
+    [7680, 2160, 1.25],
+  ]) {
+    let last = 0;
+    for (const [k, m] of presets.entries()) {
+      const ratio = pixelRatio(m, w, h, dpr);
+      assert.ok(w * h * ratio * ratio <= caps[k] + 0.01);
+      assert.ok(Math.max(w, h) * ratio <= 4096.01);
+      assert.ok(ratio >= last && ratio > 0);
+      last = ratio;
+    }
+  }
 });

@@ -1,3 +1,5 @@
+import { display } from './display.ts';
+import { pixelRatio } from './resolution.ts';
 import { saveFrame } from './album.ts';
 import type { Anchor } from './models/rig.ts';
 import { HomeStage } from './hobbies/stage.ts';
@@ -26,10 +28,11 @@ import { garden } from './world/garden.ts';
 import { clearView, cutout } from './world/sightline.ts';
 import { terrain } from './world/terrain.ts';
 import { District } from './world/district.ts';
-import { Sight } from './world/visibility.ts';
+import { Sight, coldSpots } from './world/visibility.ts';
 import { Props } from './props.ts';
 import { T, Batch, group, part, shapes, type Group } from './sculpt.ts';
-import { ridge } from './world/ridge.ts';
+import { ranges } from './world/ridge.ts';
+import { nearby } from './world/stream.ts';
 import { lot, interior, furniture } from './scenery.ts';
 import { character, attention } from './cast.ts';
 import { type Life, type Actor, dog, size } from './life.ts';
@@ -37,7 +40,6 @@ import {
   places,
   edge,
   coast,
-  sectors,
   pt,
   distance,
   decor,
@@ -103,7 +105,7 @@ export class View {
   private pointer = new T.Raycaster();
   private puppets = new Map<Actor, Puppet>();
   private sight = new Sight();
-  private land = new District(this.scene);
+  private horizons = ranges(this.scene);
   private meadow: ReturnType<typeof garden>;
   private lots = places.map(() => new District(this.scene));
   private room = new District(this.scene);
@@ -128,7 +130,9 @@ export class View {
   private snapped = true;
   private showGuide = '';
   private stageTime = 0;
-  private scenery: { root: Group; high: { f: Fixture; node: Group }[] }[] = [];
+  private scenery = new Map<number, { root: Group; high: { f: Fixture; node: Group }[]; rendered: number }>();
+  private lotsRevision = -1;
+  private warmed = places.map(() => false);
   private scentMarks = group();
   private sparkles = group();
   private visiting?: RoomStage;
@@ -161,60 +165,8 @@ export class View {
     this.daylight = new Daylight(this.scene);
     const field = terrain();
     this.scene.add(field.plane, sea());
-    const nectar: T.Vector3[] = [];
-    this.meadow = garden(this.scene, field.meadow, nectar);
-    this.butterflies = new Butterflies(this.scene, nectar);
-    this.land.update([ridge()]);
-    for (let i = 0; i < places.length; i++) {
-      const g = lot(i);
-      const high = [];
-      for (const node of g.children) {
-        const f = node.userData.fixture as Fixture | undefined;
-        if (
-          f &&
-          [
-            'back',
-            'building',
-            'pine',
-            'tree',
-            'stand',
-            'aerostat',
-            'diskRack',
-            'crossing',
-            'bench',
-            'signpost',
-            'sailboat',
-            'tower',
-            'archway',
-            'snowPine',
-            'apple',
-            'sandcastle',
-            'turtleNest',
-            'beacon',
-            'palm',
-            'mill',
-            'bandstand',
-            'arbour',
-            'telescope',
-            'summit',
-            'parasol',
-            'tent',
-            'lantern',
-            'mail',
-            'cafeTable',
-            'hurdle',
-            'kennel',
-            'tunnel',
-            'log',
-            'shelf',
-            'kitchen',
-          ].includes(f.type)
-        )
-          high.push({ f, node: node as Group });
-      }
-      this.scenery.push({ root: g, high });
-      this.lots[i]!.update([g]);
-    }
+    this.butterflies = new Butterflies(this.scene);
+    this.meadow = garden(this.scene, field.meadow, (i, flowers) => this.butterflies.plant(i, flowers));
     for (const [w, c, y] of [
       [1.968, 0xfffdea, 0.129],
       [1.878, 0x24bd93, 0.143],
@@ -234,13 +186,67 @@ export class View {
       part(this.splash, 'ball', i % 2 ? 0xa9eded : 0xffffff, 0, 0, 0, 0.183, 0.192, 0.182);
     this.resize();
   }
+  private loadLot(i: number) {
+    const built = this.scenery.get(i);
+    if (built) {
+      built.rendered = this.sight.revision;
+      return built;
+    }
+    const g = lot(i);
+    const high = [];
+    for (const node of g.children) {
+      const f = node.userData.fixture as Fixture | undefined;
+      if (
+        f &&
+        [
+          'back',
+          'building',
+          'pine',
+          'tree',
+          'stand',
+          'aerostat',
+          'diskRack',
+          'crossing',
+          'bench',
+          'signpost',
+          'sailboat',
+          'tower',
+          'archway',
+          'snowPine',
+          'apple',
+          'sandcastle',
+          'turtleNest',
+          'beacon',
+          'palm',
+          'mill',
+          'bandstand',
+          'arbour',
+          'telescope',
+          'summit',
+          'parasol',
+          'tent',
+          'lantern',
+          'mail',
+          'cafeTable',
+          'hurdle',
+          'kennel',
+          'tunnel',
+          'log',
+          'shelf',
+          'kitchen',
+        ].includes(f.type)
+      )
+        high.push({ f, node: node as Group });
+    }
+
+    const record = { root: g, high, rendered: this.sight.revision };
+    this.scenery.set(i, record);
+    this.lots[i]!.update([g]);
+    return record;
+  }
   resize() {
-    const ratio = Math.max(
-      0.65,
-      Math.min(devicePixelRatio, 1.9, Math.sqrt(2350000 / (innerWidth * innerHeight))),
-    );
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(innerWidth, innerHeight, false);
+    const ratio = pixelRatio(display.mode, innerWidth, innerHeight, devicePixelRatio);
+    this.renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
   }
   reset() {
     this.craft?.dispose();
@@ -289,7 +295,7 @@ export class View {
     return pt(v.x, v.z);
   }
   pickProp(x: number, y: number, place: number) {
-    const lot = this.scenery[place];
+    const lot = this.scenery.get(place);
     if (!lot || !this.lots[place]?.root.visible) return;
     const interactive = [
       ...scenic.filter((t) => t !== 'hedge'),
@@ -396,7 +402,7 @@ export class View {
         ? 1.13
         : focus.pose === 'sleep' && this.snapped
           ? Math.min(1.197, (innerWidth / innerHeight) * 0.969)
-          : closeup && this.snapped
+          : closeup && display.close && this.snapped
             ? life.s.task?.romp && !life.s.task.romp.slow
               ? portrait
                 ? 1.163
@@ -442,7 +448,7 @@ export class View {
     }
     const shade = this.daylight.position(life, this.focus);
     this.sight.set(x, eye, z, alpha, elevation, w, h, this.canvas.height, shade.x, shade.z);
-    this.land.show(this.sight);
+    this.horizons(this.sight);
     this.meadow(this.sight);
     const game = life.s.outing?.kind === 'event' ? life.s.outing : undefined;
     const field = game?.game.kind;
@@ -476,14 +482,15 @@ export class View {
     );
     // Cut away only scenery that intersects the line of sight to the character.
 
+    const update = this.sight.revision !== this.lotsRevision;
+    this.lotsRevision = this.sight.revision;
     for (const [i, l] of this.lots.entries()) {
-      const center = places[i]!.p;
+      if (update) this.warmed[i] = nearby(this.sight, i);
+
       // Tall foreground roofs can reach right into a side-on shot of the playground.
-      l.root.visible =
-        !(field === 'playground' && i === 19) &&
-        this.sight.covers(center.x, 3, center.z, sectors[i]!.radius + 2.67);
+      l.root.visible = !(field === 'playground' && i === 19) && this.warmed[i]!;
       if (!l.root.visible) continue;
-      const lot = this.scenery[i]!;
+      const lot = this.loadLot(i);
       let change = false;
       for (const { f, node } of lot.high) {
         const length =
@@ -526,6 +533,10 @@ export class View {
       }
       if (change) l.update([lot.root]);
       l.show(this.sight, this.stageTime, game?.game.kind === 'beacon' ? game.game.turn : undefined);
+    }
+    for (const i of coldSpots(this.scenery, this.sight.revision, 10)) {
+      this.lots[i]!.unload();
+      this.scenery.delete(i);
     }
   }
   private drawPortrait(t: number, scene: T.Scene) {

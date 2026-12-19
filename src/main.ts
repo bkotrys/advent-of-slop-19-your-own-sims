@@ -1,4 +1,5 @@
 import './style.css';
+import { changeImage } from './display.ts';
 import { atHome, craft, hobbyKey, touchHobby, lensHeight } from './hobbies/play.ts';
 import { invite as inviteNeighbor, endWalk, bringAlong } from './visits.ts';
 import { visitPanel } from './visit-hud.ts';
@@ -601,10 +602,19 @@ function command(key: string) {
   if (key !== 'jump' && cmd !== 'guess' && cmd !== 'field') audio.play('click');
   switch (cmd) {
     case 'lang':
+      $('notice').hidden = true;
       setLanguage(value === 'en' ? 'en' : 'pl');
       language();
       if (page) redraw();
       break;
+    case 'image': {
+      changeImage(value);
+      if (value !== 'close') view?.resize();
+      dirty = true;
+      redraw();
+      dialog.querySelector<HTMLButtonElement>('[data-do="' + key + '"]')?.focus({ preventScroll: true });
+      break;
+    }
     case 'sound':
       audio.toggle();
       if (page) redraw();

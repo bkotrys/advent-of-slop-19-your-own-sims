@@ -1,7 +1,9 @@
-import { group, type Group } from '../sculpt.ts';
+import { T, group, type Group } from '../sculpt.ts';
 import { clamp, seeded, edge } from '../town.ts';
 import { Sprigs } from './sprigs.ts';
 import { Joinery } from './joinery.ts';
+import { District } from './district.ts';
+import { coldSpots, type Sight } from './visibility.ts';
 const { sin, cos, PI, abs } = Math;
 const border = edge + 0.846;
 const tau = 2 * PI;
@@ -206,33 +208,93 @@ function fringe(s: Sprigs, r: Rand, start: number, stop: number, y: (x: number, 
     }
   }
 }
-export function ridge() {
-  const root = group(),
-    r = seeded(191966);
-  for (let face = 1; face < 4; face++) {
-    const yaw = PI * face * 0.5;
-    const side = group(root, 0, 0, 0, yaw);
-    for (let j = 0; j < 16; j++) {
-      const a = j / 8 - 1,
-        b = a + 0.125;
-      rail(side, a * border, b * border, r);
-      for (const far of [false, true]) {
-        const s = new Sprigs(),
-          from = far ? edge + 10 : edge + 0.985,
-          to = far ? edge + 45 : edge + 10;
-        const shape = hillside(s, yaw, a, b, from, to);
-        if (!far) fringe(s, r, a * border, b * border, shape);
-        for (let k = 0; k < (far ? 29 : 12); k++) {
-          const z = edge + (far ? 10 + Math.pow(r(), 1.684) * 23.8 : 3.681 + 6.32 * r());
-          const x = (a + (b - a) * r()) * z;
-          const y = shape(x, z);
-          const h = far ? 3.437 + 4.971 * r() : (0.696 + 0.32 * r()) * (2.695 + 3.16 * r());
-          if (!far && k % 3 === 0) copse(s, x, y, z, r);
-          else fir(s, x, y, z, h, r, far);
-        }
-        side.add(s.mesh(!far));
+
+// Preserve the original treeline. These are the random generator states at
+// four equal sections of each edge of the old continuous mountain mesh.
+const treeline = [
+  191966, 2064845166, 3332274430, 438713486, 208360478, 594460590, 1685159742, 3824456398, 1438186078,
+  2629809646, 1531561342, 2195204366,
+];
+const horizons = treeline.map((seed, i) => {
+  const yaw = PI * (1 + Math.floor(i / 4)) * 0.5;
+  const start = 4 * (i % 4);
+  const corners = [edge, edge + 45].flatMap((d) =>
+    [start, start + 4].map((j) => {
+      const x = (j / 8 - 1) * d;
+      return { x: x * cos(yaw) + d * sin(yaw), z: d * cos(yaw) - x * sin(yaw) };
+    }),
+  );
+  const xx = corners.map((v) => v.x),
+    zz = corners.map((v) => v.z);
+  return {
+    start,
+    yaw,
+    seed,
+    left: Math.min(...xx),
+    right: Math.max(...xx),
+    top: Math.min(...zz),
+    bottom: Math.max(...zz),
+  };
+});
+function hillsideSection(parent: Group, i: number) {
+  const { start, yaw, seed } = horizons[i]!;
+  const side = group(parent, 0, 0, 0, yaw),
+    r = seeded(seed);
+  for (let j = start; j < start + 4; j++) {
+    const a = j / 8 - 1,
+      b = a + 0.125;
+    rail(side, a * border, b * border, r);
+    for (const far of [false, true]) {
+      const s = new Sprigs(),
+        from = far ? edge + 10 : edge + 0.985,
+        to = far ? edge + 45 : edge + 10;
+      const shape = hillside(s, yaw, a, b, from, to);
+      if (!far) fringe(s, r, a * border, b * border, shape);
+      for (let k = 0; k < (far ? 29 : 12); k++) {
+        const z = edge + (far ? 10 + Math.pow(r(), 1.684) * 23.8 : 3.681 + 6.32 * r());
+        const x = (a + (b - a) * r()) * z;
+        const y = shape(x, z);
+        const h = far ? 3.437 + 4.971 * r() : (0.696 + 0.32 * r()) * (2.695 + 3.16 * r());
+        if (!far && k % 3 === 0) copse(s, x, y, z, r);
+        else fir(s, x, y, z, h, r, far);
       }
+      side.add(s.mesh(!far));
     }
   }
+}
+export function ridge() {
+  const root = group();
+  for (let i = 0; i < horizons.length; i++) hillsideSection(root, i);
   return root;
+}
+export function ranges(scene: T.Scene) {
+  let revision = -1;
+  const visible = new Map<number, { rendered: number; land: District }>();
+  return (sight: Sight) => {
+    if (revision === sight.revision) return;
+    revision = sight.revision;
+    for (const [i, section] of horizons.entries()) {
+      let row = visible.get(i);
+      if (!sight.crosses(section, 28, 5.1)) {
+        if (row) row.land.root.visible = false;
+        continue;
+      }
+      if (!row) {
+        const root = group();
+        hillsideSection(root, i);
+        row = { land: new District(scene), rendered: revision };
+        row.land.update([root]);
+        visible.set(i, row);
+      }
+      row.rendered = revision;
+      row.land.root.visible = true;
+      row.land.show(sight);
+    }
+    for (const i of coldSpots(visible, revision, 4)) {
+      const { land } = visible.get(i)!;
+      land.unload();
+      land.dispose();
+      visible.delete(i);
+    }
+  };
 }

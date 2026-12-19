@@ -28,7 +28,7 @@ export function buildOverhead(res = 3072) {
   const scene = new T.Scene();
   const field = terrain();
   scene.add(field.plane, sea());
-  const cover = garden(scene, field.meadow, []);
+  const cover = garden(scene, field.meadow);
   const g = new Life(fresh('Map', 0, 0, [{ breed: 0, name: 'Dog' }]));
   g.s.minutes = 658;
   const light = new Daylight(scene),

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { distance, fixtures, seeded, type Point, district, clamp } from '../town.ts';
+import { distance, fixtures, seeded, type Point, clamp } from '../town.ts';
 import { indoors } from '../climate.ts';
 import type { Sight } from './visibility.ts';
 
@@ -49,8 +49,8 @@ function wing() {
   geo.computeVertexNormals();
   return geo;
 }
-function flights(perches: T.Vector3[]) {
-  const rand = seeded(191957);
+function flights(i: number, choices: T.Vector3[]) {
+  const rand = seeded(191957 + i * 817);
   const routes: { a: T.Vector3; b: T.Vector3; seed: number; speed: number; scale: number; scare: number }[] =
     [];
   const hazards = fixtures.filter(
@@ -60,31 +60,28 @@ function flights(perches: T.Vector3[]) {
     indoors(p) ||
     hazards.some((f) => Math.abs(p.x - f.x) < f.w * 0.5 + 0.196 && Math.abs(p.z - f.z) < f.d * 0.5 + 0.196);
   const occupied = new Set<T.Vector3>();
-  for (let i = 0; i < 25; i++) {
-    const choices = perches.filter((f) => district(f) === i);
-    const target = routes.length + (i === 18 ? 19 : i >= 9 ? 2 : 4);
-    if (i === 4) choices.sort((a, b) => Math.abs(a.z - 4.686) - Math.abs(b.z - 4.686));
-    for (const a of choices) {
-      if (occupied.has(a)) continue;
-      const b = choices.find((p) => {
-        const d = p.distanceTo(a);
-        if (occupied.has(p) || d < 1.38 || d > 4.27) return false;
-        for (let j = 1; j < 8; j++) if (blocked(p.clone().lerp(a, j / 8))) return false;
-        return true;
-      });
-      if (!b) continue;
-      occupied.add(a);
-      occupied.add(b);
-      routes.push({
-        a,
-        b,
-        seed: rand() * 90,
-        speed: 0.067 + 0.038 * rand(),
-        scale: 0.737 + rand() * 0.366,
-        scare: 0,
-      });
-      if (routes.length === target) break;
-    }
+  const target = i === 18 ? 19 : i >= 9 ? 2 : 4;
+  if (i === 4) choices.sort((a, b) => Math.abs(a.z - 4.686) - Math.abs(b.z - 4.686));
+  for (const a of choices) {
+    if (occupied.has(a)) continue;
+    const b = choices.find((p) => {
+      const d = p.distanceTo(a);
+      if (occupied.has(p) || d < 1.38 || d > 4.27) return false;
+      for (let j = 1; j < 8; j++) if (blocked(p.clone().lerp(a, j / 8))) return false;
+      return true;
+    });
+    if (!b) continue;
+    occupied.add(a);
+    occupied.add(b);
+    routes.push({
+      a,
+      b,
+      seed: rand() * 90,
+      speed: 0.067 + 0.038 * rand(),
+      scale: 0.737 + rand() * 0.366,
+      scare: 0,
+    });
+    if (routes.length === target) break;
   }
   return routes;
 }
@@ -96,14 +93,21 @@ export class Butterflies {
     new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, roughness: 0.72 }),
     max,
   );
-  private routes: ReturnType<typeof flights>;
+  private routes: ReturnType<typeof flights> = [];
+  private planted = new Set<number>();
   private mat = new T.Matrix4();
   private fold = new T.Matrix4();
   private color = new T.Color();
   private scale = new T.Vector3();
   private p = new T.Vector3();
-  constructor(scene: T.Scene, nectar: T.Vector3[]) {
-    this.routes = flights(nectar);
+  // Perches are tiny and remain valid across unloads. A revisit should
+  // not restart the butterflies or add duplicate routes.
+  plant(i: number, nectar: T.Vector3[]) {
+    if (this.planted.has(i)) return;
+    this.planted.add(i);
+    this.routes.push(...flights(i, nectar));
+  }
+  constructor(scene: T.Scene) {
     scene.add(this.mesh);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;

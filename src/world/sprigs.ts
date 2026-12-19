@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { half } from './attributes.ts';
 import { focus } from './sightline.ts';
 import { grain } from './textures.ts';
 const tau = Math.PI * 2;
@@ -322,9 +323,9 @@ export class Sprigs {
     const geo = new T.BufferGeometry();
     geo.setIndex(this.indices);
     geo.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3));
-    geo.setAttribute('normal', new T.Float32BufferAttribute(this.normals, 3));
-    geo.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3));
-    geo.setAttribute('bend', new T.Float32BufferAttribute(this.bends, 1));
+    geo.setAttribute('normal', half(this.normals));
+    geo.setAttribute('color', half(this.colors));
+    geo.setAttribute('bend', half(this.bends, 1));
     geo.computeBoundingSphere();
     geo.boundingSphere!.radius += 0.31;
     const mesh = new T.Mesh(geo, leafMaterial);
