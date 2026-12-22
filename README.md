@@ -8,6 +8,10 @@ Choose a human and up to four dogs. Rotate the 3D preview, pick a coat, age and 
 
 ## Controls
 
+Na telefonie dotknij portretu w lewym dolnym rogu, żeby wybrać postać lub sprawdzić jej potrzeby. Menu w prawym górnym rogu otwiera cele, mapę, dziennik, wystrój i sterowanie kamerą. Sztuczki i drzemkę znajdziesz pod **Więcej**.
+
+On phones, tap the bottom-left portrait to switch characters and check needs. Open the top-right menu for goals, the atlas, journal, decor and camera controls. **More** includes tricks and naps.
+
 - Click or tap the ground to move. WASD and the arrow keys also work. Enter activates the highlighted action, including scent hints, searches and balloon rides. Choose a portrait or use 1–5 to change characters.
 - Tap a dish to feed a dog, a bed or a bench to nap, or a bathtub to wash. The shelf opens the journal.
 - Tap the garden or press G at home. Choose seeds, then tap a plot to sow, water or harvest. Ask your dog for help to double the crop. Rain waters dry beds. Select a bed with 1–6, change seeds with Q/E and press Enter to work. Use B to make a bouquet from three flowers for the living room.

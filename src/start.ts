@@ -179,16 +179,16 @@ export function guide() {
       'paw',
       l('Kto prowadzi?', 'Who leads?'),
       l(
-        'Kliknij portret, by przejąć stery. Jeśli wybierzesz opiekuna, wspólne zabawy dotyczą ostatnio wybranego psa.',
-        'Select a portrait to take control. When you play as the human, you team up with the last dog you selected.',
+        'Wybierz portret, by przejąć stery. Na telefonie dotknij portretu w lewym dolnym rogu, by sprawdzić potrzeby i zmienić postać. Jako opiekun bawisz się z ostatnio wybranym psem.',
+        'Select a portrait to take control. On phones, tap the bottom-left portrait to check needs and switch characters. The human teams up with the last dog you selected.',
       ),
     ],
     [
       'pointer',
       l('Ruszaj na spacer', 'Go for a walk'),
       l(
-        'Dotknij ziemi albo użyj klawiszy WASD lub strzałek. Naciśnij Enter, żeby wykonać akcję z żółtego przycisku. Przeciągaj mapę, zbliżaj dwoma palcami lub kółkiem myszy. Obracaj kamerę przyciskami lub Q i E.',
-        'Tap the ground or use WASD or the arrow keys. Press Enter for the action on the yellow button. Drag to explore, pinch or scroll to zoom. Rotate with the buttons or Q and E.',
+        'Dotknij ziemi albo użyj klawiszy WASD lub strzałek. Naciśnij Enter, żeby wykonać akcję z żółtego przycisku. Przeciągaj mapę, zbliżaj dwoma palcami lub kółkiem myszy. Na telefonie menu w prawym górnym rogu zawiera sterowanie kamerą, mapę i dziennik. Klawisze Q i E obracają kamerę.',
+        'Tap the ground or use WASD or the arrow keys. Press Enter for the action on the yellow button. Drag to explore, pinch or scroll to zoom. On phones, open the top-right menu for camera controls, the map and the journal. Q and E rotate the view.',
       ),
     ],
     [

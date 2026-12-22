@@ -59,9 +59,19 @@ const set = (el: HTMLElement, v: string) => {
     el.dataset.value = v;
   }
 };
+// The same controls stay in place on desktop and fold into two panels on phones.
+export function togglePanel(id?: 'tools' | 'squad') {
+  const opening = id && $(id + 'Toggle').getAttribute('aria-expanded') !== 'true';
+  const expanded = $('hud').querySelector<HTMLButtonElement>('.panelToggle[aria-expanded="true"]');
+  expanded?.setAttribute('aria-expanded', 'false');
+  if (opening) $(id + 'Toggle').setAttribute('aria-expanded', 'true');
+  return !!expanded;
+}
+
 export function buildHud(g: Life) {
   const s = g.s;
-  $('hud').innerHTML = `<div class="topbar"><div class="box timeBox">
+  $('hud').innerHTML = `${button('tools', icon('menu') + icon('close'), 'circle panelToggle', l('Menu gry', 'Game menu'), 'id="toolsToggle" aria-expanded="false" aria-controls="tools"')}
+ <div id="tools"><div class="topbar"><div class="box timeBox">
  ${circle('pause', 'pause', l('Pauza', 'Pause'))}<div><small id="day"></small><b id="time"></b></div>
  ${button('speed', '1×', 'timeSpeed', l('Tempo gry', 'Game speed'), 'id="speed"')}<i id="sky"></i></div>
  ${button('wallet', cash(s.cash), 'pill funds', l('Portfel', 'Wallet'), 'id="funds"')}
@@ -72,11 +82,17 @@ export function buildHud(g: Life) {
  ${button('journal:0', icon('book') + '<span>' + l('Dziennik', 'Journal') + '</span>', 'quick')}
  ${button('decor', icon('furnish') + '<span>' + l('Wystrój', 'Decor') + '</span>', 'quick')}
  </div>
- <div id="goal"></div><div id="scent"></div>
- ${minimap()}<div id="camera">${circle('zoom:1', 'plus', l('Przybliż', 'Zoom in'))}${circle('zoom:-1', 'less', l('Oddal', 'Zoom out'))}${circle('rotate:-1', 'retry', l('Obróć w lewo', 'Turn left'))}${circle('rotate:1', 'turn', l('Obróć w prawo', 'Turn right'))}${circle('follow', 'center', l('Wróć do postaci', 'Find character'))}</div>
- <div id="squad"><div id="portraits"></div>${button('current', `<span class="who"><b id="who"></b><span id="feeling"></span>${icon('right')}</span><span class="meters">${needs.map((n, k) => `<span class="need" title="${tr(needNames[n])}" style="color:${tones[k]}">${icon(needIcons[k]!)}${percent(0, tones[k]!)}</span>`).join('')}</span>`, 'box current', l('Karta postaci', 'Character profile'))}</div>
+ <div id="goal"></div>
+ <div id="camera">${circle('zoom:1', 'plus', l('Przybliż', 'Zoom in'))}${circle('zoom:-1', 'less', l('Oddal', 'Zoom out'))}${circle('rotate:-1', 'retry', l('Obróć w lewo', 'Turn left'))}${circle('rotate:1', 'turn', l('Obróć w prawo', 'Turn right'))}${circle('follow', 'center', l('Wróć do postaci', 'Find character'))}</div>
+ </div>
  <div id="context"></div>
- <div id="dock"></div><div id="busy"></div>`;
+ <div id="scent"></div>
+ <div id="controls">
+ ${button('squad', '', 'panelToggle', l('Rodzina i potrzeby', 'Family and needs'), 'id="squadToggle" aria-expanded="false" aria-controls="squad"')}
+ <div id="dock"></div>${minimap()}
+ </div>
+ <div id="squad"><div id="portraits"></div>${button('current', `<span class="who"><b id="who"></b><span id="feeling"></span>${icon('right')}</span><span class="meters">${needs.map((n, k) => `<span class="need" title="${tr(needNames[n])}" style="color:${tones[k]}">${icon(needIcons[k]!)}${percent(0, tones[k]!)}</span>`).join('')}</span>`, 'box current', l('Karta postaci', 'Character profile'))}</div>
+ <div id="busy"></div>`;
   $('pins').innerHTML =
     `<div id="marker"></div><div id="target"></div><div id="locals"></div><div id="thoughts"></div><div id="heartCall"></div>`;
   $('arrange').innerHTML = '';
@@ -225,13 +241,18 @@ export function hud(g: Life, speed: number, paused: boolean) {
   );
   $('sky').title = tr(weatherNames[weather(d)]!);
   set($('funds'), cash(s.cash));
+  const needsCare = (f: typeof a) => f.sick || f.food < 24 || f.energy < 22;
+  set(
+    $('squadToggle'),
+    face(a.portrait) + (s.family.some(needsCare) ? '<i>!</i>' : icon('down')),
+  );
   set(
     $('portraits'),
     s.family
       .map((f, i) =>
         button(
           'select:' + i,
-          face(f.portrait) + (f.sick || f.food < 24 || f.energy < 22 ? `<i>!</i>` : ''),
+          face(f.portrait) + (needsCare(f) ? `<i>!</i>` : ''),
           'portrait' + (s.active === i ? ' sel' : ''),
           f.name,
           `aria-pressed="${i === s.active}"`,
@@ -275,7 +296,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
     $('context'),
     button(
       'place',
-      icon(place.icon) + tr(place.name) + icon('down'),
+      icon(place.icon) + '<span>' + tr(place.name) + '</span>' + icon('down'),
       'pill place',
       '',
       `style="--mark:${place.color}"`,
@@ -291,7 +312,7 @@ export function hud(g: Life, speed: number, paused: boolean) {
     .join('');
   set(
     $('dock'),
-    `<div class="box actionRow">${options}${button('care', icon('menu') + `<span>${l('Więcej', 'More')}</span>`, 'tool more')}</div>`,
+    `<div class="box actionRow">${options}${button('care', icon('menu') + icon('add') + `<span>${l('Więcej', 'More')}</span>`, 'tool more')}</div>`,
   );
   const task = s.task;
   const track = g.scent;

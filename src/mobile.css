@@ -1,0 +1,411 @@
+/* Keep the wide layout's positioning context and share the live controls. */
+#tools, #controls {
+  display: contents;
+}
+#tools > *, #dock {
+  position: absolute;
+}
+.panelToggle, .tool.more svg:nth-child(2) {
+  display: none;
+}
+
+@media (max-width: 680px), (max-height: 550px) and (orientation: landscape) {
+  #play {
+    --side: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --bar-top: max(34px, env(safe-area-inset-top));
+    --bar-bottom: max(9px, env(safe-area-inset-bottom));
+    --above: calc(var(--bar-bottom) + 70px);
+    --below: calc(var(--bar-top) + 54px);
+  }
+  /* A tap on empty ground dismisses a panel without sending the family walking. */
+  #hud:has(.panelToggle[aria-expanded=true]) {
+    pointer-events: auto;
+  }
+  .panelToggle {
+    display: flex;
+  }
+  #toolsToggle {
+    top: var(--bar-top);
+    right: var(--side);
+    width: 44px;
+    height: 44px;
+    background: var(--pine);
+    color: var(--cream);
+    font-size: 19px;
+  }
+  #toolsToggle[aria-expanded=false] svg:last-child,
+  #toolsToggle[aria-expanded=true] svg:first-child,
+  #toolsToggle[aria-expanded=false] + #tools :is(#funds, #rightbar, #quick, #camera),
+  #toolsToggle[aria-expanded=false] + #tools #goal:has([data-do="journal:0"]),
+  #hud:not(:has(#squadToggle[aria-expanded=true])) #squad {
+    display: none;
+  }
+  .topbar {
+    display: contents;
+  }
+  .timeBox {
+    position: fixed;
+    left: var(--side);
+    top: var(--bar-top);
+    width: 144px;
+    height: 44px;
+    padding: 0 5px;
+    justify-content: space-between;
+    gap: 2px;
+    border-radius: 24px;
+  }
+  .timeBox #sky {
+    display: none;
+  }
+  .timeBox .circle, .timeSpeed {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    flex: none;
+  }
+  .timeBox button::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+  #hud #context {
+    top: var(--bar-top);
+    right: calc(var(--side) + 52px);
+    left: auto;
+    translate: none;
+    max-width: calc(100% - 2 * var(--side) - 203px);
+  }
+  #context .place {
+    min-height: 44px;
+    max-width: 100%;
+    font-size: 14px;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 24px;
+  }
+  #context .place span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #hud #goal {
+    display: block;
+    left: var(--side);
+    top: var(--below);
+  }
+
+  /* Only the two edge bars are permanent. */
+  #controls, #toolsToggle[aria-expanded=true] + #tools, #hud #squad {
+    display: grid;
+    background: var(--cream);
+    border: 2px solid #fffdf2;
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    pointer-events: auto;
+    align-items: center;
+  }
+  #hud #controls {
+    bottom: var(--bar-bottom);
+    left: 50%;
+    translate: -50% 0;
+    width: min(506px, 100% - 2 * var(--side));
+    height: 60px;
+    grid-template-columns: 48px 1fr 48px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  #squadToggle {
+    position: relative;
+    height: 48px;
+    border-radius: 50%;
+  }
+  #squadToggle .face {
+    width: 40px;
+  }
+  #squadToggle :is(svg,i) {
+    position: absolute;
+    right: -1px;
+    bottom: 0;
+    border: 2px solid var(--cream);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--pine);
+    color: white;
+    rotate: 180deg;
+  }
+  #squadToggle i {
+    background: #c44729;
+    font: 900 14px/16px var(--display);
+    rotate: none;
+  }
+  #squadToggle[aria-expanded=true] svg {
+    rotate: none;
+  }
+  #hud #dock {
+    position: static;
+    translate: none;
+    min-width: 0;
+  }
+  .actionRow, #squad .current {
+    width: 100%;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 0;
+  }
+  .actionRow .tool {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    gap: 3px;
+    padding: 0;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .actionRow .tool svg {
+    width: 23px;
+    height: 23px;
+  }
+  .tool.more svg:first-child {
+    display: none;
+  }
+  .tool.more svg:nth-child(2) {
+    display: block;
+  }
+  #hud #controls .radar {
+    --diameter: 48px;
+    position: relative;
+    inset: auto;
+    border: 2px solid var(--pine);
+    box-shadow: none;
+  }
+  #controls .radar i {
+    display: none;
+  }
+  #controls .radar b {
+    width: 20px;
+    height: 20px;
+    right: -4px;
+    bottom: -3px;
+    font-size: 9px;
+    box-shadow: none;
+  }
+  #hud #scent, #hud #busy {
+    left: 50%;
+    translate: -50% 0;
+    bottom: var(--above);
+    width: max-content;
+    max-width: calc(100% - 2 * var(--side));
+  }
+  #hud #scent button, #busy button {
+    min-height: 44px;
+  }
+  #play:has(#hud:not([hidden])) #notice {
+    top: var(--below);
+    left: 50%;
+    width: max-content;
+    max-width: min(90%, 420px);
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  #play:has(#hud:not([hidden]) .panelToggle[aria-expanded=true]) #notice:not([data-priority=save]) {
+    display: none;
+  }
+
+  /* Character switcher and needs. */
+  #hud #squad {
+    bottom: var(--above);
+    left: max(var(--side), 50% - 253px);
+    width: max-content;
+    max-width: calc(100% - 2 * var(--side));
+    padding: 12px;
+    gap: 9px;
+    z-index: 2;
+  }
+  #squad #portraits {
+    justify-content: center;
+    gap: 10px;
+    padding: 0;
+  }
+  #portraits .portrait {
+    width: 44px;
+    height: 44px;
+    background: #fff3cf;
+    box-shadow: none;
+  }
+  #portraits .face {
+    width: 40px;
+  }
+  #portraits .portrait.sel {
+    translate: none;
+    outline-width: 3px;
+  }
+  #hud #squad .current {
+    width: 100%;
+    max-width: 255px;
+    min-width: 208px;
+    gap: 7px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--tan);
+    border-radius: 0;
+  }
+  #squad #feeling {
+    display: flex;
+  }
+  #squad .need {
+    font-size: 13px;
+  }
+
+  /* The tools panel keeps the camera buttons available for repeated taps. */
+  #toolsToggle[aria-expanded=true] + #tools {
+    right: var(--side);
+    top: var(--below);
+    z-index: 2;
+    width: min(315px, 100% - 2 * var(--side));
+    padding: 9px;
+    gap: 8px;
+    grid-template-columns: repeat(5, 1fr);
+    justify-items: center;
+  }
+  #tools #quick, #tools #rightbar {
+    display: contents;
+  }
+  #tools #rightbar button {
+    grid-row: 2;
+    width: 44px;
+    height: 44px;
+  }
+  #tools #rightbar button:first-child {
+    grid-column: 4;
+  }
+  #tools #rightbar button:last-child {
+    grid-column: 5;
+  }
+  #tools #quick .quick {
+    width: 100%;
+    min-width: 0;
+    height: 50px;
+    padding: 0;
+    gap: 3px;
+    font-size: 11px;
+    border-radius: 14px;
+    grid-row: 2;
+  }
+  #quick .quick span {
+    display: block;
+  }
+  #tools .quick svg {
+    width: 21px;
+    height: 21px;
+  }
+  #tools #funds {
+    grid-area: 1 / 4 / 2 / 6;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 14px;
+    background: #ffecad;
+  }
+  #toolsToggle[aria-expanded=true] + #tools #goal {
+    position: static;
+    grid-area: 1 / 1 / 2 / 4;
+    width: 100%;
+  }
+  #hud #goal .objective {
+    font-size: 12px;
+    gap: 6px;
+    width: 100%;
+    max-width: 180px;
+    min-height: 44px;
+    padding: 4px 7px;
+    border-radius: 13px;
+    line-height: 1.1;
+  }
+  #goal .objective > svg:last-child {
+    display: none;
+  }
+  #hud #tools #camera {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    position: static;
+    translate: none;
+    justify-content: space-around;
+    flex-direction: row;
+    gap: 8px;
+    border-top: 1px solid var(--tan);
+    padding-top: 7px;
+  }
+  #tools #camera button {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  #tools :is(.quick,.circle):not(.mapkey, .timeBox button) {
+    background: #f8edcd;
+    box-shadow: 0 2px 0 #dbbd85;
+    border: none;
+  }
+}
+
+@media (max-width: 524px), (max-height: 550px) and (orientation: landscape) {
+  .actionRow .train, .actionRow .rest {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  #context .place {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  #context .place > svg:first-child {
+    display: none;
+  }
+  #hud #controls {
+    padding-inline: 3px;
+    gap: 0;
+  }
+  #squad #portraits {
+    gap: 6px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #hud #controls, #hud #squad {
+    left: var(--side);
+    translate: none;
+  }
+  #hud #controls {
+    width: min(360px, 100% - 2 * var(--side));
+  }
+  #hud #scent, #hud #busy {
+    left: auto;
+    right: var(--side);
+    translate: none;
+  }
+  #hud #scent .fieldChoice {
+    gap: 6px;
+  }
+  #hud #scent .fieldChoice button, #hud .progress {
+    padding: 6px 9px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  #hud .enterHint {
+    display: none;
+  }
+  /* Room beside the dock for a single action, or a full set at Wolf Peak. */
+  @media (min-width: 720px) {
+    #hud #scent:not(:has(.fieldChoice)), #hud #busy {
+      bottom: calc(var(--bar-bottom) + 8px);
+    }
+  }
+  @media (min-width: 800px) {
+    #hud #scent:has(.fieldChoice) {
+      bottom: calc(var(--bar-bottom) + 8px);
+    }
+  }
+  @media (max-height: 380px) {
+    #toolsToggle[aria-expanded=true] ~ :is(#scent, #busy, #controls) {
+      visibility: hidden;
+    }
+  }
+}

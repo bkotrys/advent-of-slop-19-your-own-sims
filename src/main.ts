@@ -46,12 +46,13 @@ import { $, read, write, tr, l, button, icon, esc, header, tip, lang, setLanguag
 import { Creation, menu, guide } from './start.ts';
 import { care, placePanel, details, market, pausePanel, journal, decorator } from './panels.ts';
 import { Photo } from './photos.ts';
-import { buildHud, hud, gamepad, placing, project, photoTools } from './hud.ts';
+import { buildHud, hud, gamepad, placing, project, photoTools, togglePanel } from './hud.ts';
 import { phrases } from './activities/melody.ts';
 import { Sound } from './sound.ts';
 import { tracks } from './audio/synth.ts';
 import type { View } from './view.ts';
 import type { Turntable } from './turntable.ts';
+import './mobile.css';
 const dialog = $<HTMLDialogElement>('dialog'),
   canvas = $<HTMLCanvasElement>('scene');
 const audio = new Sound(),
@@ -284,6 +285,7 @@ function drawPanel() {
   }
 }
 function show(next: string, n = 0, replace = false) {
+  togglePanel();
   if (page && !replace) history.push({ page, arg });
   if (next === 'map' && page !== 'map') listMap = false;
   page = next;
@@ -601,6 +603,11 @@ function command(key: string) {
   const g = game!,
     s = g?.s;
   if (key !== 'jump' && cmd !== 'guess' && cmd !== 'field') audio.play('click');
+  if (cmd === 'tools' || cmd === 'squad') {
+    togglePanel(cmd);
+    return;
+  }
+  if (cmd !== 'zoom' && cmd !== 'rotate' && cmd !== 'follow') togglePanel();
   switch (cmd) {
     case 'lang':
       $('notice').hidden = true;
@@ -1154,6 +1161,7 @@ function command(key: string) {
   }
 }
 document.addEventListener('click', (e) => {
+  if (e.target === $('hud')) togglePanel();
   const target = (e.target as Element).closest<HTMLElement>('[data-do]');
   if (target && !target.hasAttribute('disabled')) command(target.dataset.do!);
 });
@@ -1418,6 +1426,10 @@ document.addEventListener(
   true,
 );
 document.onkeydown = (e) => {
+  if (e.key === 'Escape' && !page && togglePanel()) {
+    e.preventDefault();
+    return;
+  }
   if (e.key === 'Enter' && e.repeat && game && !e.isComposing) {
     e.preventDefault();
     return;
